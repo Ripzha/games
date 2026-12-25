@@ -451,6 +451,9 @@ RAEUME.forEach((r, i) => {
   });
 });
 
+pruefe(roh.includes("TEMPO * vergangen") && roh.includes("blenden += 5 * vergangen"),
+       "die Figur läuft nach Zeit, auf jedem Bildschirm gleich schnell");
+
 // ---------- Aufgaben aus dem Ordner aufgaben/ ----------
 console.log("Aufgaben");
 const imHaus = new Set();

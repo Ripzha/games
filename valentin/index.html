@@ -1200,7 +1200,7 @@ function namensAnhang() {
 }
 
 const FIGURHOEHE    = 30;      // Höhe der Figur in Prozent der Bildhöhe
-const TEMPO         = 0.38;    // Prozent der Bildbreite pro Bildschritt
+const TEMPO         = 38;      // Prozent der Bildbreite pro Sekunde
 const NAEHE         = 5;       // wie nah man an einem Punkt stehen muss
 const UNTAETIG_NACH = 12000;
 
@@ -1438,7 +1438,14 @@ function groesseAnpassen() {
 }
 addEventListener("resize", groesseAnpassen);
 
-function schritt() {
+// Alles, was sich bewegt, rechnet mit der vergangenen Zeit und nicht mit
+// der Zahl der Bilder. Sonst läuft die Figur auf einem Bildschirm mit
+// 120 Bildern pro Sekunde doppelt so schnell wie auf einem mit 60.
+let schrittZuletzt = 0, vergangen = 0;
+function schritt(jetzt) {
+  const uhr = jetzt || performance.now();
+  vergangen = Math.max(0, Math.min(0.1, (uhr - schrittZuletzt) / 1000));
+  schrittZuletzt = uhr;
   const raum = RAEUME[raumNr];
 
   if (!blendZiel && !offenerPunkt) {
@@ -1448,9 +1455,9 @@ function schritt() {
     if (dx) {
       // Tempo in Bildpunkten, damit die Figur in schmalen Räumen
       // nicht langsamer läuft als in breiten
-      figur.x += dx * TEMPO * (leinwand.width / raumBreite(raumNr));   // gleiches Tempo in allen Räumen
+      figur.x += dx * TEMPO * vergangen * (leinwand.width / raumBreite(raumNr));   // gleiches Tempo in allen Räumen
       figur.blickt = dx > 0 ? 1 : -1;
-      figur.schritt += 0.22;
+      figur.schritt += 20 * vergangen;
       letzteBewegung = Date.now();
       const links = nachbar(raumNr, -1), rechts = nachbar(raumNr, 1);
       if (figur.x < raum.links && links >= 0) blendZiel = { nr: links, x: RAEUME[links].rechts - 3 };
@@ -1460,7 +1467,7 @@ function schritt() {
   }
 
   if (blendZiel) {
-    blenden += 0.06;
+    blenden += 5 * vergangen;
     if (blenden >= 1) { raumNr = blendZiel.nr; figur.x = blendZiel.x; blendZiel = null; blenden = 0; }
   }
 
@@ -1492,7 +1499,7 @@ function malen(untaetig) {
   stift.fillStyle = "#0a0908";
   stift.fillRect(0, 0, B, H);
 
-  weite += ((untaetig ? 1 : 0) - weite) * 0.06;
+  weite += ((untaetig ? 1 : 0) - weite) * (1 - Math.exp(-3.7 * vergangen));
 
   const L = lage();
   const ganz = L.max - L.min;
@@ -3391,6 +3398,9 @@ function schluesselSchoen(s) {
 
 async function belegungLaden() {
   if (!inventarKlient) return;
+  // Nur was schon vor der Anfrage da war, kann verfallen sein. Eine Figur,
+  // die während des Ladens gewählt wurde, fehlt in der Antwort noch.
+  const vorher = Object.assign({}, meineSchluessel);
   try {
     const { data, error } = await inventarKlient
       .from(SPIELER_TABELLE).select("figur");
@@ -3398,6 +3408,12 @@ async function belegungLaden() {
     belegt = {};
     (data || []).forEach((z) => { belegt[z.figur] = true; });
     belegtGeladen = true;
+    // Wurde eine Figur im Dashboard freigegeben, gilt der alte Schlüssel
+    // in diesem Browser nicht mehr. Sonst sähe sie hier aus wie die eigene,
+    // obwohl sie jeder andere nehmen kann.
+    const verfallen = Object.keys(meineSchluessel).filter((n) => !belegt[n] && vorher[n] === meineSchluessel[n]);
+    verfallen.forEach((n) => delete meineSchluessel[n]);
+    if (verfallen.length) schluesselMerken();
     if (wahlOffen) wahlMalen();
   } catch (e) { belegtGeladen = false; }
 }

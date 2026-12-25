@@ -20,7 +20,7 @@ const frisch = (se) => ({ x: se ? 650 : 350, y: 0, vy: 0, r: se ? -1 : 1, d: 0, 
 const mitH = (p) => (p.h > 0 ? 1 - p.h / .32 : -1);
 function bewege(p, w, dt) {
   p.d = w.s && !p.y ? 1 : 0;
-  if (!p.d) p.x += ((w.d ? 1 : 0) - (w.a ? 1 : 0)) * 250 * dt;
+  if (!p.d) p.x += ((w.d ? 1 : 0) - (w.a ? 1 : 0)) * 340 * dt;
   if (w.a !== w.d && !p.h) p.r = w.d ? 1 : -1;
   p.x = Math.max(LINKS, Math.min(RECHTS, p.x + p.stoss * dt)); p.stoss *= Math.pow(.02, dt);
   if (w.w && !p.y) { p.vy = 560; p.y = .1; }
