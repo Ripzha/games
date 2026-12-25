@@ -45,6 +45,24 @@ const ICH = adresse.get("ich") || ("x" + Math.random().toString(36).slice(2, 8))
 const PARTNER_ID = adresse.get("partner") || "";
 const KANAL_NAME = adresse.get("kanal") || "";
 
+// Ruhiger Modus. Standard ist aus — das Spiel bleibt, wie es ist. Wer
+// ihn einschaltet, bekommt dasselbe Stück ohne die Reize drumherum:
+// keine aufblitzenden Tasten, keine aufpoppende Wertung, keine
+// Begleitung. Gewertet wird weiter, nur ruhiger angezeigt.
+//
+// Er kommt aus der Adresse (das Haus gibt ihn mit) oder wird hier
+// umgestellt; gemerkt wird er im Browser, damit man ihn einmal setzt.
+const RUHIG_FACH = "valentin_ruhig";
+let RUHIG = adresse.get("ruhig") === "1";
+try {
+  if (!adresse.has("ruhig")) RUHIG = localStorage.getItem(RUHIG_FACH) === "1";
+} catch (e) {}
+
+function ruhigSetzen(an) {
+  RUHIG = an;
+  try { localStorage.setItem(RUHIG_FACH, an ? "1" : "0"); } catch (e) {}
+}
+
 const NETZ_URL = "https://uvnffzypgtrzgqtthdrn.supabase.co";
 const NETZ_SCHLUESSEL = "sb_publishable_3q0OPU3U_DgYMcqSbacRqg_OVv7FofY";
 
@@ -252,6 +270,11 @@ function klSeiteBestimmen(partnerId) {
 // Mit einem echten Mitspieler entscheiden die Kennungen, da gibt es
 // nichts zu wählen.
 const klDarfWaehlen = () => !PARTNER_ID;
+function klRuhigWechseln() {
+  ruhigSetzen(!RUHIG);
+  klTafelStart();
+}
+
 function klSeiteWechseln() {
   if (!klDarfWaehlen()) return;
   klIchBin = klIchBin === 0 ? 1 : 0;
@@ -362,11 +385,71 @@ function klSongBauen() {
 // ----------------------------------------------------------------------
 let klBau = null;
 
+// ======================================================================
+// Der Chat
+//
+//    Derselbe Verlauf wie im Haus und im Labyrinth. Hier läuft aber die
+//    Zeit: gelesen wird immer, geschrieben nur, solange kein Stück
+//    läuft. Wer mitten im Stück tippt, spielt in der Zeit nicht.
+//
+//    Der Anzeigename kommt aus dem Haus in der Adresse, weil diese Seite
+//    die Figurentabelle nicht kennt.
+// ======================================================================
+const CHAT_LAENGE = 20;
+const MEIN_NAME = (adresse.get("name") || "").slice(0, 20);
+let chatVerlauf = [];
+let chatKanal = null;
+
+function chatSicher(s) {
+  return String(s).replace(/[&<>"]/g, (z) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[z]);
+}
+
+function chatMalen() {
+  if (!klBau || !klBau.verlauf) return;
+  klBau.verlauf.innerHTML = chatVerlauf.map((z) =>
+    '<div class="' + z.wer + '"><b>' + chatSicher(z.name) + "</b>" +
+    chatSicher(z.text) + "</div>").join("");
+  klBau.verlauf.scrollTop = klBau.verlauf.scrollHeight;
+}
+
+function chatEintragen(wer, t, name) {
+  chatVerlauf.push({ wer: wer, text: t,
+                     name: wer === "ich" ? "Du" : (name || "Der andere") });
+  if (chatVerlauf.length > CHAT_LAENGE) chatVerlauf.shift();
+  chatMalen();
+}
+
+function chatSchicken() {
+  if (!klBau || klBau.eingabe.disabled) return;
+  const t = klBau.eingabe.value.trim().slice(0, 120);
+  if (!t) return;
+  klBau.eingabe.value = "";
+  chatEintragen("ich", t);
+  if (!chatKanal) return;
+  try {
+    chatKanal.send({ type: "broadcast", event: "sagt",
+                     payload: { von: ICH, text: t, name: MEIN_NAME } });
+  } catch (e) {}
+}
+
+// Während das Stück läuft, ist das Feld zu. Der Verlauf bleibt da.
+function chatSperre() {
+  if (!klBau || !klBau.eingabe) return;
+  const zu = klLaeuft;
+  klBau.eingabe.disabled = zu;
+  klBau.senden.disabled = zu;
+  klBau.eingabe.placeholder = zu ? "Während des Stücks gesperrt"
+                                 : "Schreiben und Enter";
+  if (zu && document.activeElement === klBau.eingabe) klBau.eingabe.blur();
+}
+
 function klStil() {
   if (document.getElementById("klavier-stil")) return;
   const s = document.createElement("style");
   s.id = "klavier-stil";
   s.textContent = `
+  :root { --chat-hoehe: 128px; }
   #klavier { position: absolute; inset: 0; display: none; flex-direction: column;
              background: rgba(8,7,6,0.94); z-index: 5; }
   #klavier.auf { display: flex; }
@@ -409,7 +492,32 @@ function klStil() {
   @keyframes kl-auf { 0% { opacity: 0; transform: translateY(8px) }
                       35% { opacity: 1; transform: none }
                       100% { opacity: 0 } }
-  #kl-tafel { position: absolute; inset: 0; display: flex; align-items: center;
+  /* Der Chat. Gelesen wird immer, geschrieben nur, solange das Stück
+     nicht läuft — mitten im Stück kostet jede Nachricht Noten. */
+  /* Der Streifen liegt über der Tafel, sonst waere der Chat gerade
+     dann unerreichbar, wenn man ihn braucht: vor dem Anfangen und
+     nach dem Ende. Die Tafel hört dafür über ihm auf, damit sie
+     nicht angeschnitten wird. Beide rechnen mit derselben Höhe. */
+  #kl-chat { flex: none; height: var(--chat-hoehe); display: flex;
+              flex-direction: column; position: relative; z-index: 7; }
+  #kl-gespraech { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 12px;
+              background: #0d0c0a; border-top: 1px solid #262218; font-size: 13px;
+              line-height: 1.45; }
+  #kl-gespraech div { margin-bottom: 2px; color: #ded6c2; }
+  #kl-gespraech b { font-weight: 600; margin-right: 5px; }
+  #kl-gespraech .ich b { color: #8fd49a; }
+  #kl-gespraech .er b  { color: #f0c173; }
+  #kl-reden { flex: none; display: flex; gap: 6px; padding: 7px 12px;
+              background: #0f0e0c; border-top: 1px solid #262218; }
+  #kl-reden input { flex: 1; min-width: 0; background: #131210; color: #ded6c2;
+              border: 1px solid #332f24; border-radius: 6px; padding: 7px 10px;
+              font: inherit; }
+  #kl-reden input:disabled { opacity: .45; }
+  #kl-reden button { padding: 7px 14px; background: #3a2f12; color: #f0c173;
+              border: 1px solid #5a4a1c; border-radius: 6px; font: inherit;
+              cursor: pointer; }
+  #kl-reden button:disabled { opacity: .45; cursor: default; }
+  #kl-tafel { position: absolute; inset: 0 0 var(--chat-hoehe) 0; display: flex; align-items: center;
               justify-content: center; padding: 24px; background: rgba(8,7,6,0.9); z-index: 6; }
   #kl-tafel.weg { display: none; }
   #kl-karte { max-width: 480px; width: 100%; background: rgba(16,14,11,0.98);
@@ -433,6 +541,13 @@ function klOberflaeche() {
     '<div id="kl-kopf"><span id="kl-stand"></span><span id="kl-wer"></span></div>' +
     '<div id="kl-feld"><div id="kl-urteil"></div><div id="kl-leiste"></div></div>' +
     '<div id="kl-tasten"></div>' +
+    '<div id="kl-chat">' +
+      '<div id="kl-gespraech"></div>' +
+      '<div id="kl-reden">' +
+        '<input id="kl-eingabe" maxlength="80" placeholder="Schreiben und Enter">' +
+        '<button id="kl-senden">Senden</button>' +
+      '</div>' +
+    '</div>' +
     '<div id="kl-tafel"><div id="kl-karte"></div></div>';
   document.getElementById("buehne").appendChild(wurzel);
 
@@ -464,8 +579,16 @@ function klOberflaeche() {
     urteil: wurzel.querySelector("#kl-urteil"),
     tafel:  wurzel.querySelector("#kl-tafel"),
     karte:  wurzel.querySelector("#kl-karte"),
+    verlauf: wurzel.querySelector("#kl-gespraech"),
+    eingabe: wurzel.querySelector("#kl-eingabe"),
+    senden:  wurzel.querySelector("#kl-senden"),
     tastenEl
   };
+  klBau.senden.addEventListener("click", chatSchicken);
+  klBau.eingabe.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); chatSchicken(); }
+  });
+  chatSperre();
   klSchwarzeSetzen();
   window.addEventListener("resize", klSchwarzeSetzen);
   return klBau;
@@ -500,10 +623,12 @@ function klUrteil(text, farbe) {
   el.textContent = text;
   el.style.color = farbe;
   el.classList.remove("zeig");
+  if (RUHIG) return;          // der Text steht da, er springt nur nicht
   void el.offsetWidth;
   el.classList.add("zeig");
 }
 function klBlitz(note) {
+  if (RUHIG) return;          // keine aufblitzenden Tasten
   const el = klBau.tastenEl[note];
   if (!el) return;
   el.classList.add("an");
@@ -531,6 +656,7 @@ function klAbbrechen() {
   klNachUhren.forEach(clearTimeout);
   klNachUhren = [];
   klLaeuft = false;
+  chatSperre();
   KL_PARTNER.beenden();
   if (klSchleife) cancelAnimationFrame(klSchleife);
   klSchleife = null;
@@ -576,11 +702,13 @@ function klTafelStart() {
           ["Spielen",          () => klSpielStarten(false)],
           [klIchBin === 0 ? "Lieber die Melodie" : "Lieber den Bass",
                                klSeiteWechseln],
+          [RUHIG ? "Reize wieder an" : "Ruhiger Modus", klRuhigWechseln],
           ["Zurück",           klavierSchliessen]
         ]
       : [
           ["Erst mal anhören", () => klSpielStarten(true)],
           ["Spielen",          () => klSpielStarten(false)],
+          [RUHIG ? "Reize wieder an" : "Ruhiger Modus", klRuhigWechseln],
           ["Zurück",           klavierSchliessen]
         ]
   );
@@ -620,6 +748,7 @@ function klSpielStarten(nurHoeren) {
   klSong = klSongBauen();
   klVorspiel = !!nurHoeren;
   klLaeuft = true;
+  chatSperre();
   klPunkte = 0;
   klMoeglich = klSong.noten.length * 100;
   klBau.tafel.classList.add("weg");
@@ -779,6 +908,7 @@ function klBegleitung(t) {
 function klAkkordSpielen(dran) {
   const takt = 4 * KL_ZAEHLER;
   const akkord = KL_AKKORDE[(dran + KL_VORTAKTE) % KL_AKKORDE.length];
+  if (RUHIG) return;          // ohne Begleitung bleibt nur das Gespielte
   akkord.forEach((freq, i) => klTon(freq, takt * 0.9, true, 0.3 - i * 0.06));
 }
 
@@ -828,6 +958,7 @@ function klEingabe(note) {
 
 function klBeenden() {
   klLaeuft = false;
+  chatSperre();
   klAusklang();                 // klingt weiter, während die Tafel dasteht
   KL_PARTNER.beenden();
   if (klSchleife) cancelAnimationFrame(klSchleife);
@@ -842,6 +973,7 @@ function klBeenden() {
 // Tasten
 // ----------------------------------------------------------------------
 addEventListener("keydown", (e) => {
+  if (e.target && e.target.id === "kl-eingabe") return;   // im Chat tippen
   if (!klavierOffen) return;
   if (e.repeat) return;
   const t = e.key.toLowerCase();
@@ -874,7 +1006,16 @@ addEventListener("keydown", (e) => {
       melderFn(payload.i, payload.gut === null ? null : !!payload.gut);
     });
 
+    // Der Name kommt mit der Nachricht, nicht aus der Adresse — so stimmt
+    // er auch für Figuren, die diese Seite nicht kennt.
+    kanal.on("broadcast", { event: "sagt" }, ({ payload }) => {
+      if (!payload || payload.von === ICH) return;
+      chatEintragen("er", String(payload.text).slice(0, 120),
+                    payload.name ? String(payload.name).slice(0, 20) : null);
+    });
+
     kanal.subscribe();
+    chatKanal = kanal;
   } catch (e) { return; }
 
   // Das eigene Ergebnis hinausgeben. Wird aus klEingabe heraus gerufen,

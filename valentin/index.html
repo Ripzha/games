@@ -1092,6 +1092,34 @@ const RAEUME = [
   }
 ];
 
+// Ruhiger Modus — eine Absicherung, kein Normalfall. Standard ist aus.
+// Wer ihn einschaltet, bekommt dieselben Aufgaben ohne die Reize
+// drumherum: keine aufblitzenden Tasten am Klavier, keine aufpoppende
+// Wertung, keine Begleitung, nichts, was auf dem Plan pulsiert.
+//
+// Er wird im Browser gemerkt und an die Aufgabenseiten weitergereicht,
+// die in eigenen Rahmen laufen und den Speicher des Hauses nicht sehen.
+const RUHIG_FACH = "valentin_ruhig";
+let RUHIG = false;
+try { RUHIG = localStorage.getItem(RUHIG_FACH) === "1"; } catch (e) {}
+if (new URLSearchParams(location.search).has("ruhig")) RUHIG = true;
+
+function ruhigSetzen(an) {
+  RUHIG = an;
+  try { localStorage.setItem(RUHIG_FACH, an ? "1" : "0"); } catch (e) {}
+}
+
+// Was an jede Aufgabenseite angehängt wird
+function ruhigAnhang() { return RUHIG ? "&ruhig=1" : ""; }
+
+// Der Anzeigename der eigenen Figur für den Chat in den Aufgaben. Die
+// Aufgabenseiten kennen die Figurentabelle nicht, deshalb kommt der Name
+// aus dem Haus mit.
+function namensAnhang() {
+  const satz = FIGUREN[MEINE_FIGUR];
+  return "&name=" + encodeURIComponent((satz && satz.name) || MEINE_FIGUR);
+}
+
 const FIGURHOEHE    = 30;      // Höhe der Figur in Prozent der Bildhöhe
 const TEMPO         = 0.38;    // Prozent der Bildbreite pro Bildschritt
 const NAEHE         = 5;       // wie nah man an einem Punkt stehen muss
@@ -1822,7 +1850,8 @@ function klavierStarten(mit) {
     "?figur=" + encodeURIComponent(MEINE_FIGUR) +
     "&ich=" + encodeURIComponent(netzIch) +
     (partnerId ? "&partner=" + encodeURIComponent(partnerId) : "") +
-    (kanal ? "&kanal=" + encodeURIComponent(kanal) : "");
+    (kanal ? "&kanal=" + encodeURIComponent(kanal) : "")
+    + namensAnhang() + ruhigAnhang();
   setTimeout(() => { try { klavierBau.rahmen.contentWindow.focus(); } catch (e) {} }, 60);
 }
 
@@ -2117,7 +2146,8 @@ function ttStarten(mit) {
   ttBau.rahmen.src = TT_SEITE +
     "?ich=" + encodeURIComponent(netzIch) +
     (partnerId ? "&partner=" + encodeURIComponent(partnerId) : "") +
-    (kanal ? "&kanal=" + encodeURIComponent(kanal) : "");
+    (kanal ? "&kanal=" + encodeURIComponent(kanal) : "")
+    + namensAnhang() + ruhigAnhang();
   setTimeout(() => { try { ttBau.rahmen.contentWindow.focus(); } catch (e) {} }, 60);
 }
 
@@ -2501,7 +2531,8 @@ function automatStarten() {
   // oberen Hälfte steht, wer dort fährt.
   const satzA = FIGUREN[MEINE_FIGUR];
   const wer = (satzA && satzA.name) || MEINE_FIGUR;
-  automatBau.rahmen.src = AUTOMAT_SPIEL + "?oben=" + encodeURIComponent(wer);
+  automatBau.rahmen.src = AUTOMAT_SPIEL + "?oben=" + encodeURIComponent(wer) +
+                          ruhigAnhang();
   setTimeout(() => { try { automatBau.rahmen.contentWindow.focus(); } catch (e) {} }, 60);
 }
 
@@ -3362,6 +3393,32 @@ wahlMalen = function () {
     fuss.style.cssText = "margin-top:14px;font-size:13px;color:#8a857a;line-height:1.6";
     wahlBau.wurzel.querySelector("#wahl-karte").appendChild(fuss);
   }
+  // Der ruhige Modus steht hier, weil die Auswahl die eine Tafel ist,
+  // die jeder am Anfang öffnet.
+  let ruhigZeile = wahlBau.wurzel.querySelector("#wahl-ruhig");
+  if (!ruhigZeile) {
+    ruhigZeile = document.createElement("div");
+    ruhigZeile.id = "wahl-ruhig";
+    ruhigZeile.style.cssText =
+      "margin-top:14px;padding-top:12px;border-top:1px solid #262218;" +
+      "font-size:13px;color:#8a857a;line-height:1.6";
+    wahlBau.wurzel.querySelector("#wahl-karte").appendChild(ruhigZeile);
+  }
+  ruhigZeile.innerHTML =
+    "<button id=\"ruhig-knopf\" style=\"padding:4px 12px;background:#2a2720;" +
+    "color:#a39b8a;border:1px solid #3a352c;border-radius:6px;font-size:12px;" +
+    "cursor:pointer\">" + (RUHIG ? "Ruhiger Modus: an" : "Ruhiger Modus: aus") +
+    "</button> &nbsp; " +
+    (RUHIG
+      ? "Die Aufgaben laufen ohne Aufblitzen, ohne Begleitmusik und ohne " +
+        "springende Anzeigen. Gewertet wird weiter."
+      : "Falls dir in den Aufgaben zu viel gleichzeitig passiert.");
+  ruhigZeile.querySelector("#ruhig-knopf").onclick = () => {
+    ruhigSetzen(!RUHIG);
+    wahlMalen();
+    belegungAnzeigen();
+  };
+
   const eigen = meineSchluessel[MEINE_FIGUR];
   fuss.innerHTML =
     (eigen
@@ -3489,7 +3546,7 @@ function labyrinthStarten(rolle, mit) {
                             "&figur=" + encodeURIComponent(MEINE_FIGUR) +
                             "&ich=" + encodeURIComponent(netzIch) +
                             (andereFigur ? "&partner=" + encodeURIComponent(andereFigur) : "") +
-                            (kanal ? "&kanal=" + encodeURIComponent(kanal) : "");
+                            (kanal ? "&kanal=" + encodeURIComponent(kanal) : "") + ruhigAnhang();
   setTimeout(() => { try { labyrinthBau.rahmen.contentWindow.focus(); } catch (e) {} }, 60);
 }
 

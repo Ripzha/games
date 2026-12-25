@@ -361,6 +361,71 @@ pruefe(roh.includes("verlauf.length > VERLAUF_LAENGE) verlauf.shift()"),
 pruefe(roh.includes("verlaufText(z.name)") && roh.includes("verlaufText(z.text)"),
        "Namen und Text werden entsch\u00e4rft — niemand schreibt HTML hinein");
 
+// ---------- Ruhiger Modus ----------
+// Eine Absicherung, kein Normalfall: Standard muss aus sein.
+console.log("Ruhiger Modus");
+pruefe(roh.includes('let RUHIG = false;'), "er ist von Haus aus aus");
+pruefe(roh.includes('localStorage.getItem(RUHIG_FACH) === "1"'),
+       "einmal gesetzt bleibt er im Browser");
+pruefe(roh.includes("function ruhigAnhang()"),
+       "er wird an die Aufgabenseiten weitergereicht");
+const anhaenge = (roh.match(/ruhigAnhang\(\)/g) || []).length;
+pruefe(anhaenge >= 5, "alle vier Aufgaben bekommen ihn mit (" + (anhaenge - 1) + ")");
+pruefe(roh.includes('ruhigZeile.id = "wahl-ruhig";'),
+       "umstellen geht in der Figurenauswahl");
+["klavier/zwei.html", "labyrinth/zwei.html"].forEach((d) => {
+  const pf = path.join(wurzel, d);
+  if (!fs.existsSync(pf)) return;
+  const t = fs.readFileSync(pf, "utf8");
+  pruefe(t.includes("adresse.get('ruhig') === '1'") ||
+         t.includes('adresse.get("ruhig") === "1"'),
+         d + " liest ihn aus der Adresse");
+});
+const klv = path.join(wurzel, "klavier/zwei.html");
+if (fs.existsSync(klv)) {
+  const k = fs.readFileSync(klv, "utf8");
+  pruefe(k.includes("if (RUHIG) return;          // keine aufblitzenden Tasten"),
+         "am Klavier blitzt dann nichts");
+  pruefe(k.includes("if (RUHIG) return;          // ohne Begleitung"),
+         "und die Begleitung bleibt stumm");
+  pruefe(k.includes("if (RUHIG) return;          // der Text steht da"),
+         "die Wertung steht still, statt aufzupoppen");
+  pruefe(/klPunkte \+= gut \? 100 : 80;/.test(k),
+         "gewertet wird trotzdem weiter");
+}
+
+// ---------- Chat in den Aufgaben ----------
+// Gelesen wird immer, geschrieben nur ausserhalb des laufenden Spiels.
+console.log("Chat in den Aufgaben");
+pruefe(roh.includes("function namensAnhang()"),
+       "das Haus gibt den Anzeigenamen der Figur mit");
+const namensAnhaenge = (roh.match(/namensAnhang\(\)/g) || []).length;
+pruefe(namensAnhaenge >= 3, "Klavier und Tischtennis bekommen ihn (" + (namensAnhaenge - 1) + ")");
+
+[["klavier/zwei.html", "kl", "klLaeuft"],
+ ["tischtennis/zwei.html", "tt", "ttLaeuft"]].forEach(([d, k, flagge]) => {
+  const pf = path.join(wurzel, d);
+  if (!fs.existsSync(pf)) { pruefe(false, d + " fehlt"); return; }
+  const t = fs.readFileSync(pf, "utf8");
+  pruefe(t.includes('id="' + k + '-gespraech"'), d + ": der Verlauf steht da");
+  pruefe(t.includes('id="' + k + '-eingabe"'), d + ": es gibt ein Eingabefeld");
+  pruefe(t.includes('event: "sagt"') && t.includes("chatEintragen(\"er\""),
+         d + ": Nachrichten des anderen kommen an");
+  pruefe(t.includes("chatKanal.send"), d + ": eigene Nachrichten gehen hinaus");
+  pruefe(t.includes("const zu = " + flagge + ";"),
+         d + ": während des Spiels ist das Feld zu");
+  pruefe((t.match(/chatSperre\(\);/g) || []).length >= 4,
+         d + ": die Sperre wird bei jedem Wechsel nachgezogen");
+  pruefe(t.includes('e.target.id === "' + k + '-eingabe"'),
+         d + ": Tippen im Chat löst keine Spieltaste aus");
+  pruefe(t.includes("chatSicher(z.text)"),
+         d + ": fremder Text wird entschärft");
+  pruefe(t.includes('#' + k + '-chat { flex: none; height: var(--chat-hoehe);'),
+         d + ': der Chatstreifen hat eine feste Höhe');
+  pruefe(t.includes('#' + k + '-tafel { position: absolute; inset: 0 0 var(--chat-hoehe) 0;'),
+         d + ': die Tafel hört über dem Chat auf, statt ihn zu verdecken');
+});
+
 // ---------- Vordergruende ----------
 console.log("Vordergr\u00fcnde");
 RAEUME.forEach((r, i) => {

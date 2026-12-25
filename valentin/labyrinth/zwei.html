@@ -159,6 +159,15 @@
   const ROLLE = ['laeufer', 'monitor'].includes(adresse.get('rolle'))
     ? adresse.get('rolle') : 'beide';
 
+  // Ruhiger Modus, siehe Klavier. Hier ändert er nur eines: Geänderte
+  // Felder stehen still auf dem Plan, statt langsam auszublenden. Alles
+  // andere im Labyrinth ist ohnehin ruhig.
+  const RUHIG_FACH = 'valentin_ruhig';
+  let RUHIG = adresse.get('ruhig') === '1';
+  try {
+    if (!adresse.has('ruhig')) RUHIG = localStorage.getItem(RUHIG_FACH) === '1';
+  } catch (e) {}
+
   // Auf dem Plan steht der Kopf dessen, der unten läuft. Wer oben
   // zusieht, sieht also den Kopf seines Partners und nicht seinen
   // eigenen. Kennt die Seite die Figur nicht, bleibt der goldene Punkt.
@@ -798,7 +807,7 @@
     // Was sich gerade geändert hat, blinkt kurz auf
     gezeigt = gezeigt.filter((g) => g.bis > Date.now());
     gezeigt.forEach((g) => {
-      const rest = (g.bis - Date.now()) / WANDEL_ZEIGT;
+      const rest = RUHIG ? 1 : (g.bis - Date.now()) / WANDEL_ZEIGT;
       p2.fillStyle = 'rgba(240,193,115,' + (0.35 * rest).toFixed(3) + ')';
       p2.fillRect(ox + g.x * feld, oy + g.y * feld, feld, feld);
     });
