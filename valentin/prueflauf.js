@@ -467,6 +467,10 @@ geber.forEach((g) => {
 });
 pruefe(geber.filter((g) => g.endsWith("headset")).length >= 2,
        "es gibt mindestens zwei Headsets — sonst kann nur einer reden");
+pruefe(roh.includes('return LABYRINTH_FREI || hat("headset");') &&
+       roh.includes("if (!labyrinthDarf()) { labyrinthOhneHeadset(laeufer); return; }"),
+       "ins Labyrinth kommt auf beiden Seiten nur, wer ein Headset hat");
+pruefe(roh.includes('location.search).has("frei")'), "mit ?frei geht es zum Testen auch ohne");
 pruefe(fs.existsSync(path.join(wurzel, "inventar.sql")), "das SQL zum Anlegen liegt dabei");
 if (fs.existsSync(path.join(wurzel, "inventar.sql"))) {
   const sql = fs.readFileSync(path.join(wurzel, "inventar.sql"), "utf8");

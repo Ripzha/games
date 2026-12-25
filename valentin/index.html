@@ -3571,8 +3571,30 @@ addEventListener("keydown", (e) => {
 // vom Dach sieht man zu. Gewartet wird auf jemanden auf der anderen
 // Seite — mit dem Übungspartner geht es auch allein, zum Ansehen.
 // ----------------------------------------------------------------------
+// Beide brauchen ein Headset, wer läuft und wer von oben schaut. Jeder
+// wird an seinem Ort geprüft, bevor er in die Lobby kommt — wer dort
+// steht, hat also eines. Mit ?frei in der Adresse geht es zum Testen
+// auch ohne.
+const LABYRINTH_FREI = new URLSearchParams(location.search).has("frei");
+function labyrinthDarf() { return LABYRINTH_FREI || hat("headset"); }
+
+function labyrinthOhneHeadset(laeufer) {
+  document.getElementById("tafel").innerHTML = laeufer
+    ? "<h2>Das Tor zum Labyrinth</h2><p>Hinter dem Tor siehst du nur den " +
+      "nächsten Gang. Ohne jemanden am Ohr, der von oben schaut, findest du " +
+      "hier nicht wieder heraus.</p><p>Du brauchst ein Headset.</p>" +
+      "<button id='zu'>Zurück</button>"
+    : "<h2>Blick über den Garten</h2><p>Von hier oben liegt das Labyrinth " +
+      "offen vor dir. Wer unten steht, hört dich aber nicht, egal wie laut " +
+      "du rufst.</p><p>Du brauchst ein Headset.</p>" +
+      "<button id='zu'>Zurück</button>";
+  document.getElementById("fenster").classList.add("auf");
+  document.getElementById("zu").onclick = fensterZu;
+}
+
 function labyrinthLobby(rolle) {
   const laeufer = rolle === "laeufer";
+  if (!labyrinthDarf()) { labyrinthOhneHeadset(laeufer); return; }
   lobbyOeffnen(
     laeufer ? "Das Tor zum Labyrinth" : "Blick über den Garten",
     laeufer
