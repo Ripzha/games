@@ -17,6 +17,7 @@
 <div id="buehne"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../aufgaben/funde.js"></script>
 <script>
 (function () {
 "use strict";
@@ -747,8 +748,10 @@ function klTafelEnde(prozent) {
     klTafelZeigen(
       "<h2>Es klingt</h2>" +
       "<p>Ihr seid zusammen durchgekommen — " + prozent + " Prozent.</p>" +
-      "<p><i>Platzhalter — hier kommt, was das gelöste Klavier auswirft. " +
-      "Noch nicht entschieden.</i></p>",
+      (typeof FUNDE === "undefined" ? "" :
+        "<p style='border-left:3px solid #c9a06a;padding:4px 0 4px 14px'>" +
+        "<b style='display:block;color:#f0c173;font-weight:500;margin-bottom:4px'>" +
+        FUNDE.klavier.titel + "</b>" + FUNDE.klavier.text + "</p>"),
       [["Zurück", klavierSchliessen]]
     );
   } else {

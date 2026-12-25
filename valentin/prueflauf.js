@@ -469,6 +469,11 @@ Object.keys(aus.AUFGABEN).forEach((id) => {
   catch (e) { pruefe(false, id + ": " + e.message); }
 });
 imHaus.forEach((id) => pruefe(!!aus.AUFGABEN[id], "der Punkt \"" + id + "\" führt zu einer Aufgabe"));
+pruefe(aus.FUNDE.klavier && aus.FUNDE.klavier.bar && aus.FUNDE.klavier.ort &&
+       roh.includes('fundMerken("klavier")'), "auch das Klavier wirft einen Fund aus");
+pruefe(fs.existsSync(path.join(wurzel, "bilder/figuren/barkeeper.webp")) &&
+       RAEUME.some((r) => r.wirt && (r.punkte || []).some((p) => p.bar && p.x === r.wirt.x)),
+       "der Barkeeper steht dort, wo man ihn anspricht");
 const nahe = [];
 RAEUME.forEach((r) => (r.punkte || []).forEach((a, i) => r.punkte.slice(i + 1).forEach((b) => {
   const sp = (p) => (p.von !== undefined ? [p.von, p.bis] : [p.x, p.x]);
@@ -570,7 +575,7 @@ pruefe(fs.existsSync(klPfad), "die Seite liegt da, wo das Haus sie sucht (" +
        (aus.KLAVIER_SEITE || "?") + ")");
 pruefe(roh.includes('"kl-" + [netzIch, partnerId].sort().join("-")'),
        "das Paar bekommt einen gemeinsamen Kanal");
-pruefe(roh.includes('if (d.art === "geloest") klavierGeloest = true;'),
+pruefe(roh.includes('if (d.art === "geloest") { klavierGeloest = true;'),
        "das Haus erf\u00e4hrt, wenn das St\u00fcck geschafft ist");
 pruefe(roh.includes('if (d.art === "fertig") klavierSchliessen();'),
        "und macht zu, wenn die Seite es sagt");

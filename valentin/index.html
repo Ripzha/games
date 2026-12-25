@@ -88,6 +88,7 @@
 const RAEUME = [
   {
     "name": "Salon",
+    "wirt": { "x": 23, "kopf": 37.2, "theke": 61.3, "hoehe": 27 },
     "etage": 0,
     "spalte": 0,
     "bild": "bilder/salon.jpg",
@@ -284,13 +285,14 @@ const RAEUME = [
         "zeichen": "♪",
         "klavier": true,
         "titel": "Das Klavier",
-        "text": "Die Tasten sind verstimmt, aber es geht noch. Auf dem Pult liegt ein Stück, das für vier Hände geschrieben ist — allein kommst du nicht durch.<br><br><i>Hier kommt das Klavierspiel. Zwei Leute müssen die Tasten abwechselnd im Takt treffen.</i>"
+        "text": "Die Tasten sind verstimmt, aber es geht noch. Auf dem Pult liegt ein Stück, das für vier Hände geschrieben ist — allein kommst du nicht durch."
       },
       {
-        "x": 30.7,
+        "x": 23,
+        "hoch": 31,
         "taste": "w",
         "zeichen": "!",
-        "titel": "Hinter der Bar",
+        "titel": "Der Barkeeper",
         "text": "",
         "bar": true,
         "gibt": "headset"
@@ -1537,6 +1539,7 @@ function malen(untaetig) {
     if (blendZiel && i === raumNr) stift.globalAlpha = 1 - blenden;
 
     hintergrundMalen(raum);
+    if (raum.wirt) wirtMalen(raum, i === raumNr);
     if (i === raumNr) { figurMalen(raum); }
     vordergrundMalen(raum);
     if (i === raumNr && !untaetig) zeichenMalen(raum);
@@ -1638,6 +1641,30 @@ function hintergrundMalen(raum) {
   stift.fillText(raum.name, B * 0.04, H * 0.14);
 }
 
+// Der Barkeeper steht hinter der Theke. Er wird vor der Spielfigur
+// gemalt und an der Thekenkante abgeschnitten, deshalb sieht man ihn nur
+// von der Brust an aufwärts. Er schaut immer zu dem, der gerade da ist.
+//   x      Prozent der Raumbreite      kopf   Oberkante des Kopfes
+//   theke  Kante der Theke             hoehe  Höhe seines Bildes
+const WIRT_BILD = "bilder/figuren/barkeeper.webp";
+let wirtSchautRechts = false;
+function wirtMalen(raum, hier) {
+  const b = bildHolen(WIRT_BILD);
+  if (!b || !b.complete || !b.naturalWidth) return;
+  const f = bereich(raum), w = raum.wirt;
+  const h = f.h * w.hoehe / 100, br = h * b.naturalWidth / b.naturalHeight;
+  if (hier && Math.abs(figur.x - w.x) > 1.5) wirtSchautRechts = figur.x > w.x;
+  const atmen = RUHIG ? 0 : Math.sin(performance.now() / 900) * h * 0.006;
+  stift.save();
+  stift.beginPath();
+  stift.rect(f.x, f.y, f.b, f.h * w.theke / 100);
+  stift.clip();
+  stift.translate(f.x + f.b * w.x / 100, f.y + f.h * w.kopf / 100 + atmen);
+  if (wirtSchautRechts) stift.scale(-1, 1);
+  stift.drawImage(b, -br / 2, 0, br, h);
+  stift.restore();
+}
+
 // Den Vordergrund darüber malen: entweder ein eigenes Bild oder
 // Ausschnitte aus dem Raumbild, die einem Umriss folgen.
 function vordergrundMalen(raum) {
@@ -1684,7 +1711,7 @@ function zeichenMalen(raum) {
     const stelle = zusammen.indexOf(p);
     const versatz = (stelle - (zusammen.length - 1) / 2) * H * 0.075;
     const x = f.x + (punktMitte(p) / 100) * f.b + versatz;
-    const y = f.y + ((raum.boden - FIGURHOEHE - 6) / 100) * f.h;
+    const y = f.y + ((p.hoch || raum.boden - FIGURHOEHE - 6) / 100) * f.h;
     const puls = 1 + Math.sin(Date.now() / 400) * 0.08;
     const gross = nahe.indexOf(p) >= 0;
     stift.globalAlpha = gross ? 1 : 0.55;
@@ -1967,7 +1994,7 @@ function klavierSchliessen() {
 addEventListener("message", (e) => {
   const d = e.data;
   if (!d || d.klavier !== true) return;
-  if (d.art === "geloest") klavierGeloest = true;
+  if (d.art === "geloest") { klavierGeloest = true; fundMerken("klavier"); }
   if (d.art === "fertig") klavierSchliessen();
 });
 
@@ -3860,7 +3887,8 @@ function aufgabeStil() {
              color: #f0c173; border: 1px solid #5a4a1c; border-radius: 6px;
              font-size: 13px; cursor: pointer; }
   #aufgabe iframe { flex: 1; width: 100%; border: 0; display: block; min-height: 0; }
-  #tafel .bar-frage { display: block; width: 100%; text-align: left; margin: 6px 0 0; }
+  #tafel .bar-bild { float: right; height: 130px; margin: -4px -4px 10px 16px; }
+  #tafel .bar-frage { clear: both; display: block; width: 100%; text-align: left; margin: 6px 0 0; }
   #tafel .bar-frage.alt { opacity: .6; }
   `;
   document.head.appendChild(s);
@@ -3919,6 +3947,8 @@ addEventListener("keydown", (e) => {
 
 // Was eine Figur herausgefunden hat, liegt in derselben Tabelle wie das
 // Inventar, mit "fund-" davor. Dafür braucht es kein neues SQL.
+// Alles, was einen Fund auswirft: die neuen Aufgaben und das Klavier
+const mitFund = () => Object.keys(AUFGABEN).concat("klavier");
 function hatFund(id) { return !!inventar["fund-" + id]; }
 async function fundMerken(id) {
   if (hatFund(id)) return;
@@ -3941,7 +3971,8 @@ let barTipp = 0;
 function barZeigen(satz, wahl) {
   aufgabeStil();
   const t = document.getElementById("tafel");
-  t.innerHTML = "<h2>Der Barkeeper</h2><p>" + satz + "</p>";
+  t.innerHTML = '<img class="bar-bild" src="' + WIRT_BILD + '" alt="">' +
+    "<h2>Der Barkeeper</h2><p>" + satz + "</p>";
   wahl.forEach(([text, tun, alt]) => {
     const b = document.createElement("button");
     b.className = "bar-frage" + (alt ? " alt" : "");
@@ -3952,7 +3983,7 @@ function barZeigen(satz, wahl) {
   document.getElementById("fenster").classList.add("auf");
 }
 function barOeffnen() {
-  const alle = Object.keys(AUFGABEN), da = alle.filter(hatFund);
+  const alle = mitFund(), da = alle.filter(hatFund);
   barZeigen(
     !da.length ? "Er poliert ein Glas, das längst sauber ist. „Ihr seht aus, wie ich mich fühle. Was darf es sein? Punsch ist aus.“"
       : da.length < alle.length ? "„Schon wieder ihr.“ Er stellt das Glas ab. „Habt ihr etwas gefunden?“"
@@ -3963,14 +3994,14 @@ function barOeffnen() {
       .concat([["Zurück", fensterZu]]));
 }
 function barWasTun() {
-  const offen = Object.keys(AUFGABEN).filter((id) => !hatFund(id) && FUNDE[id]);
+  const offen = mitFund().filter((id) => !hatFund(id) && FUNDE[id]);
   if (!offen.length) { barOeffnen(); return; }
   const id = offen[barTipp++ % offen.length];
   barZeigen("„" + FUNDE[id].ort + "“",
     (offen.length > 1 ? [["Und sonst?", barWasTun]] : []).concat([["Noch etwas anderes", barOeffnen], ["Zurück", fensterZu]]));
 }
 function barFunde() {
-  barZeigen("„Zeigt her.“", Object.keys(AUFGABEN).filter(hatFund).map((id) =>
+  barZeigen("„Zeigt her.“", mitFund().filter(hatFund).map((id) =>
     [FUNDE[id].titel, () => barZeigen(FUNDE[id].text + "</p><p>„" + FUNDE[id].bar + "“",
       [["Noch einen Fund zeigen", barFunde], ["Zurück", fensterZu]])])
     .concat([["Noch etwas anderes", barOeffnen], ["Zurück", fensterZu]]));

@@ -14,6 +14,12 @@
 //    ort     so umschreibt er die Aufgabe, solange sie noch offen ist
 // ======================================================================
 var FUNDE = {
+  klavier: {
+    titel: "Das Programm vom Abend",
+    text: "Hinter den Noten klemmt das Programm von gestern. <i>23 Uhr, Kanon für vier Hände.</i> Darunter mit Bleistift: <i>Zugabe um halb zwölf, weil alle so gebettelt haben.</i>",
+    bar: "Beide Male standen alle ums Klavier und haben mir den Rücken zugedreht. Mir und dem Punsch.",
+    ort: "Das Klavier hier vorne ist für vier Hände. Allein klingt es traurig."
+  },
   kochen: {
     titel: "Der Punsch vom Koch",
     text: "Ihr probiert. Orange, Apfel, Zimt, Nelken. Er schmeckt nach Punsch und nach sonst gar nichts, und euch geht es bestens. In der Küche war also noch alles in Ordnung.",
