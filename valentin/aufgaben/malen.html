@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Malen und raten</title>
+<link rel="stylesheet" href="gemeinsam.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="funde.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+// Einer malt, der andere rät im Chat. Danach wird getauscht. Die Striche
+// gehen direkt hinüber und nicht über den Stand, sonst würde der mit
+// jeder Linie grösser. Wer malt, darf solange nicht schreiben.
+const WOERTER = "Herz Krone Katze Schlüssel Kerze Klavier Fledermaus Sarg Labyrinth Kissen Löwe Pfau Ente Vampir Gespenst Rose Mond Brille Schuh Fisch Regenschirm Torte Spiegel Kamin Schlitten Leiter Weinglas Bett Dusche Spinne Schlange Baum Haus Sonne Kaktus Schneemann Kochtopf Uhr Kuss Brief Ring Hut Flasche Auge".split(" ");
+const RUNDEN = 4, NOETIG = 3, DAUER = 90, FARBEN = ["#2a2320", "#c9322c", "#2f6fb5", "#3f8a4a", "#e0a020", "#ffffff"];
+const BLATT = { x: 170, y: 46, b: 660, h: 440 };
+// Vorlagen für das Alleinspielen: hier malt der Übungspartner
+const VORLAGEN = {
+  Haus: [[[350, 400], [350, 240], [650, 240], [650, 400], [350, 400]], [[330, 245], [500, 120], [670, 245]], [[470, 400], [470, 310], [530, 310], [530, 400]], [[390, 280], [440, 280], [440, 330], [390, 330], [390, 280]]],
+  Herz: [[[500, 420], [360, 290], [350, 210], [410, 160], [470, 180], [500, 230], [530, 180], [590, 160], [650, 210], [640, 290], [500, 420]]],
+  Fisch: [[[330, 270], [400, 200], [500, 185], [590, 230], [680, 330], [680, 200], [590, 300], [500, 350], [400, 335], [330, 270]], [[400, 250], [405, 255]], [[455, 215], [470, 265], [455, 325]]],
+  Leiter: [[[430, 110], [430, 440]], [[570, 110], [570, 440]], [[430, 170], [570, 170]], [[430, 240], [570, 240]], [[430, 310], [570, 310]], [[430, 380], [570, 380]]],
+  Kerze: [[[450, 420], [450, 240], [550, 240], [550, 420], [450, 420]], [[500, 240], [500, 215]], [[500, 210], [475, 170], [500, 110], [525, 170], [500, 210]], [[390, 425], [610, 425]]],
+  Krone: [[[350, 380], [330, 200], [420, 290], [500, 160], [580, 290], [670, 200], [650, 380], [350, 380]], [[355, 345], [645, 345]]],
+  Regenschirm: [[[320, 280], [350, 190], [430, 135], [500, 120], [570, 135], [650, 190], [680, 280]], [[320, 280], [380, 255], [440, 280], [500, 255], [560, 280], [620, 255], [680, 280]], [[500, 120], [500, 400], [485, 425], [455, 425], [445, 400]]],
+  Sonne: [[[500, 200], [560, 220], [580, 280], [555, 335], [500, 355], [445, 335], [420, 280], [440, 220], [500, 200]], [[500, 170], [500, 110]], [[500, 385], [500, 445]], [[390, 280], [330, 280]], [[610, 280], [670, 280]], [[580, 200], [625, 155]], [[420, 200], [375, 155]], [[580, 360], [625, 405]], [[420, 360], [375, 405]]],
+  Brille: [[[340, 270], [370, 230], [420, 230], [450, 270], [420, 320], [370, 320], [340, 270]], [[550, 270], [580, 230], [630, 230], [660, 270], [630, 320], [580, 320], [550, 270]], [[450, 270], [500, 250], [550, 270]], [[340, 265], [290, 230]], [[660, 265], [710, 230]]],
+  Schneemann: [[[500, 430], [430, 400], [420, 340], [460, 290], [540, 290], [580, 340], [570, 400], [500, 430]], [[500, 290], [455, 265], [455, 215], [500, 190], [545, 215], [545, 265], [500, 290]], [[450, 190], [550, 190]], [[470, 190], [470, 130], [530, 130], [530, 190]], [[500, 240], [550, 248]], [[425, 320], [360, 270]], [[575, 320], [640, 270]]]
+};
+const glatt = (w) => w.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z]/g, "");
+let striche = [], jetzt = null, offen = [], farbe = 0, vor = null, geschickt = 0;
+const maler = (s) => (A.allein ? 1 - A.seite : s.r % 2), ichMale = () => A.laeuft && maler(A.s) === A.seite && !A.s.pause;
+function wort(s) { const l = A.allein ? Object.keys(VORLAGEN) : WOERTER; let w; do w = l[A.zufall(l.length)]; while (s.alt.includes(w)); s.alt.push(w); s.wort = w; s.zeit = DAUER; }
+function punkt(p) { if (p.neu) striche.push({ f: p.f, p: [] }); const l = striche[striche.length - 1]; if (l) l.p.push(...p.p); }
+function abschicken() { if (offen.length) { A.frei("strich", { r: A.s.r, l: offen }); offen = []; } }
+A.auf("strich", (n) => { if (A.s && n.r === A.s.r) n.l.forEach(punkt); }); A.auf("leer", () => { striche = []; });
+const KN = FARBEN.map((f, i) => ({ f, i, x: 108, y: 70 + i * 58 }));
+A.starten({
+  id: "malen", titel: "Malen und raten", chatImmer: true, chatText: "Rate hier, was es ist", bild: ["geheimraum.jpg", 60, 18, 38, 74], dunkel: .7, geschafft: "Ihr versteht euch",
+  stumm: (s) => maler(s) === A.seite && !s.pause,
+  text: () => "<p>" + (A.allein ? "Dein Übungspartner malt, du schreibst unten in den Chat, was es ist." : "Einer sieht ein Wort und malt es. Der andere schreibt unten in den Chat, was es sein könnte. Danach tauscht ihr.") + "</p><p>Von vier Bildern müsst ihr <b>drei</b> erraten. Pro Bild habt ihr anderthalb Minuten.</p>",
+  neu() { const s = { r: 0, gut: 0, alt: [], pause: 0, meld: "" }; wort(s); return s; },
+  anfang() { striche = []; offen = []; vor = null; },
+  schritt(s, dt) {
+    if (s.pause) { s.pause -= dt; if (s.pause <= 0) { s.pause = 0; if (s.gut >= NOETIG) s.fertig = "gut"; else if (RUNDEN - s.r - 1 + s.gut < NOETIG) s.fertig = "schlecht"; else { s.r++; wort(s); } } return; }
+    s.zeit -= dt; if (s.zeit <= 0) { s.meld = "Es war: " + s.wort; s.pause = 3; }
+  },
+  tu() {},
+  sagt(s, wer, t) { if (s.pause || wer === maler(s)) return; if (glatt(t).includes(glatt(s.wort))) { s.gut++; s.meld = "Richtig, " + s.wort; s.pause = 3; } },
+  druck(x, y) {
+    if (!ichMale()) return; const k = KN.find((k) => Math.hypot(x - k.x, y - k.y) < 26); if (k) { farbe = k.i; return; }
+    if (x > 78 && x < 140 && y > 420 && y < 466) { striche = []; offen = []; A.frei("leer", {}); return; }
+    if (x > BLATT.x && y > BLATT.y && x < BLATT.x + BLATT.b && y < BLATT.y + BLATT.h) { jetzt = [x, y]; const p = { neu: 1, f: farbe, p: [[Math.round(x), Math.round(y)]] }; punkt(p); offen.push(p); }
+  },
+  zieh(x, y) { if (!jetzt || !ichMale()) return; x = Math.max(BLATT.x, Math.min(BLATT.x + BLATT.b, x)); y = Math.max(BLATT.y, Math.min(BLATT.y + BLATT.h, y)); if (Math.hypot(x - jetzt[0], y - jetzt[1]) < 4) return; jetzt = [x, y]; const p = { p: [[Math.round(x), Math.round(y)]] }; punkt(p); const l = offen[offen.length - 1]; if (l) l.p.push(...p.p); else offen.push(p); },
+  los() { jetzt = null; },
+  kopf: (s) => "Bild <b>" + (s.r + 1) + "</b> von " + RUNDEN + " · erraten <b>" + s.gut + "</b> · noch " + Math.max(0, Math.ceil(s.zeit)) + " Sekunden",
+  verloren: () => "Zu wenige erraten. Kunst liegt eben im Auge des Betrachters. Neue Leinwand, neues Glück.",
+  malen(c, s, t) {
+    if (vor !== s.r) { vor = s.r; striche = []; offen = []; jetzt = null; this.seit = t; }
+    A.wenn("gut", s.gut, () => A.klang([523, 659, 784], .09));
+    if (t - geschickt > .09) { geschickt = t; abschicken(); }
+    if (A.allein && !s.pause) { let n = (t - this.seit) * 150; striche = []; for (const l of VORLAGEN[s.wort]) { const p = [l[0]]; for (let i = 1; i < l.length && n > 0; i++) { const d = Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]), u = Math.min(1, n / d); p.push([l[i - 1][0] + (l[i][0] - l[i - 1][0]) * u, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * u]); n -= d; } if (p.length > 1) striche.push({ f: 0, p }); if (n <= 0) break; } }
+    A.strich([[300, 480], [240, 556]], "#5d4029", 14); A.strich([[700, 480], [760, 556]], "#5d4029", 14); A.kasten(BLATT.x - 12, BLATT.y - 12, BLATT.b + 24, BLATT.h + 24, 6, "#8a6234", "#3a2510", 3); A.kasten(BLATT.x, BLATT.y, BLATT.b, BLATT.h, 2, "#f7f1e3");
+    c.save(); c.beginPath(); c.rect(BLATT.x, BLATT.y, BLATT.b, BLATT.h); c.clip(); striche.forEach((l) => { const w = FARBEN[l.f] === "#ffffff"; A.strich(l.p.length > 1 ? l.p : [l.p[0], [l.p[0][0] + .1, l.p[0][1]]], w ? "#f7f1e3" : FARBEN[l.f], w ? 34 : 6); }); c.restore();
+    if (ichMale()) { A.kasten(300, 498, 400, 46, 10, "rgba(16,14,11,.95)", "#c9a06a"); A.text("Mal:  " + s.wort, 500, 522, 24, "#ffe2a0", "center", true); KN.forEach((k) => { A.kreis(k.x, k.y, farbe === k.i ? 25 : 19, k.f, farbe === k.i ? "#f0c173" : "#555", 3); if (k.i === 5) A.text("weg", k.x, k.y, 12, "#333"); }); A.kasten(78, 420, 62, 46, 8, "#3a2f12", "#5a4a1c"); A.text("leeren", 109, 444, 15, "#f0c173"); }
+    else if (!s.pause) A.text("Was ist das? Schreib es unten in den Chat.", 500, 522, 20, "#ded6c2");
+    if (s.pause) { A.kasten(270, 210, 460, 90, 14, "rgba(16,14,11,.95)", "#c9a06a"); A.text(s.meld, 500, 256, 30, s.meld[0] === "R" ? "#8fd49a" : "#ef9a86", "center", true); }
+  }
+});
+</script>
+</body>
+</html>

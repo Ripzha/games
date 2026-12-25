@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Das Schaltpult</title>
+<link rel="stylesheet" href="gemeinsam.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="funde.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+// Jeder hat sechs Bedienteile vor sich und eine Anweisung, die meistens
+// für das Pult des anderen gilt. Also vorlesen, zuhören und drücken.
+// Ohne Telefon reicht der Chat, deshalb ist viel Zeit pro Anweisung.
+const NAMEN = A.mischen(["Mondlicht", "Nebelwerfer", "Kronleuchter", "Fledermäuse", "Weinkeller", "Wendeltreppe", "Geisterbahn", "Zugbrücke", "Orgel", "Knoblauch", "Donner", "Rosenduft", "Spinnweben", "Weckruf", "Sargdeckel", "Kaminfeuer"]);
+const ARTEN = ["schalter", "stufen", "taste", "stufen", "schalter", "taste"];
+const ZIEL = 12;
+const PLATZ = (seite, i) => ({ x: (A.allein ? (seite ? 510 : 20) : 70) + (i % 3) * (A.allein ? 158 : 292), y: 196 + ((i / 3) | 0) * 178, b: A.allein ? 150 : 276, h: 168 });
+const zeitFuer = (s) => (A.allein ? 14 : 30) - s.gut * .6;
+function befehl(s, fuer) {
+  const drueben = Math.random() < .75 ? 1 - fuer : fuer, besetzt = s.b.filter(Boolean).map((b) => b.seite + "-" + b.i);
+  let i; do i = A.zufall(6); while (besetzt.includes(drueben + "-" + i));
+  const t = s.pult[drueben][i]; let wert = 1, text;
+  if (t.art === "schalter") { wert = t.w ? 0 : 1; text = t.name + (wert ? " einschalten" : " ausschalten"); }
+  if (t.art === "stufen") { do wert = A.zufall(5); while (wert === t.w); text = t.name + " auf " + wert; }
+  if (t.art === "taste") text = t.name + " drücken";
+  return { seite: drueben, i, wert, text, rest: zeitFuer(s), voll: zeitFuer(s) };
+}
+const erledigt = (s, seite, i, wert) => s.b.findIndex((b) => b && b.seite === seite && b.i === i && (s.pult[seite][i].art === "taste" || b.wert === wert));
+A.starten({
+  id: "schaltpult", titel: "Das Schaltpult", chatImmer: true, chatText: "Lies deine Anweisung vor", bild: ["geheimraum.jpg", 2, 8, 50, 82], dunkel: .8, geschafft: "Strom ist da",
+  text: () => "<p>Oben steht deine Anweisung. " + (A.allein ? "Such den passenden Schalter auf einem der beiden Pulte." : "Den Schalter dazu hat aber meistens " + A.sicher(A.er) + ". Lies sie vor, und hör zu, was du drücken sollst. Am Telefon macht das am meisten Spass, mit dem Chat geht es auch.") + "</p><p>Jede Anweisung lädt den Strom auf, jede verpasste kostet etwas.</p>",
+  neu() {
+    const n = A.mischen(NAMEN), pult = [0, 1].map((se) => ARTEN.map((art, i) => ({ art, name: n[se * 6 + i], w: art === "stufen" ? A.zufall(5) : 0 })));
+    const s = { pult, strom: 4, gut: 0, falsch: 0, b: [null, null] }; s.b[0] = befehl(s, 0); s.b[1] = befehl(s, 1); return s;
+  },
+  schritt(s, dt) {
+    [0, 1].forEach((k) => { s.b[k].rest -= dt; if (s.b[k].rest <= 0) { s.strom -= 1; s.falsch++; s.b[k] = null; s.b[k] = befehl(s, k); } });
+    if (s.strom <= 0) s.fertig = "schlecht"; else if (s.strom >= ZIEL) s.fertig = "gut";
+  },
+  tu(s, wer, z) {
+    const se = A.allein ? z.seite : wer, t = s.pult[se] && s.pult[se][z.i]; if (!t) return;
+    if (t.art !== "taste") t.w = Math.max(0, Math.min(4, z.w | 0)); else t.w++;
+    const k = erledigt(s, se, z.i, t.w); if (k >= 0) { s.gut++; s.strom += 1; s.b[k] = null; s.b[k] = befehl(s, k); }
+  },
+  druck(x, y) {
+    [0, 1].forEach((se) => A.darf(se) && A.s.pult[se].forEach((t, i) => {
+      const p = PLATZ(se, i); if (x < p.x || y < p.y || x > p.x + p.b || y > p.y + p.h) return;
+      if (t.art === "stufen") { if (y < p.y + 60) return; const w = Math.floor((x - p.x - 8) / ((p.b - 16) / 5)); A.tu({ seite: se, i, w: Math.max(0, Math.min(4, w)) }); }
+      else A.tu({ seite: se, i, w: t.w ? 0 : 1 });
+      A.ton(t.art === "taste" ? 240 : 380, .06, "square", .05);
+    }));
+  },
+  kopf: (s) => "Strom <b>" + Math.max(0, s.strom) + "</b> von " + ZIEL,
+  verloren: () => "Der Strom ist weg, die Bildschirme bleiben schwarz. Lest eure Anweisung sofort vor, dann reicht die Zeit.",
+  malen(c, s, t) {
+    A.wenn("g", s.gut, () => A.klang([660, 880], .07)); A.wenn("f", s.falsch, () => A.ton(120, .5, "sawtooth", .09, 60));
+    A.balken(300, 14, 400, 20, s.strom / ZIEL, s.strom < 3 ? "#d0554a" : "#8fd49a");
+    (A.allein ? [0, 1] : [A.seite]).forEach((k) => {
+      const b = s.b[k]; if (!b) return; const x = A.allein ? 20 + k * 490 : 150, w = A.allein ? 470 : 700, eng = b.rest / b.voll < .3;
+      A.kasten(x, 50, w, 112, 12, "#0c1512", eng ? "#d0554a" : "#4d8a68", 3); A.text(b.text, x + w / 2, 98, A.allein ? 24 : 32, "#b8f5cf", "center", true); A.balken(x + 20, 134, w - 40, 14, b.rest / b.voll, eng ? "#d0554a" : "#4d8a68");
+    });
+    [0, 1].forEach((se) => A.darf(se) && s.pult[se].forEach((q, i) => {
+      const p = PLATZ(se, i), f = A.FARBE[se], mx = p.x + p.b / 2; A.kasten(p.x, p.y, p.b, p.h, 10, "#2b2d31", "#5b5f66", 2); A.kasten(p.x, p.y, p.b, 40, 10, "#1b1c1f"); A.text(q.name, mx, p.y + 21, A.allein ? 17 : 21, f, "center", true);
+      if (q.art === "schalter") { const an = q.w; A.kasten(mx - 50, p.y + 74, 100, 50, 25, an ? "#3f7a55" : "#17181a", "#777", 2); A.kreis(mx + (an ? 25 : -25), p.y + 99, 20, "#e6e0d2"); A.text(an ? "an" : "aus", mx, p.y + 146, 15, "#b9b2a2"); }
+      if (q.art === "stufen") { const w = (p.b - 16) / 5; for (let k = 0; k < 5; k++) { A.kasten(p.x + 10 + k * w, p.y + 74, w - 4, 60, 6, k === q.w ? f : "#17181a", "#666", 1.5); A.text(k, p.x + 8 + k * w + w / 2, p.y + 105, A.allein ? 18 : 24, k === q.w ? "#1a1510" : "#b9b2a2", "center", true); } }
+      if (q.art === "taste") { const neu = q.w; A.kreis(mx, p.y + 107, 40, "#17181a", "#666", 2); A.kreis(mx, p.y + 103, 32, "#b3392f", "#e07a6a", 2); }
+    }));
+  }
+});
+</script>
+</body>
+</html>

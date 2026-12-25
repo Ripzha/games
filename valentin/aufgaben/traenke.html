@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Die Tränke</title>
+<link rel="stylesheet" href="gemeinsam.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="funde.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+// Einer liest die Seite im Buch, der andere steht vor dem Regal. Nur
+// zusammen wissen sie, welche Flasche gemeint ist. Nach dem ersten Trank
+// wird getauscht. Bei einem Fehler steht das Regal neu da, damit
+// Durchprobieren nichts bringt.
+const FARBEN = { rot: "#c9414a", blau: "#3f7fc4", gelb: "#dcb13c" };
+const ZEICHEN = ["Mond", "Stern", "Auge", "Herz", "Schlange", "Schlüssel"];
+const DEM = { Mond: "dem Mond", Stern: "dem Stern", Auge: "dem Auge", Herz: "dem Herz", Schlange: "der Schlange", Schlüssel: "dem Schlüssel" };
+const DER = { Mond: "der Mond", Stern: "der Stern", Auge: "das Auge", Herz: "das Herz", Schlange: "die Schlange", Schlüssel: "der Schlüssel" };
+const FORMEN = ["runde", "eckige", "dreieckige", "schmale", "bauchige", "herzförmige"];
+const TRAENKE = ["Der kleine Liebestrank", "Der grosse Liebestrank"], SCHRITTE = [3, 5];
+const eine = (l) => l[A.zufall(l.length)];
+
+function regal() {
+  const z = A.mischen(ZEICHEN), f = A.mischen(FORMEN), n = Object.keys(FARBEN);
+  return z.map((m, i) => ({ z: m, form: f[i], farbe: eine(n) }));
+}
+function regel(r) {
+  const art = A.zufall(4), a = eine(r), rest = r.filter((x) => x !== a), b = eine(rest), d = eine(rest.filter((x) => x !== b));
+  if (art === 0) {
+    const i = r.indexOf(a), links = i > 0 && (i === 5 || Math.random() < .5);
+    return { t: "Nimm die Flasche, die gleich " + (links ? "links" : "rechts") + " neben " + DEM[a.z] + " steht.", ziel: r[links ? i - 1 : i + 1].z };
+  }
+  if (art === 1) return { t: "Steht " + DER[a.z] + " weiter links als die " + b.form + " Flasche, nimm die " + b.form + ". Sonst nimm die mit " + DEM[a.z] + ".", ziel: r.indexOf(a) < r.indexOf(b) ? b.z : a.z };
+  if (art === 2) { const n = eine(Object.keys(FARBEN)), wie = r.filter((x) => x.farbe === n).length; return { t: "Zähl die Flaschen, die " + n + " sind. Sind es mehr als zwei, nimm die mit " + DEM[b.z] + ". Sonst nimm die " + d.form + ".", ziel: wie > 2 ? b.z : d.z }; }
+  const n = eine(Object.keys(FARBEN)); return { t: "Ist die " + a.form + " Flasche " + n + ", nimm sie. Sonst nimm die mit " + DEM[b.z] + ".", ziel: a.farbe === n ? a.z : b.z };
+}
+function brauen(runde) {
+  const r = regal(), re = []; while (re.length < SCHRITTE[runde]) { const n = regel(r); if (!re.length || re[re.length - 1].ziel !== n.ziel) re.push(n); }
+  return { regal: r, regeln: re, i: 0 };
+}
+const leser = (s) => s.runde % 2, FX = (i) => 548 + i * 76;
+function zeichen(c, m, x, y, g) {
+  const f = "#fff8e6"; c.save(); c.translate(x, y); c.scale(g / 20, g / 20); c.strokeStyle = c.fillStyle = f; c.lineWidth = 2.5; c.lineCap = "round"; c.beginPath();
+  if (m === "Mond") { c.arc(0, 0, 9, .9, 5.4); c.quadraticCurveTo(-3, 0, 5.6, 7); c.fill(); }
+  if (m === "Stern") { for (let i = 0; i < 10; i++) { const w = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 4 : 10; c.lineTo(Math.cos(w) * r, Math.sin(w) * r); } c.fill(); }
+  if (m === "Auge") { c.moveTo(-10, 0); c.quadraticCurveTo(0, -11, 10, 0); c.quadraticCurveTo(0, 11, -10, 0); c.stroke(); c.beginPath(); c.arc(0, 0, 3.5, 0, 7); c.fill(); }
+  if (m === "Herz") { c.moveTo(0, 9); c.bezierCurveTo(-16, -3, -7, -13, 0, -5); c.bezierCurveTo(7, -13, 16, -3, 0, 9); c.fill(); }
+  if (m === "Schlange") { c.moveTo(-9, 7); c.bezierCurveTo(-3, -9, 1, 12, 5, -2); c.quadraticCurveTo(7, -8, 10, -6); c.stroke(); c.beginPath(); c.arc(9, -6, 2.4, 0, 7); c.fill(); }
+  if (m === "Schlüssel") { c.arc(-5, 0, 4.5, 0, 7); c.moveTo(0, 0); c.lineTo(10, 0); c.lineTo(10, 5); c.moveTo(6, 0); c.lineTo(6, 4); c.stroke(); }
+  c.restore();
+}
+function flasche(c, f, x, y, hell) {
+  const v = FARBEN[f.farbe]; c.beginPath();
+  if (f.form === "runde") c.arc(x, y, 30, 0, 7);
+  if (f.form === "eckige") c.rect(x - 26, y - 27, 52, 56);
+  if (f.form === "dreieckige") { c.moveTo(x, y - 40); c.lineTo(x + 34, y + 30); c.lineTo(x - 34, y + 30); c.closePath(); }
+  if (f.form === "schmale") c.roundRect(x - 15, y - 44, 30, 74, 7);
+  if (f.form === "bauchige") c.ellipse(x, y + 8, 35, 23, 0, 0, 7);
+  if (f.form === "herzförmige") { c.moveTo(x, y + 32); c.bezierCurveTo(x - 55, y - 8, x - 24, y - 44, x, y - 16); c.bezierCurveTo(x + 24, y - 44, x + 55, y - 8, x, y + 32); }
+  c.fillStyle = v; c.fill(); c.strokeStyle = hell ? "#fff" : "#15110c"; c.lineWidth = hell ? 4 : 3; c.stroke();
+  const o = { runde: -30, eckige: -27, dreieckige: -34, schmale: -44, bauchige: -14, herzförmige: -18 }[f.form];
+  A.kasten(x - 7, y + o - 16, 14, 18, 3, v, "#15110c", 2); A.kasten(x - 8, y + o - 24, 16, 10, 3, "#9a7446", "#15110c", 2);
+  zeichen(c, f.z, x, y + (f.form === "dreieckige" ? 12 : f.form === "bauchige" ? 8 : f.form === "herzförmige" ? -2 : 0), f.form === "schmale" ? 15 : 22);
+}
+let blase = [];
+A.starten({
+  id: "traenke", titel: "Die Tränke", chatImmer: true, chatText: "Frag nach, was der andere sieht", bild: ["vampirzimmer.jpg", 60, 25, 38, 60], dunkel: .78, geschafft: "Er riecht süss",
+  text: () => "<p>Im Buch steht ein Rezept, im Regal stehen sechs Flaschen. " + (A.allein ? "Allein siehst du beides." : "Einer sieht nur das Buch, der andere nur das Regal. Ihr müsst euch sagen, was ihr seht. Nach dem ersten Trank wird getauscht.") + "</p><p>Die falsche Flasche, und ihr fangt den Trank von vorn an.</p>",
+  neu: () => ({ runde: 0, fehler: 0, pause: 0, gut: 0, ...brauen(0) }),
+  schritt(s, dt) { if (!s.pause) return; s.pause -= dt; if (s.pause > 0) return; s.pause = 0; if (s.i >= s.regeln.length) { if (s.runde === 1) { s.fertig = "gut"; return; } s.runde++; Object.assign(s, brauen(s.runde)); } else Object.assign(s, brauen(s.runde)); },
+  tu(s, wer, z) {
+    if (s.pause || (!A.allein && wer === leser(s))) return;
+    const f = s.regal[z.i]; if (!f) return;
+    if (f.z === s.regeln[s.i].ziel) { s.i++; s.gut++; s.farbe = f.farbe; if (s.i >= s.regeln.length) s.pause = 1.8; } else { s.fehler++; s.i = 0; s.pause = 1.5; s.puff = true; }
+    if (s.i) s.puff = false;
+  },
+  druck(x, y) { if (!A.allein && leser(A.s) === A.seite) return; const i = Math.round((x - 548) / 76); if (i >= 0 && i < 6 && Math.abs(x - FX(i)) < 38 && y > 110 && y < 245) A.tu({ i }); },
+  kopf: (s) => "<b>" + TRAENKE[s.runde] + "</b> · " + s.i + " von " + s.regeln.length + " Zutaten" + (s.fehler ? " · " + s.fehler + "-mal verpufft" : ""),
+  malen(c, s, t) {
+    A.wenn("gut", s.gut, () => { A.ton(300, .3, "sine", .14, 700); A.ton(180, .4, "sine", .1, 90); }); A.wenn("fehl", s.fehler, () => A.ton(90, .6, "sawtooth", .12, 40));
+    const sehBuch = A.allein || leser(s) === A.seite, sehRegal = A.allein || !sehBuch;
+    // Buch
+    A.kasten(24, 40, 462, 490, 8, "#3a2418", "#1a100a", 3);
+    A.kasten(36, 50, 438, 470, 5, sehBuch ? "#eadcb8" : "#2a211a", "#8a744a", 1);
+    if (sehBuch) {
+      A.text(TRAENKE[s.runde], 255, 78, 21, "#5a2a22", "center", true); let y = 112;
+      s.regeln.forEach((r, i) => {
+        c.globalAlpha = i < s.i ? .35 : 1; if (i === s.i) A.kasten(44, y - 13, 422, 76, 6, "rgba(190,120,60,.2)");
+        A.text(i < s.i ? "✓" : i + 1 + ".", 62, y + 2, 17, "#5a2a22", "center", true); A.absatz(r.t, 80, y + 2, 376, 16.5, "#33241a", 21); y += 81; c.globalAlpha = 1;
+      });
+    } else { A.text(A.er + " hat das Buch", 255, 270, 20, "#a39b8a"); A.text("Sag, was du im Regal siehst", 255, 300, 16, "#8a857a"); }
+    // Regal
+    A.kasten(506, 238, 474, 14, 3, "#5d4029", "#1a100a", 2);
+    if (sehRegal) s.regal.forEach((f, i) => flasche(c, f, FX(i), 204, !s.pause && A.maus && Math.abs(A.maus[0] - FX(i)) < 36 && A.maus[1] > 110 && A.maus[1] < 245));
+    else { A.kasten(506, 100, 474, 136, 6, "rgba(20,16,12,.8)"); A.text(A.er + " steht vor dem Regal", 743, 158, 20, "#a39b8a"); A.text("Sag, was im Buch steht", 743, 188, 16, "#8a857a"); }
+    // Kessel
+    const kx = 743, ky = 420, far = s.farbe ? FARBEN[s.farbe] : "#5c7a55";
+    c.beginPath(); c.ellipse(kx, ky + 10, 125, 95, 0, 0, Math.PI); c.lineTo(kx - 125, ky + 10); c.fillStyle = "#1d1c1e"; c.fill(); c.strokeStyle = "#4b484c"; c.lineWidth = 3; c.stroke();
+    c.beginPath(); c.ellipse(kx, ky + 6, 125, 30, 0, 0, 7); c.fillStyle = "#38363a"; c.fill(); c.beginPath(); c.ellipse(kx, ky + 6, 108, 22, 0, 0, 7); c.fillStyle = far; c.fill();
+    if (!A.RUHIG) for (let i = 0; i < 7; i++) { const u = (t * .7 + i / 7) % 1; c.globalAlpha = 1 - u; A.kreis(kx - 80 + (i * 53) % 160, ky + 4 - u * 55, 4 + i % 3 * 3, null, far, 2); } c.globalAlpha = 1;
+    if (s.pause && s.puff) { for (let i = 0; i < 9; i++) A.kreis(kx - 90 + i * 22, ky - 40 - (i * 37) % 60 - (1.5 - s.pause) * 40, 34, "rgba(70,66,72,.75)"); A.text("Verpufft. Das Regal steht jetzt anders.", kx, 290, 18, "#e89b8b"); }
+    else if (s.pause) A.text(s.runde ? "Fertig" : A.allein ? "Fertig. Jetzt der grosse." : "Fertig. Jetzt tauscht ihr.", kx, 290, 20, "#8fd49a");
+  }
+});
+</script>
+</body>
+</html>

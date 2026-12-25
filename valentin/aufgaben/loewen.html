@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Der Löwenbrunnen</title>
+<link rel="stylesheet" href="gemeinsam.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="funde.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+// Ein Rohrnetz aus 8 x 5 Feldern. Die linke Hälfte dreht Blau, die rechte
+// Gelb. Das Netz wird so gebaut, dass der Weg zu jedem Löwen auch durch
+// die Hälfte des anderen führt — allein kommt niemand zu seinem Wasser.
+const BR = 8, HO = 5, FELD = 74, X0 = 204, Y0 = 112, QUELLE = 3, REIHE = 2;
+const OBEN = 1, RECHTS = 2, UNTEN = 4, LINKS = 8;
+const NACH = [[OBEN, 0, -1, UNTEN], [RECHTS, 1, 0, LINKS], [UNTEN, 0, 1, OBEN], [LINKS, -1, 0, RECHTS]];
+const drehe = (m, n) => { for (let i = 0; i < n % 4; i++) m = ((m << 1) | (m >> 3)) & 15; return m; };
+
+function netzBauen() {
+  for (;;) {
+    const f = Array(BR * HO).fill(0), von = Array(BR * HO).fill(-2), stapel = [QUELLE]; von[QUELLE] = -1;
+    while (stapel.length) {
+      const i = stapel[stapel.length - 1], x = i % BR, y = (i / BR) | 0;
+      const frei = NACH.filter(([, dx, dy]) => x + dx >= 0 && x + dx < BR && y + dy >= 0 && y + dy < HO && von[i + dx + dy * BR] === -2);
+      if (!frei.length) { stapel.pop(); continue; }
+      const [a, dx, dy, b] = frei[A.zufall(frei.length)], j = i + dx + dy * BR;
+      f[i] |= a; f[j] |= b; von[j] = i; stapel.push(j);
+    }
+    const weg = (z) => { const w = []; for (; z >= 0; z = von[z]) w.push(z % BR < BR / 2 ? 0 : 1); return w; };
+    const links = weg(REIHE * BR), rechts = weg(REIHE * BR + BR - 1);
+    if (links.filter((s) => s === 1).length < 3 || rechts.filter((s) => s === 0).length < 3) continue;
+    f[QUELLE] |= OBEN; f[REIHE * BR] |= LINKS; f[REIHE * BR + BR - 1] |= RECHTS;
+    return f;
+  }
+}
+function nass(s) {
+  const m = s.f.map((v, i) => drehe(v, s.r[i])), da = {};
+  if (!(m[QUELLE] & OBEN)) return { da, m, l: false, r: false };
+  const l = [QUELLE]; da[QUELLE] = true;
+  while (l.length) {
+    const i = l.pop(), x = i % BR, y = (i / BR) | 0;
+    NACH.forEach(([a, dx, dy, b]) => {
+      const j = i + dx + dy * BR;
+      if ((m[i] & a) && x + dx >= 0 && x + dx < BR && y + dy >= 0 && y + dy < HO && (m[j] & b) && !da[j]) { da[j] = true; l.push(j); }
+    });
+  }
+  const li = REIHE * BR, re = li + BR - 1;
+  return { da, m, l: !!da[li] && !!(m[li] & LINKS), r: !!da[re] && !!(m[re] & RECHTS) };
+}
+let winkel = [];
+A.starten({
+  id: "loewen", titel: "Der Löwenbrunnen", chatImmer: true, bild: ["schlafzimmer.jpg", 18, 15, 72, 80], geschafft: "Es plätschert",
+  text: (s) => "<p>Beide Löwen sind trocken. Oben kommt das Wasser rein, und es muss bei <b>beiden</b> ankommen.</p><p>Klick auf ein Rohr, um es zu drehen. " +
+    (A.allein ? "Du drehst beide Hälften." : "Dir gehört die " + (s ? '<b class="warm">rechte</b>' : '<b class="blau">linke</b>') + " Hälfte, " + A.sicher(A.er) + " die andere. Dein Löwe hängt an Rohren, die du nicht drehen kannst. Redet miteinander.") + "</p>",
+  neu() {
+    let s; do { s = { f: netzBauen(), r: [], voll: 0 }; s.r = s.f.map(() => A.zufall(4)); } while (nass(s).l || nass(s).r);
+    return s;
+  },
+  anfang() { winkel = []; },
+  schritt(s, dt) { const n = nass(s); if (n.l && n.r) { s.voll += dt; if (s.voll > 2) s.fertig = "gut"; } },
+  tu(s, wer, z) { if (s.voll || !(z.i >= 0 && z.i < BR * HO)) return; if (A.allein || (z.i % BR < BR / 2 ? 0 : 1) === wer) s.r[z.i]++; },
+  druck(x, y) {
+    const sx = Math.floor((x - X0) / FELD), sy = Math.floor((y - Y0) / FELD);
+    if (sx < 0 || sy < 0 || sx >= BR || sy >= HO) return;
+    if (!A.darf(sx < BR / 2 ? 0 : 1)) { A.ton(110, .12, "square", .04); return; }
+    A.tu({ i: sy * BR + sx }); A.ton(300, .07, "triangle", .08);
+  },
+  kopf(s) { const n = nass(s); return "Linker Löwe <b>" + (n.l ? "läuft" : "trocken") + "</b> · rechter Löwe <b>" + (n.r ? "läuft" : "trocken") + "</b>"; },
+  malen(c, s, t) {
+    const n = nass(s), wand = A.lade("../bilder/schlafzimmer.jpg");
+    A.wenn("l", n.l, (v) => v && A.ton(500, .5, "sine", .12, 900)); A.wenn("r", n.r, (v) => v && A.ton(500, .5, "sine", .12, 900));
+    // die beiden Löwen, aus dem Raumbild geschnitten
+    [[18, n.l], [832, n.r]].forEach(([x, an], i) => {
+      if (wand) { c.save(); c.beginPath(); c.roundRect(x, 176, 150, 251, [70, 70, 24, 24]); c.clip(); c.drawImage(wand, 300 + i * 976, 221, 130, 218, x, 176, 150, 251); c.restore(); c.strokeStyle = an ? "#4fa3d1" : "#8a6a30"; c.lineWidth = 3; c.beginPath(); c.roundRect(x, 176, 150, 251, [70, 70, 24, 24]); c.stroke(); }
+      if (an) for (let k = 0; k < 3; k++) A.strich([[x + 65 + k * 10, 282], [x + 65 + k * 10 + Math.sin(t * 9 + k) * 2, 372]], "rgba(140,205,240,.75)", 7);
+    });
+    const rohr = (ps, an) => { A.strich(ps, "#15130f", 26); A.strich(ps, an ? "#4fa3d1" : "#7a6238", 18); A.strich(ps, an ? "rgba(200,235,255,.6)" : "rgba(255,230,170,.25)", 4); };
+    rohr([[X0 + 3.5 * FELD, 66], [X0 + 3.5 * FELD, Y0]], true);
+    rohr([[X0 - 40, Y0 + 2.5 * FELD], [X0, Y0 + 2.5 * FELD]], n.l); rohr([[X0 + BR * FELD, Y0 + 2.5 * FELD], [X0 + BR * FELD + 40, Y0 + 2.5 * FELD]], n.r);
+    A.kasten(X0 + 3.5 * FELD - 50, 38, 100, 34, 8, "#2b4a5c", "#4fa3d1"); A.text("Wasser", X0 + 3.5 * FELD, 56, 16, "#cfeafa");
+    s.f.forEach((v, i) => {
+      const x = i % BR, y = (i / BR) | 0, mein = A.darf(x < BR / 2 ? 0 : 1), px = X0 + x * FELD, py = Y0 + y * FELD;
+      const ueber = mein && A.maus && A.maus[0] > px && A.maus[0] < px + FELD && A.maus[1] > py && A.maus[1] < py + FELD;
+      A.kasten(px + 2, py + 2, FELD - 4, FELD - 4, 7, x < BR / 2 ? (ueber ? "#2a4252" : "#17242d") : (ueber ? "#4d3e20" : "#2a2214"), x < BR / 2 ? "#2e4a5b" : "#554521", 1);
+      if (winkel[i] === undefined || A.RUHIG) winkel[i] = s.r[i];
+      winkel[i] += (s.r[i] - winkel[i]) * .3;
+      c.save(); c.beginPath(); c.rect(px, py, FELD, FELD); c.clip(); c.translate(px + FELD / 2, py + FELD / 2); c.rotate(winkel[i] * Math.PI / 2);
+      const an = !!n.da[i];
+      [["#15130f", 26], [an ? "#4fa3d1" : "#7a6238", 18], [an ? "rgba(200,235,255,.6)" : "rgba(255,230,170,.25)", 4]].forEach(([f, d]) =>
+        NACH.forEach(([a, dx, dy]) => { if (v & a) A.strich([[0, 0], [dx * FELD / 2, dy * FELD / 2]], f, d); }));
+      A.kreis(0, 0, 13, an ? "#4fa3d1" : "#7a6238", "#15130f", 2); c.restore();
+    });
+    A.text(A.allein ? "Blau" : A.seite === 0 ? "deine Hälfte" : A.er, X0 + 2 * FELD, Y0 + HO * FELD + 22, 16, A.FARBE[0]);
+    A.text(A.allein ? "Gelb" : A.seite === 1 ? "deine Hälfte" : A.er, X0 + 6 * FELD, Y0 + HO * FELD + 22, 16, A.FARBE[1]);
+  }
+});
+</script>
+</body>
+</html>

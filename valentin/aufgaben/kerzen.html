@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Die Kerzen</title>
+<link rel="stylesheet" href="gemeinsam.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="funde.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+// Zehn Kerzen im Kreis. Wer eine anfasst, schaltet auch ihre beiden
+// Nachbarn um. Jede zweite gehört Blau, die anderen gehören Gelb. Weil
+// vom Ziel rückwärts gemischt wird, geht jede Runde auf.
+const N = 10, RUNDEN = [3, 4, 6];
+const ort = (i) => { const w = i / N * Math.PI * 2 - Math.PI / 2; return [500 + Math.cos(w) * 330, 330 + Math.sin(w) * 135]; };
+const um = (an, i) => [i, (i + 1) % N, (i + N - 1) % N].forEach((k) => (an[k] = !an[k]));
+function mischeKerzen(zuege) { const an = Array(N).fill(true); A.mischen([...Array(N).keys()]).slice(0, zuege).forEach((i) => um(an, i)); return an; }
+const nah = (x, y) => { let b = -1, d = 62; for (let i = 0; i < N; i++) { const [a, e] = ort(i), w = Math.hypot(x - a, y - e + 38); if (w < d) { d = w; b = i; } } return b; };
+A.starten({
+  id: "kerzen", titel: "Die Kerzen", chatImmer: true, bild: ["rotes-zimmer.jpg", 5, 12, 60, 80], dunkel: .8, geschafft: "Es wird hell",
+  text: (s) => "<p>Alle zehn Kerzen sollen brennen, dreimal hintereinander. Fasst du eine an, gehen auch ihre <b>beiden Nachbarn</b> an oder aus.</p><p>" +
+    (A.allein ? "Du darfst alle anfassen." : "Du darfst nur die mit " + (s ? '<b class="warm">gelbem</b>' : '<b class="blau">blauem</b>') + " Fuss anfassen, " + A.sicher(A.er) + " die anderen. Sprecht euch ab.") + "</p>",
+  neu: () => ({ an: mischeKerzen(RUNDEN[0]), runde: 0, zuege: 0, pause: 0 }),
+  schritt(s, dt) {
+    if (!s.an.every(Boolean)) return;
+    s.pause += dt; if (s.pause < 1.4) return;
+    if (++s.runde >= RUNDEN.length) { s.runde = RUNDEN.length - 1; s.fertig = "gut"; return; }
+    s.pause = 0; s.an = mischeKerzen(RUNDEN[s.runde]);
+  },
+  tu(s, wer, z) { if (s.pause || !(z.i >= 0 && z.i < N)) return; if (A.allein || z.i % 2 === wer) { um(s.an, z.i); s.zuege++; } },
+  druck(x, y) { const i = nah(x, y); if (i < 0) return; if (A.darf(i % 2)) A.tu({ i }); else A.ton(110, .12, "square", .04); },
+  kopf: (s) => "Runde <b>" + (s.runde + 1) + "</b> von " + RUNDEN.length + " · <b>" + s.an.filter(Boolean).length + "</b> von " + N + " brennen",
+  malen(c, s, t) {
+    A.wenn("z", s.zuege, () => A.ton(420, .25, "sine", .1, 760));
+    A.wenn("ru", s.runde, () => A.klang([523, 659, 784], .1));
+    c.beginPath(); c.ellipse(500, 336, 330, 135, 0, 0, 7); c.strokeStyle = "#120f0b"; c.lineWidth = 24; c.stroke(); c.strokeStyle = "#8a6a30"; c.lineWidth = 14; c.stroke(); c.strokeStyle = "#d9b469"; c.lineWidth = 3; c.stroke();
+    const hell = s.an.filter(Boolean).length / N, g = c.createRadialGradient(500, 330, 20, 500, 330, 420);
+    g.addColorStop(0, "rgba(255,190,90," + hell * .28 + ")"); g.addColorStop(1, "rgba(255,190,90,0)"); c.fillStyle = g; c.fillRect(0, 0, A.B, A.H);
+    const u = A.maus ? nah(...A.maus) : -1;
+    [...Array(N).keys()].sort((a, b) => ort(a)[1] - ort(b)[1]).forEach((i) => {
+      const [x, y] = ort(i), f = A.FARBE[i % 2], mein = A.darf(i % 2);
+      const mit = u >= 0 && A.darf(u % 2) && (i === u || i === (u + 1) % N || i === (u + N - 1) % N);
+      if (mit) { c.beginPath(); c.ellipse(x, y + 6, 42, 17, 0, 0, 7); c.fillStyle = "rgba(255,255,255,.18)"; c.fill(); }
+      c.globalAlpha = mein ? 1 : .8;
+      c.beginPath(); c.ellipse(x, y + 4, 28, 11, 0, 0, 7); c.fillStyle = f; c.fill(); c.strokeStyle = "#1a1510"; c.lineWidth = 2; c.stroke();
+      A.kasten(x - 13, y - 58, 26, 62, 6, "#efe3cc", "#8d8067", 1.5); A.kasten(x - 13, y - 58, 8, 40, 5, "rgba(255,255,255,.5)");
+      A.strich([[x, y - 58], [x + 1, y - 66]], "#2a2318", 2.5);
+      c.globalAlpha = 1;
+      if (s.an[i]) {
+        const w = A.RUHIG ? 0 : Math.sin(t * 8 + i * 2) * 2.5, gl = c.createRadialGradient(x, y - 80, 2, x, y - 80, 52);
+        gl.addColorStop(0, "rgba(255,205,110,.65)"); gl.addColorStop(1, "rgba(255,170,60,0)"); c.fillStyle = gl; c.fillRect(x - 55, y - 135, 110, 110);
+        [["#ff9d3a", 1], ["#ffe9a8", .55]].forEach(([fa, m]) => { c.beginPath(); c.moveTo(x, y - 64); c.quadraticCurveTo(x + 15 * m, y - 76, x + w, y - 64 - 38 * m); c.quadraticCurveTo(x - 15 * m, y - 76, x, y - 64); c.fillStyle = fa; c.fill(); });
+      }
+    });
+  }
+});
+</script>
+</body>
+</html>

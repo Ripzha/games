@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Der Punsch</title>
+<link rel="stylesheet" href="gemeinsam.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="funde.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+// Jeder hat die Kisten für das Werkzeug des anderen. Blau holt Früchte,
+// aber das Schneidebrett steht bei Gelb. Gelb holt Gewürze, aber der
+// Mörser steht bei Blau. In der Mitte wird durchgereicht.
+const WARE = { orange: ["Orange", "brett"], apfel: ["Apfel", "brett"], zimt: ["Zimt", "moerser"], nelken: ["Nelken", "moerser"] };
+const NAMEN = { orange: "Orange geschnitten", apfel: "Apfel geschnitten", zimt: "Zimt gemahlen", nelken: "Nelken gemahlen" };
+const TOEPFE = 3, ZEIT = 200, SCHLAEGE = 5;
+const P = [
+  { id: "orange", se: 0, x: 24, y: 170, b: 120, h: 105 }, { id: "apfel", se: 0, x: 24, y: 300, b: 120, h: 105 }, { id: "moerser", se: 0, x: 190, y: 170, b: 140, h: 130 }, { id: "weg", se: 0, x: 205, y: 340, b: 110, h: 80 },
+  { id: "zimt", se: 1, x: 856, y: 170, b: 120, h: 105 }, { id: "nelken", se: 1, x: 856, y: 300, b: 120, h: 105 }, { id: "brett", se: 1, x: 670, y: 170, b: 140, h: 130 }, { id: "weg", se: 1, x: 685, y: 340, b: 110, h: 80 },
+  ...[0, 1, 2].map((n) => ({ id: "ablage", n, x: 385 + n * 80, y: 170, b: 72, h: 72 })), { id: "topf", x: 400, y: 285, b: 200, h: 140 }
+];
+const bestellung = () => A.mischen([...Object.keys(WARE), Object.keys(WARE)[A.zufall(4)]]).map((w) => ({ w, da: false }));
+let kurz = [];
+function ding(c, d, x, y, g) {
+  if (!d) return; const m = g / 40; c.save(); c.translate(x, y); c.scale(m, m);
+  if (d.w === "orange") { if (d.f) [-13, 0, 13].forEach((a) => { A.kreis(a, 0, 14, "#f7a934", "#a85c10", 2); for (let i = 0; i < 6; i++) A.strich([[a, 0], [a + Math.cos(i) * 10, Math.sin(i) * 10]], "#ffe0a3", 1.5); }); else { A.kreis(0, 0, 22, "#f08c1e", "#8d480a", 2.5); A.kasten(-3, -27, 12, 7, 3, "#4c8a3a"); } }
+  if (d.w === "apfel") { if (d.f) [-12, 12].forEach((a) => { c.beginPath(); c.arc(a, 6, 17, Math.PI, 0); c.closePath(); c.fillStyle = "#fbf0cf"; c.fill(); c.strokeStyle = "#c03a34"; c.lineWidth = 4; c.stroke(); }); else { A.kreis(-7, 0, 17, "#c9322c"); A.kreis(8, 0, 17, "#d8453a"); A.strich([[1, -14], [5, -26]], "#5a3a1a", 4); } }
+  if (d.w === "zimt") { if (d.f) { c.beginPath(); c.moveTo(-24, 14); c.quadraticCurveTo(0, -26, 24, 14); c.fillStyle = "#a8622c"; c.fill(); } else [-9, 0, 9].forEach((a) => { A.strich([[-20, a + 6], [20, a - 6]], "#4a240c", 9); A.strich([[-20, a + 6], [20, a - 6]], "#a8622c", 6); }); }
+  if (d.w === "nelken") { if (d.f) { c.beginPath(); c.moveTo(-22, 14); c.quadraticCurveTo(0, -20, 22, 14); c.fillStyle = "#4b2c20"; c.fill(); } else [[-13, 8], [2, -4], [14, 9], [-4, 16]].forEach(([a, b]) => { A.strich([[a, b], [a + 6, b - 15]], "#5c3626", 4); A.kreis(a + 7, b - 17, 5, "#7c4a34", "#2b150d", 1.5); }); }
+  c.restore();
+}
+A.starten({
+  id: "kochen", titel: "Der Punsch", chatImmer: true, bild: ["kueche.jpg", 12, 12, 55, 70], dunkel: .74, geschafft: "Prost",
+  text: (s) => "<p>Drei Töpfe Punsch in gut drei Minuten. Was in den Topf muss, steht oben auf dem Zettel.</p><p>" + (A.allein ? "Früchte aufs Brett, Gewürze in den Mörser. Du machst alles selbst, deshalb hast du mehr Zeit." : s ? 'Du hast <b class="warm">Gewürze und das Schneidebrett</b>. Gib die Gewürze über die Mitte an ' + A.sicher(A.er) + " und schneide die Früchte." : 'Du hast <b class="blau">Früchte und den Mörser</b>. Gib die Früchte über die Mitte an ' + A.sicher(A.er) + " und mahle die Gewürze.") + "</p><p class='klein'>Klick nimmt etwas in die Hand, der nächste Klick legt es ab. Brett und Mörser brauchen ein paar Klicks.</p>",
+  neu: () => ({ hand: [null, null], platz: { brett: null, moerser: null }, arb: { brett: 0, moerser: 0 }, ablage: [null, null, null], zettel: bestellung(), topf: 0, zeit: ZEIT * (A.allein ? 1.5 : 1), koch: 0, rein: 0, nein: 0 }),
+  schritt(s, dt) { if (s.koch) { s.koch -= dt; if (s.koch <= 0) { s.koch = 0; if (++s.topf >= TOEPFE) { s.fertig = "gut"; return; } s.zettel = bestellung(); } return; } s.zeit -= dt; if (s.zeit <= 0) s.fertig = "schlecht"; },
+  tu(s, wer, z) {
+    const p = P[z.i]; if (!p || (!A.allein && p.se !== undefined && p.se !== wer)) return; const k = A.allein ? 0 : wer, h = s.hand[k];
+    if (WARE[p.id]) { if (!h) s.hand[k] = { w: p.id, f: false }; else if (h.w === p.id && !h.f) s.hand[k] = null; else s.nein++; }
+    else if (p.id === "weg") s.hand[k] = null;
+    else if (p.id === "ablage") { const d = s.ablage[p.n]; s.ablage[p.n] = h; s.hand[k] = d; }
+    else if (p.id === "topf") { if (!h || s.koch) return; const e = s.zettel.find((q) => q.w === h.w && !q.da); if (h.f && e) { e.da = true; s.hand[k] = null; s.rein++; if (s.zettel.every((q) => q.da)) s.koch = 2; } else s.nein++; }
+    else { const d = s.platz[p.id];
+      if (!d) { if (h && !h.f && WARE[h.w][1] === p.id) { s.platz[p.id] = h; s.hand[k] = null; s.arb[p.id] = 0; } else if (h) s.nein++; }
+      else if (!d.f) { if (++s.arb[p.id] >= SCHLAEGE) d.f = true; }
+      else if (!h) { s.hand[k] = d; s.platz[p.id] = null; s.arb[p.id] = 0; } else s.nein++; }
+  },
+  druck(x, y) { const i = P.findIndex((p) => x > p.x && y > p.y && x < p.x + p.b && y < p.y + p.h); if (i >= 0) { A.tu({ i }); A.ton(P[i].id === "brett" || P[i].id === "moerser" ? 200 : 340, .06, "square", .05); } },
+  kopf: (s) => "Topf <b>" + (s.topf + 1) + "</b> von " + TOEPFE + " · noch <b>" + Math.max(0, Math.ceil(s.zeit)) + "</b> Sekunden",
+  verloren: () => "Die Gäste sind schon bei Leitungswasser. Reicht euch früher etwas durch, dann steht keiner herum.",
+  malen(c, s, t) {
+    A.wenn("rein", s.rein, () => A.klang([440, 660], .07)); A.wenn("nein", s.nein, () => { A.ton(120, .2, "square", .06); kurz = [t]; });
+    const nicht = kurz[0] && t - kurz[0] < 1;
+    A.kasten(150, 18, 700, 112, 8, "#eadcb8", "#8a744a", 2); A.text("In den Topf müssen", 500, 37, 16, "#5a2a22", "center", true);
+    s.zettel.forEach((q, i) => { const x = 220 + i * 140; c.globalAlpha = q.da ? .3 : 1; ding(c, { w: q.w, f: true }, x, 74, 34); A.text(NAMEN[q.w], x, 112, 13, "#33241a"); c.globalAlpha = 1; if (q.da) A.text("✓", x, 74, 40, "#2f7a45", "center", true); });
+    P.forEach((p, i) => {
+      const m = p.se === undefined || A.darf(p.se), f = p.se === undefined ? "#cdbb8a" : A.FARBE[p.se], u = m && A.maus && A.maus[0] > p.x && A.maus[1] > p.y && A.maus[0] < p.x + p.b && A.maus[1] < p.y + p.h, mx = p.x + p.b / 2, my = p.y + p.h / 2;
+      c.globalAlpha = m ? 1 : .6;
+      if (p.id === "topf") {
+        c.beginPath(); c.moveTo(p.x + 14, p.y + 38); c.lineTo(p.x + 26, p.y + 130); c.quadraticCurveTo(mx, p.y + 150, p.x + p.b - 26, p.y + 130); c.lineTo(p.x + p.b - 14, p.y + 38); c.closePath(); c.fillStyle = "#8f3f35"; c.fill(); c.strokeStyle = u ? "#fff" : "#3b1512"; c.lineWidth = 4; c.stroke();
+        c.beginPath(); c.ellipse(mx, p.y + 38, 88, 22, 0, 0, 7); c.fillStyle = "#5a1a22"; c.fill(); c.stroke(); s.zettel.filter((q) => q.da).forEach((q, j) => ding(c, { w: q.w, f: true }, p.x + 48 + j * 27, p.y + 36 + (A.RUHIG ? 0 : Math.sin(t * 3 + j) * 3), 18));
+        if (!A.RUHIG) for (let j = 0; j < 4; j++) { const v = (t * .4 + j / 4) % 1; A.kreis(mx - 45 + j * 30, p.y + 20 - v * 50, 9 + v * 12, "rgba(240,225,215," + .16 * (1 - v) + ")"); } A.text(s.koch ? "Es kocht!" : "Topf", mx, p.y + 92, 18, "#ffe2c4", "center", true);
+      } else {
+        A.kasten(p.x, p.y, p.b, p.h, 10, p.id === "ablage" ? "rgba(60,48,28,.85)" : "#2b241a", u ? "#fff" : f, u ? 3 : 2);
+        if (WARE[p.id]) { [[-24, 0], [4, -8], [26, 4]].forEach(([a, b]) => ding(c, { w: p.id }, mx + a, my - 10 + b, 34)); A.text(WARE[p.id][0], mx, p.y + p.h - 14, 15, f); }
+        if (p.id === "weg") { A.text("Abfall", mx, my, 16, "#8a857a"); }
+        if (p.id === "ablage") ding(c, s.ablage[p.n], mx, my, 44);
+        if (p.id === "brett" || p.id === "moerser") {
+          if (p.id === "brett") A.kasten(p.x + 16, p.y + 22, 108, 66, 8, "#b98a52", "#6b4a22", 3); else { c.beginPath(); c.moveTo(p.x + 26, p.y + 44); c.quadraticCurveTo(mx, p.y + 122, p.x + 114, p.y + 44); c.closePath(); c.fillStyle = "#8f8c86"; c.fill(); c.strokeStyle = "#45423d"; c.lineWidth = 3; c.stroke(); }
+          ding(c, s.platz[p.id], mx, p.y + 54, 44); A.text(s.platz[p.id] ? (s.platz[p.id].f ? "fertig, nimm es" : "weiterklicken") : p.id === "brett" ? "Schneidebrett" : "Mörser", mx, p.y + p.h - 26, 15, f); if (s.platz[p.id] && !s.platz[p.id].f) A.balken(p.x + 15, p.y + p.h - 14, 110, 9, s.arb[p.id] / SCHLAEGE, f);
+        }
+      } c.globalAlpha = 1;
+    });
+    A.text("Durchreiche", 501, 257, 14, "#a39b8a");
+    (A.allein ? [0] : [0, 1]).forEach((k) => { const x = A.allein ? 500 : k ? 760 : 240, mein = A.allein || k === A.seite; A.kasten(x - 120, 450, 240, 82, 14, mein && nicht ? "#4a1d18" : "rgba(27,24,19,.9)", A.FARBE[k], mein ? 3 : 1); ding(c, s.hand[k], x - 72, 491, 50); A.text(mein ? "In deiner Hand" : A.er, x + 32, 478, 15, A.FARBE[k]); A.text(mein && nicht ? "das geht da nicht" : s.hand[k] ? (s.hand[k].f ? NAMEN[s.hand[k].w] : WARE[s.hand[k].w][0]) : "nichts", x + 32, 503, 14, "#ded6c2"); });
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Die Toilette</title>
+<link rel="stylesheet" href="gemeinsam.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="funde.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+// Abwechselnd pümpeln. Wer zweimal hintereinander drückt, zu früh oder
+// zu spät kommt, macht es schlimmer. Alle paar Stösse kommt etwas hoch.
+const SACHEN = ["Eine Socke", "Eine Perücke", "Ein Gebiss", "Noch eine Socke", "Ein Fläschchen"];
+const JE = 7, FRUEH = .28, SPAET = 1.5;
+let flug = null, spritzer = [], stoss = 0;
+function sache(c, n, x, y, dreh) {
+  c.save(); c.translate(x, y); c.rotate(dreh);
+  if (n === 0 || n === 3) { const f = n ? "#7fb0d8" : "#d86a6a"; A.strich([[-8, -34], [-8, 12], [26, 18]], "#15110c", 34); A.strich([[-8, -34], [-8, 12], [26, 18]], "#f2ead8", 28); A.strich([[-8, -24], [-8, -22]], f, 28); A.strich([[-8, 0], [-8, 2]], f, 28); }
+  if (n === 1) { for (let i = 0; i < 9; i++) A.kreis(Math.cos(i * .7) * 26, Math.sin(i * .7) * 16 - 4, 16, "#e2b23c", "#8a6414", 2); A.kreis(0, -6, 18, "#efc65a"); }
+  if (n === 2) { A.kasten(-30, -18, 60, 16, 8, "#d97b86", "#6b2c35", 2); A.kasten(-30, 6, 60, 16, 8, "#d97b86", "#6b2c35", 2); for (let i = 0; i < 6; i++) { A.kasten(-26 + i * 9, -6, 7, 10, 2, "#fffdf4", "#999", 1); A.kasten(-26 + i * 9, 0, 7, 9, 2, "#fffdf4", "#999", 1); } }
+  if (n === 4) { A.kasten(-13, -14, 26, 38, 8, "rgba(240,150,190,.85)", "#6b2c45", 3); A.kasten(-6, -28, 12, 16, 3, "#f3c3d6", "#6b2c45", 2); A.kasten(-9, 0, 18, 12, 2, "#fff4e0"); }
+  c.restore();
+}
+A.starten({
+  id: "toilette", titel: "Die Toilette", bild: ["bad.jpg", 66, 18, 30, 72], dunkel: .7, geschafft: "Frei!",
+  text: () => "<p>Verstopft. Ihr habt je einen Pümpel und müsst <b>abwechselnd</b> drücken, schön im Takt, etwa einmal pro Sekunde.</p><p>Leertaste oder klicken. " + (A.allein ? "Dein Übungspartner pümpelt mit." : "Zweimal hintereinander geht nicht, dann spritzt es.") + " Läuft die Schüssel über, war es das.</p>",
+  neu: () => ({ gut: 0, wasser: 35, dran: 0, seit: 9, pech: 0, grund: "", pump: [0, 0], raus: 0, pause: 0 }),
+  anfang() { flug = null; spritzer = []; },
+  schritt(s, dt) {
+    if (s.pause) { s.pause -= dt; s.seit = 9; if (s.pause <= 0) { s.pause = 0; if (s.raus >= SACHEN.length) s.fertig = "gut"; } return; }
+    s.seit += dt; if (s.gut || s.pech) s.wasser += dt * 2.4;
+    if (s.wasser >= 100) s.fertig = "schlecht";
+  },
+  bot(s, dt, ich) { if (s.dran === ich && !s.pause && s.gut && s.seit > .55 && s.seit < 5) A.def().tu(s, ich, {}); },
+  tu(s, wer) {
+    if (s.pause) return; s.pump[wer]++;
+    const erster = s.seit > 5;
+    if (!erster && s.dran !== wer) { s.pech++; s.wasser += 7; s.grund = "Der andere ist dran"; return; }
+    if (!erster && s.seit < FRUEH) { s.pech++; s.wasser += 6; s.grund = "Zu hastig"; }
+    else if (!erster && s.seit > SPAET) { s.pech++; s.wasser += 5; s.grund = "Zu langsam"; }
+    else { s.gut++; s.wasser = Math.max(12, s.wasser - 3.4); s.grund = ""; if (s.gut % JE === 0) { s.raus++; s.pause = 2.1; } }
+    s.dran = 1 - wer; s.seit = 0;
+  },
+  druck() { A.tu({}); }, taste(k, an) { if (an && k === " ") A.tu({}); },
+  kopf: (s) => "Wasser <b>" + Math.round(s.wasser) + " %</b> · rausgeholt <b>" + s.raus + "</b> von " + SACHEN.length,
+  verloren: () => "Es läuft über. Alles. Auch auf eure Schuhe. Drückt ruhiger und wartet aufeinander.",
+  malen(c, s, t) {
+    A.wenn("p0", s.pump[0], () => { stoss = t; A.ton(150, .18, "sine", .22, 60); }); A.wenn("p1", s.pump[1], () => { stoss = t; A.ton(180, .18, "sine", .22, 70); });
+    A.wenn("pech", s.pech, () => { A.ton(500, .25, "sawtooth", .05, 120); if (!A.RUHIG) for (let i = 0; i < 16; i++) spritzer.push([500 + (Math.random() - .5) * 120, 235, (Math.random() - .5) * 300, -200 - Math.random() * 260, t]); });
+    A.wenn("raus", s.raus, (v) => { if (!v) return; flug = [v - 1, t]; A.ton(90, .5, "sawtooth", .12, 380); setTimeout(() => A.ton(700, .15, "sine", .2, 200), 380); });
+    const w = A.RUHIG ? 0 : Math.max(0, 1 - (t - stoss) * 5) * Math.sin(t * 60) * 4; c.save(); c.translate(w, 0);
+    // Schüssel im Schnitt, damit man das Wasser steigen sieht
+    c.beginPath(); c.moveTo(330, 210); c.bezierCurveTo(335, 400, 420, 440, 450, 455); c.lineTo(430, 535); c.lineTo(570, 535); c.lineTo(550, 455); c.bezierCurveTo(580, 440, 665, 400, 670, 210); c.closePath(); c.fillStyle = "#dfe6ea"; c.fill(); c.strokeStyle = "#6f7d85"; c.lineWidth = 4; c.stroke();
+    c.save(); c.beginPath(); c.moveTo(362, 212); c.bezierCurveTo(366, 370, 440, 415, 468, 430); c.lineTo(532, 430); c.bezierCurveTo(560, 415, 634, 370, 638, 212); c.closePath(); c.fillStyle = "#7e8d95"; c.fill(); c.clip();
+    const h = 430 - s.wasser * 2.15; c.beginPath(); c.moveTo(340, 440); for (let x = 340; x <= 660; x += 10) c.lineTo(x, h + (A.RUHIG ? 0 : Math.sin(x / 22 + t * 5) * 4)); c.lineTo(660, 440); c.fillStyle = s.wasser > 80 ? "#7d8f4a" : "#4d8fae"; c.fill(); c.restore();
+    c.beginPath(); c.ellipse(500, 210, 176, 26, 0, 0, 7); c.strokeStyle = "#33607a"; c.lineWidth = 20; c.stroke();
+    [0, 1].forEach((k) => {
+      const seitP = s.pump[k], u = pumpZeit(k, seitP, t), tief = Math.max(0, 1 - u * 3.2) * 62, x = 455 + k * 90, y = 330 - 62 + tief;
+      A.strich([[x, y], [x + (k ? 70 : -70), y - 215]], "#1a120a", 17); A.strich([[x, y], [x + (k ? 70 : -70), y - 215]], "#c08b4c", 11);
+      c.beginPath(); c.moveTo(x - 38, y + 34); c.quadraticCurveTo(x - 34, y - 14, x, y - 16); c.quadraticCurveTo(x + 34, y - 14, x + 38, y + 34); c.closePath(); c.fillStyle = "#a33a30"; c.fill(); c.strokeStyle = "#4b1712"; c.lineWidth = 3; c.stroke(); A.kreis(x + (k ? 70 : -70), y - 215, 13, A.FARBE[k], "#1a1510", 2);
+    }); c.restore();
+    // wer dran ist
+    const ruhe = s.seit > 5;
+    [0, 1].forEach((k) => { const an = !s.pause && (ruhe || s.dran === k), x = k ? 860 : 140; A.kreis(x, 250, 58, an ? A.FARBE[k] : "#1b1813", A.FARBE[k], 3); A.text(an ? "Drück!" : "warte", x, 250, 20, an ? "#1a1510" : A.FARBE[k], "center", true); A.text(k === A.seite ? "Du" : A.allein ? "Übungspartner" : A.er, x, 330, 18, A.FARBE[k]);
+      if (an && !ruhe) { const u = Math.min(1, s.seit / SPAET); c.beginPath(); c.arc(x, 250, 68, -Math.PI / 2, -Math.PI / 2 + u * Math.PI * 2); c.strokeStyle = s.seit < FRUEH ? "#777" : u > .8 ? "#d0554a" : "#8fd49a"; c.lineWidth = 7; c.stroke(); } });
+    if (s.grund && s.seit < 1.4) A.text(s.grund, 500, 60, 26, "#ef9a86", "center", true);
+    spritzer = spritzer.filter((p) => t - p[4] < 1); spritzer.forEach((p) => { const d = t - p[4]; A.kreis(p[0] + p[2] * d, p[1] + p[3] * d + 500 * d * d, 6, "#6fb0cc"); });
+    if (flug && t - flug[1] < 2.1) { const u = (t - flug[1]) / 2.1, a = Math.min(1, u * 2.2); sache(c, flug[0], 500 + Math.sin(a * 1.5) * 20, 330 - Math.sin(a * Math.PI / 2) * 215, A.RUHIG ? 0 : (1 - a) * 9); if (u > .3) A.text(SACHEN[flug[0]], 500, 40, 28, "#ffe2a0", "center", true); }
+  }
+});
+const pz = [[0, -9], [0, -9]];
+function pumpZeit(k, n, t) { if (pz[k][0] !== n) pz[k] = [n, n ? t : -9]; return t - pz[k][1]; }
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Die Sauna</title>
+<link rel="stylesheet" href="gemeinsam.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="funde.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+// Blau legt Holz nach und heizt damit die Steine, Gelb giesst auf und
+// macht aus heissen Steinen Dampf. Zu viel Wasser kühlt die Steine, zu
+// viel Holz sprengt die Grenze. Zwischen 80 und 95 Grad beschlägt das
+// Fenster, und die Schrift kommt zum Vorschein.
+const VON = 80, BIS = 95, ZU_HEISS = 112, SOLL = 18;
+const grad = (s) => 20 + s.stein * .72 + s.dampf * .6;
+let dampf = [], kelle = -9, scheit = -9;
+A.starten({
+  id: "sauna", titel: "Die Sauna", bild: ["sauna.jpg", 57, 22, 36, 72], dunkel: .45, geschafft: "Das Fenster ist beschlagen",
+  text: (se) => "<p>Bringt die Sauna auf <b>80 bis 95 Grad</b> und haltet sie dort, bis das Fenster beschlägt.</p><p>" + (A.allein ? "Taste <b>A</b> legt Holz nach, Taste <b>D</b> giesst auf. Klicken geht auch." : se ? 'Du hast <b class="warm">die Kelle</b> und machst Dampf. Der wirkt sofort, kühlt aber die Steine.' : 'Du legst <b class="blau">Holz</b> nach. Das braucht einen Moment, bis es die Steine heizt.') + (A.allein ? "" : " Leertaste oder klicken.") + "</p>",
+  neu: () => ({ glut: 20, stein: 20, dampf: 0, da: 0, holz: 0, guss: 0, wart: [0, 0], raus: 0, pause: 0 }), anfang() { dampf = []; },
+  schritt(s, dt) {
+    s.wart = s.wart.map((v) => Math.max(0, v - dt)); if (s.pause) s.pause = Math.max(0, s.pause - dt);
+    s.glut = Math.max(0, s.glut - dt * (1.6 + s.glut * .055)); s.stein += (s.glut - s.stein) * dt * .22; s.dampf = Math.max(0, s.dampf - dt * (1 + s.dampf * .17));
+    const g = grad(s); if (g >= VON && g <= BIS) s.da += dt; else s.da = Math.max(0, s.da - dt * .25);
+    if (g > ZU_HEISS && !s.pause) { s.raus++; s.pause = 3; s.dampf = 0; s.stein *= .55; s.glut *= .5; }
+    if (s.da >= SOLL) s.fertig = "gut";
+  },
+  tu(s, wer, z) { const k = A.allein ? z.was : wer; if (s.pause || s.wart[k]) return; if (k) { s.guss++; s.dampf = Math.min(75, s.dampf + s.stein * .27); s.stein *= .93; s.wart[1] = 1; } else { s.holz++; s.glut = Math.min(120, s.glut + 17); s.wart[0] = 1; } },
+  druck(x) { A.tu({ was: x > 500 ? 1 : 0 }); }, taste(k, an) { if (!an) return; if (k === " " && !A.allein) A.tu({}); if (A.allein && k === "a") A.tu({ was: 0 }); if (A.allein && k === "d") A.tu({ was: 1 }); },
+  kopf: (s) => "<b>" + Math.round(grad(s)) + " Grad</b> · Fenster " + Math.round(s.da / SOLL * 100) + " % beschlagen",
+  malen(c, s, t) {
+    A.wenn("h", s.holz, () => { scheit = t; A.ton(140, .12, "square", .08, 70); }); A.wenn("g", s.guss, () => { kelle = t; A.ton(1800, .9, "sawtooth", .025, 300); if (!A.RUHIG) for (let i = 0; i < 22; i++) dampf.push([500 + (Math.random() - .5) * 190, 400, (Math.random() - .5) * 90, 90 + Math.random() * 110, t, 20 + Math.random() * 30]); }); A.wenn("r", s.raus, () => A.ton(300, .5, "square", .07, 100));
+    // Fenster mit der Schrift
+    const u = s.da / SOLL; A.kasten(360, 52, 280, 200, 6, "#1d1814", "#0d0a08", 4); A.kasten(372, 64, 256, 176, 3, "#31515a"); A.kasten(372, 64, 256, 176, 3, "rgba(214,226,226," + u * .85 + ")"); A.strich([[500, 64], [500, 240]], "#1d1814", 9);
+    c.save(); c.globalAlpha = Math.max(0, u * 1.25 - .25); c.font = "italic 600 46px 'Segoe Print', 'Bradley Hand', cursive"; c.textAlign = "center"; c.fillStyle = "#26444c"; c.translate(500, 130); c.rotate(-.05); c.fillText("NICHT", 0, 0); c.fillText("ZWEI", 0, 62); c.restore();
+    // Ofen und Steine
+    const h = s.stein / 100, gl = c.createRadialGradient(500, 430, 20, 500, 430, 260); gl.addColorStop(0, "rgba(255,120,40," + Math.min(.6, h * .6) + ")"); gl.addColorStop(1, "rgba(255,120,40,0)"); c.fillStyle = gl; c.fillRect(200, 180, 600, 380);
+    A.kasten(390, 425, 220, 118, 10, "#25272a", "#0c0d0e", 4); A.kasten(428, 462, 144, 62, 8, "#0d0705", "#4a4d52", 3);
+    for (let i = 0; i < 5; i++) { const w = A.RUHIG ? 0 : Math.sin(t * 9 + i * 2) * 5, m = Math.min(1.1, s.glut / 80); c.beginPath(); c.moveTo(444 + i * 28 - 12, 522); c.quadraticCurveTo(444 + i * 28 + w, 520 - 62 * m, 444 + i * 28 + 12, 522); c.fillStyle = i % 2 ? "#ffb347" : "#f26a2e"; c.fill(); }
+    for (let i = 0; i < 13; i++) { const x = 405 + (i % 7) * 32 + (i > 6 ? 16 : 0), y = i > 6 ? 396 : 416; c.beginPath(); c.ellipse(x, y, 20, 15, i, 0, 7); c.fillStyle = "rgb(" + Math.round(70 + h * 150) + "," + Math.round(68 + h * 14) + "," + Math.round(70 - h * 30) + ")"; c.fill(); c.strokeStyle = "#141414"; c.lineWidth = 2; c.stroke(); }
+    // die beiden an ihren Plätzen
+    A.figurMalen(A.figur[0], 235, 525, 165, true); A.figurMalen(A.figur[1], 765, 525, 165, false);
+    const ho = Math.min(1, (t - scheit) * 2); if (ho < 1) { c.save(); c.translate(270 + ho * 200, 440 + ho * 40 - Math.sin(ho * 3) * 60); c.rotate(ho * 5); A.kasten(-26, -9, 52, 18, 6, "#8a5a2e", "#2f1c0b", 2); c.restore(); }
+    const ke = Math.min(1, (t - kelle) * 1.6), kw = ke < 1 ? Math.sin(ke * Math.PI) : 0; c.save(); c.translate(715, 430); c.rotate(-kw * .7); A.strich([[0, 0], [-85, -20]], "#a87842", 8); c.beginPath(); c.arc(-98, -22, 18, 0, Math.PI); c.fillStyle = "#c49355"; c.fill(); c.strokeStyle = "#3a240f"; c.lineWidth = 2; c.stroke(); c.restore();
+    dampf = dampf.filter((d) => t - d[4] < 2.6); dampf.forEach((d) => { const v = (t - d[4]) / 2.6; A.kreis(d[0] + d[2] * v * 2, d[1] - d[3] * v * 2.4, d[5] * (1 + v * 1.8), "rgba(235,240,240," + .2 * (1 - v) + ")"); });
+    // Thermometer
+    const g = grad(s), y = (w) => 480 - (w - 20) * 3.6; A.kasten(920, 120, 40, 380, 20, "#efe7d5", "#5a4a30", 3); A.kasten(922, y(BIS), 36, y(VON) - y(BIS), 2, "#8fd49a"); A.kasten(934, y(Math.min(119, g)), 12, 486 - y(Math.min(119, g)), 6, "#c9414a"); A.kreis(940, 484, 16, "#c9414a"); A.text(Math.round(g) + "°", 890, y(Math.min(119, g)), 24, g > BIS ? "#ff7a68" : g >= VON ? "#8fd49a" : "#cfe2ea", "right", true); A.text("80", 978, y(VON), 14, "#cfc6b2"); A.text("95", 978, y(BIS), 14, "#cfc6b2");
+    [[150, "Holz nachlegen", 0], [680, "Aufguss", 1]].forEach(([x, w, k]) => { const m = A.darf(k); c.globalAlpha = m ? 1 : .55; A.kasten(x, 288, 170, 46, 10, s.wart[k] ? "#1b1813" : "#3a2f12", A.FARBE[k], 2); A.text(w + (A.allein ? (k ? "  (D)" : "  (A)") : ""), x + 85, 312, 17, A.FARBE[k]); c.globalAlpha = 1; });
+    if (s.pause) { A.kasten(250, 350, 500, 50, 10, "rgba(20,10,8,.95)", "#d0554a"); A.text("Zu heiss! Tür auf, durchatmen.", 500, 376, 22, "#ffb0a4", "center", true); }
+  }
+});
+</script>
+</body>
+</html>

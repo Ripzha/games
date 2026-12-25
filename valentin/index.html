@@ -69,6 +69,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="aufgaben/funde.js"></script>
 <script>
 // ======================================================================
 // 1. Die Räume
@@ -290,7 +291,8 @@ const RAEUME = [
         "taste": "w",
         "zeichen": "!",
         "titel": "Hinter der Bar",
-        "text": "Jemand räumt Gläser ein und schaut nicht auf.<br><br><i>Hier kommt der Dialog mit dem NPC. Porträt links, Text darunter, ein paar feste Antworten.</i>",
+        "text": "",
+        "bar": true,
         "gibt": "headset"
       }
     ]
@@ -432,6 +434,15 @@ const RAEUME = [
         "zeichen": "♦",
         "titel": "Der Hocker",
         "text": "Ein Kinderhocker steht mitten im Raum, weit weg von allem. Jemand hat ihn hierher gezogen und ist nicht zurückgekommen.<br><br><i>Platzhalter für eine Aufgabe.</i>"
+      },
+      {
+        "von": 75,
+        "bis": 84,
+        "taste": "w",
+        "zeichen": "≈",
+        "titel": "Die Toilette",
+        "text": "Der Deckel ist zu, und darunter gurgelt es.",
+        "aufgabe": "toilette"
       }
     ]
   },
@@ -542,7 +553,8 @@ const RAEUME = [
         "taste": "w",
         "zeichen": "♥",
         "titel": "Das Bett",
-        "text": "Das Bett ist gemacht, aber nur auf einer Seite. Auf der anderen liegt eine Decke, als hätte jemand darauf gesessen statt darin geschlafen.<br><br><i>Platzhalter für einen Hinweis.</i>"
+        "text": "Das Bett ist gemacht, aber nur auf einer Seite. Auf der anderen liegt eine Decke, als hätte jemand darauf gesessen statt darin geschlafen.",
+        "aufgabe": "kissen"
       },
       {
         "x": 34,
@@ -550,6 +562,24 @@ const RAEUME = [
         "zeichen": "♦",
         "titel": "Der Nachttisch",
         "text": "Zwei Kerzen, heruntergebrannt bis auf den Halter. Daneben ein Glas, das nach dem Punsch riecht.<br><br><i>Platzhalter für einen Hinweis.</i>"
+      },
+      {
+        "von": 19,
+        "bis": 28,
+        "taste": "w",
+        "zeichen": "≋",
+        "titel": "Der linke Löwe",
+        "text": "Ein Löwenkopf aus grünem Stein. Das Becken darunter ist trocken.",
+        "aufgabe": "loewen"
+      },
+      {
+        "von": 81,
+        "bis": 90,
+        "taste": "w",
+        "zeichen": "≋",
+        "titel": "Der rechte Löwe",
+        "text": "Ein Löwenkopf aus grünem Stein. Das Becken darunter ist trocken.",
+        "aufgabe": "loewen"
       }
     ]
   },
@@ -569,8 +599,9 @@ const RAEUME = [
         "bis": 58.2,
         "taste": "w",
         "zeichen": "♨",
-        "titel": "Das Becken",
-        "text": "Das Wasser ist längst kalt. Auf dem Rand steht ein Glas, halb voll.<br><br><i>Platzhalter für einen Hinweis.</i>"
+        "titel": "Der Saunaofen",
+        "text": "Das Wasser ist längst kalt. Auf dem Rand steht ein Glas, halb voll.",
+        "aufgabe": "sauna"
       }
     ]
   },
@@ -748,7 +779,8 @@ const RAEUME = [
         "taste": "w",
         "zeichen": "~",
         "titel": "Die Wanne",
-        "text": "Noch halb voll, das Wasser kalt. Auf dem Rand ein Handtuch, das jemand ordentlich zusammengelegt hat.<br><br><i>Platzhalter für einen Hinweis.</i>"
+        "text": "Noch halb voll, das Wasser kalt. Auf dem Rand ein Handtuch, das jemand ordentlich zusammengelegt hat.",
+        "aufgabe": "angeln"
       },
       {
         "x": 23.2,
@@ -900,7 +932,8 @@ const RAEUME = [
         "taste": "w",
         "zeichen": "☕",
         "titel": "Die Kücheninsel",
-        "text": "Zwei Hocker stehen nebeneinander. Auf der Platte klebt ein Ring, als hätte dort ein Topf gestanden.<br><br><i>Platzhalter für einen Hinweis.</i>"
+        "text": "Zwei Hocker stehen nebeneinander. Auf der Platte klebt ein Ring, als hätte dort ein Topf gestanden.",
+        "aufgabe": "kochen"
       }
     ],
     "vordergrundbild": "bilder/kueche-vorne.webp"
@@ -922,6 +955,15 @@ const RAEUME = [
         "zeichen": "♥",
         "titel": "Das Himmelbett",
         "text": "Die Decke ist glatt, aber die Kissen liegen auf dem Boden.<br><br><i>Platzhalter für einen Hinweis.</i>"
+      },
+      {
+        "von": 13,
+        "bis": 28,
+        "taste": "w",
+        "zeichen": "✺",
+        "titel": "Die Kerzen",
+        "text": "Die Dochte sind schwarz, und das Wachs ist noch weich.",
+        "aufgabe": "kerzen"
       }
     ]
   },
@@ -942,7 +984,17 @@ const RAEUME = [
         "taste": "w",
         "zeichen": "▣",
         "titel": "Die Bildschirme",
-        "text": "Alle dunkel bis auf einen. Darauf steht eine Uhrzeit von heute Nacht.<br><br><i>Platzhalter für einen Hinweis.</i>"
+        "text": "Alle dunkel bis auf einen. Darauf steht eine Uhrzeit von heute Nacht.",
+        "aufgabe": "schaltpult"
+      },
+      {
+        "von": 65,
+        "bis": 82,
+        "taste": "w",
+        "zeichen": "✎",
+        "titel": "Die Leinwände",
+        "text": "Halb fertige Bilder lehnen an der Wand. Eine Leinwand ist noch leer.",
+        "aufgabe": "malen"
       }
     ]
   },
@@ -964,6 +1016,33 @@ const RAEUME = [
         "titel": "Die Truhe",
         "text": "Zu lang für eine Truhe und zu schmal für einen Tisch. Der Deckel ist angelehnt.<br><br><i>Platzhalter für einen Hinweis.</i>",
         "gibt": "headset"
+      },
+      {
+        "von": 9,
+        "bis": 17,
+        "taste": "w",
+        "zeichen": "☰",
+        "titel": "Das Buch",
+        "text": "Es liegt offen da. Die Seite ist voller Flecken.",
+        "aufgabe": "traenke"
+      },
+      {
+        "von": 20,
+        "bis": 31,
+        "taste": "w",
+        "zeichen": "☆",
+        "titel": "Die Sternkarte",
+        "text": "Mond und Sterne sind da, aber die Linien dazwischen fehlen.",
+        "aufgabe": "sterne"
+      },
+      {
+        "von": 75,
+        "bis": 88,
+        "taste": "w",
+        "zeichen": "⚗",
+        "titel": "Die Flaschen",
+        "text": "Kerzen, Flaschen und zwei leere Plätze im Staub.",
+        "aufgabe": "traenke"
       }
     ]
   },
@@ -1223,7 +1302,7 @@ addEventListener("keydown", (e) => {
   if (document.activeElement === satzfeld) return;
   const t = e.key.toLowerCase();
   tasten[t] = true;
-  if (klavierOffen || ttOffen || lobbyOffen || automatOffen || wahlOffen ||
+  if (klavierOffen || ttOffen || lobbyOffen || automatOffen || wahlOffen || aufgabeOffen ||
       labyrinthOffen) return;                  // die hören selbst zu
   if (offenerPunkt) { if (t === "escape") fensterZu(); return; }
   const p = nahePunkte().find((k) => k.taste === t);
@@ -1269,6 +1348,18 @@ function punktOeffnen(p) {
   if (p.labyrinth) {                     // Tor im Garten und Blick vom Dach
     offenerPunkt = p;
     labyrinthLobby(p.labyrinth);
+    letzteBewegung = Date.now();
+    return;
+  }
+  if (p.aufgabe) {                       // alles aus dem Ordner aufgaben/
+    offenerPunkt = p;
+    aufgabeLobby(p.aufgabe);
+    letzteBewegung = Date.now();
+    return;
+  }
+  if (p.bar) {                           // der Barkeeper im Salon
+    offenerPunkt = p;
+    barOeffnen();
     letzteBewegung = Date.now();
     return;
   }
@@ -1979,7 +2070,7 @@ function sprungAnteil() {
 addEventListener("keydown", (e) => {
   if (e.key !== " " && e.key !== "Spacebar") return;
   if (document.activeElement === satzfeld) return;   // im Chat tippen geht vor
-  if (klavierOffen || ttOffen || lobbyOffen || automatOffen || wahlOffen ||
+  if (klavierOffen || ttOffen || lobbyOffen || automatOffen || wahlOffen || aufgabeOffen ||
       labyrinthOffen || offenerPunkt) return;
   e.preventDefault();                                 // sonst scrollt die Seite
   if (springt() || blendZiel) return;                 // kein zweiter Sprung in der Luft
@@ -2223,6 +2314,7 @@ const LOBBY_QUELLE = {
         if (typeof lobbyLosgehen === "function") lobbyLosgehen(payload.von);
       });
       this._kanal.on("presence", { event: "sync" }, () => {
+        if (!this._kanal) return;       // gerade hinausgegangen
         const stand = this._kanal.presenceState();
         const andere = [];
         Object.keys(stand).forEach((id) => {
@@ -2693,7 +2785,7 @@ addEventListener("keydown", (e) => {
   }
   if (e.key !== "f" && e.key !== "F") return;
   if (document.activeElement === satzfeld) return;
-  if (klavierOffen || ttOffen || lobbyOffen || automatOffen || offenerPunkt) return;
+  if (klavierOffen || ttOffen || lobbyOffen || automatOffen || aufgabeOffen || offenerPunkt) return;
   e.preventDefault();
   figurWahlOeffnen();
 });
@@ -3092,7 +3184,7 @@ addEventListener("keydown", (e) => {
   // In einem anderen Eingabefeld (Lobby, Automat) nicht dazwischenfunken
   if (wo && (wo.tagName === "INPUT" || wo.tagName === "TEXTAREA" ||
              wo.tagName === "IFRAME" || wo.isContentEditable)) return;
-  if (klavierOffen || ttOffen || lobbyOffen || automatOffen || wahlOffen ||
+  if (klavierOffen || ttOffen || lobbyOffen || automatOffen || wahlOffen || aufgabeOffen ||
       labyrinthOffen) return;
   if (offenerPunkt) return;
 
@@ -3711,6 +3803,162 @@ function verlaufGehoert(a, text) {
 }
 
 verlaufAufbau();
+
+// ======================================================================
+// 22. Die Aufgaben aus dem Ordner aufgaben/
+//
+//    Klavier, Platte, Automat und Labyrinth haben je ihren eigenen
+//    Rahmen. Alles Neue teilt sich einen: Ein Punkt in der Raumliste
+//    nennt mit "aufgabe": "loewen" die Seite, und hier steht, was die
+//    Lobby dazu sagt. Eine weitere Aufgabe braucht nur eine Zeile hier,
+//    eine Seite in aufgaben/ und einen Eintrag in aufgaben/funde.js.
+// ======================================================================
+const AUFGABEN = {
+  loewen:     ["Der Löwenbrunnen", "Zwei Löwen, ein Rohrnetz, kein Wasser. Jeder dreht die Rohre auf seiner Seite, bis beide Löwen laufen."],
+  kerzen:     ["Die Kerzen", "Wer eine Kerze anfasst, schaltet ihre Nachbarn mit um. Am Schluss sollen alle brennen."],
+  sterne:     ["Die Sternkarte", "Ein Stift, zwei Hände. Einer führt ihn nach links und rechts, der andere nach oben und unten."],
+  traenke:    ["Die Tränke", "Einer liest das Rezept, der andere steht vor den Flaschen. Keiner sieht, was der andere sieht."],
+  schaltpult: ["Das Schaltpult", "Auf deinem Bildschirm steht, was der andere drücken muss. Und umgekehrt."],
+  malen:      ["Malen und raten", "Einer malt, der andere rät. Danach wird getauscht."],
+  kochen:     ["Der Punsch", "Der Zettel vom Koch liegt noch da. Kocht den Punsch von gestern nach, bevor die Zeit um ist."],
+  toilette:   ["Die Toilette", "Verstopft. Zwei Pümpel, immer schön abwechselnd."],
+  kissen:     ["Die Kissenschlacht", "Rauf aufs Bett, gegeneinander, bis ein Kissen aufreisst."],
+  angeln:     ["Angeln in der Wanne", "In der Wanne schwimmt allerhand. Ihr hängt beide am selben Fang."],
+  sauna:      ["Die Sauna", "Der Ofen ist kalt. Einer legt Holz nach, der andere giesst auf."]
+};
+var aufgabeOffen = false;       // var, weil weiter oben schon danach gefragt wird
+let aufgabeBau = null, aufgabeWelche = "";
+
+function aufgabeStil() {
+  if (document.getElementById("aufgabe-stil")) return;
+  const s = document.createElement("style");
+  s.id = "aufgabe-stil";
+  s.textContent = `
+  #aufgabe { position: absolute; inset: 0; display: none; flex-direction: column;
+             background: #0a0908; z-index: 8; }
+  #aufgabe.auf { display: flex; }
+  #aufgabe-leiste { flex: none; display: flex; align-items: center; padding: 7px 12px;
+             background: #131210; border-bottom: 1px solid #262218; font-size: 13px; }
+  #aufgabe-leiste b { color: #f0c173; font-weight: 500; }
+  #aufgabe-leiste button { margin-left: auto; padding: 5px 14px; background: #3a2f12;
+             color: #f0c173; border: 1px solid #5a4a1c; border-radius: 6px;
+             font-size: 13px; cursor: pointer; }
+  #aufgabe iframe { flex: 1; width: 100%; border: 0; display: block; min-height: 0; }
+  #tafel .bar-frage { display: block; width: 100%; text-align: left; margin: 6px 0 0; }
+  #tafel .bar-frage.alt { opacity: .6; }
+  `;
+  document.head.appendChild(s);
+}
+
+function aufgabeStarten(id, mit) {
+  aufgabeStil();
+  if (!aufgabeBau) {
+    const wurzel = document.createElement("div");
+    wurzel.id = "aufgabe";
+    wurzel.innerHTML = '<div id="aufgabe-leiste"><b id="aufgabe-titel"></b>' +
+      '<button id="aufgabe-weg">Zurück</button></div><iframe id="aufgabe-rahmen" title="Aufgabe"></iframe>';
+    document.getElementById("buehne").appendChild(wurzel);
+    aufgabeBau = { wurzel, rahmen: wurzel.querySelector("#aufgabe-rahmen"),
+                   titel: wurzel.querySelector("#aufgabe-titel") };
+    wurzel.querySelector("#aufgabe-weg").onclick = aufgabeSchliessen;
+  }
+  const u = encodeURIComponent, partnerId = mit && mit.id;
+  aufgabeOffen = true;
+  aufgabeWelche = id;
+  aufgabeBau.titel.textContent = AUFGABEN[id][0];
+  aufgabeBau.wurzel.classList.add("auf");
+  aufgabeBau.rahmen.src = "aufgaben/" + id + ".html?figur=" + u(MEINE_FIGUR) + "&ich=" + u(netzIch) +
+    (partnerId ? "&partner=" + u(partnerId) +
+                 "&kanal=" + u(id + "-" + [netzIch, partnerId].sort().join("-")) +
+                 (mit.name ? "&partnername=" + u(mit.name) : "") +
+                 (mit.figur ? "&partnerfigur=" + u(mit.figur) : "") : "") +
+    namensAnhang() + ruhigAnhang();
+  setTimeout(() => { try { aufgabeBau.rahmen.contentWindow.focus(); } catch (e) {} }, 60);
+}
+
+function aufgabeSchliessen() {
+  aufgabeOffen = false;
+  if (aufgabeBau) {
+    aufgabeBau.wurzel.classList.remove("auf");
+    aufgabeBau.rahmen.src = "about:blank";   // hält das Spiel an
+  }
+  fensterZu();
+  try { window.focus(); } catch (e) {}
+}
+
+function aufgabeLobby(id) {
+  lobbyOeffnen(AUFGABEN[id][0], AUFGABEN[id][1],
+               (uebung, mit) => aufgabeStarten(id, mit), () => fensterZu(), id);
+}
+
+addEventListener("message", (e) => {
+  const d = e.data;
+  if (!d || !AUFGABEN[d.aufgabe] || d.aufgabe !== aufgabeWelche) return;
+  if (d.art === "geloest") fundMerken(d.aufgabe);
+  if (d.art === "fertig" && aufgabeOffen) aufgabeSchliessen();
+});
+addEventListener("keydown", (e) => {
+  if (aufgabeOffen && e.key === "Escape") { aufgabeSchliessen(); e.preventDefault(); }
+});
+
+// Was eine Figur herausgefunden hat, liegt in derselben Tabelle wie das
+// Inventar, mit "fund-" davor. Dafür braucht es kein neues SQL.
+function hatFund(id) { return !!inventar["fund-" + id]; }
+async function fundMerken(id) {
+  if (hatFund(id)) return;
+  inventar["fund-" + id] = true;
+  if (!inventarKlient) return;
+  try {
+    await inventarKlient.from(INVENTAR_TABELLE)
+      .insert([{ figur: MEINE_FIGUR, gegenstand: "fund-" + id }]);
+  } catch (e) { /* schon drin oder nicht erreichbar */ }
+}
+
+// ======================================================================
+// 23. Der Barkeeper
+//
+//    Er ist der, den man fragt. Er weiss, was im Haus noch offen ist,
+//    und zu jedem Fund fällt ihm etwas ein. Zeigen kann man ihm nur,
+//    was die eigene Figur gefunden hat.
+// ======================================================================
+let barTipp = 0;
+function barZeigen(satz, wahl) {
+  aufgabeStil();
+  const t = document.getElementById("tafel");
+  t.innerHTML = "<h2>Der Barkeeper</h2><p>" + satz + "</p>";
+  wahl.forEach(([text, tun, alt]) => {
+    const b = document.createElement("button");
+    b.className = "bar-frage" + (alt ? " alt" : "");
+    b.innerHTML = text;
+    b.onclick = tun;
+    t.appendChild(b);
+  });
+  document.getElementById("fenster").classList.add("auf");
+}
+function barOeffnen() {
+  const alle = Object.keys(AUFGABEN), da = alle.filter(hatFund);
+  barZeigen(
+    !da.length ? "Er poliert ein Glas, das längst sauber ist. „Ihr seht aus, wie ich mich fühle. Was darf es sein? Punsch ist aus.“"
+      : da.length < alle.length ? "„Schon wieder ihr.“ Er stellt das Glas ab. „Habt ihr etwas gefunden?“"
+      : "„Mehr gibt es in diesem Haus nicht zu finden. Jetzt müsst ihr nur noch den Mut haben, es laut zu sagen.“",
+    [["Was gibt es hier noch zu tun?", barWasTun],
+     ["Was war gestern Abend los?", () => barZeigen("„Es wurde getanzt, es gab Punsch, und kurz vor Mitternacht wurde es still. Mehr weiss ich nicht. Ich trinke nicht im Dienst. Nur gestern. Einen.“", [["Noch etwas anderes", barOeffnen], ["Zurück", fensterZu]])]]
+      .concat(da.length ? [["Einen Fund zeigen (" + da.length + " von " + alle.length + ")", barFunde]] : [])
+      .concat([["Zurück", fensterZu]]));
+}
+function barWasTun() {
+  const offen = Object.keys(AUFGABEN).filter((id) => !hatFund(id) && FUNDE[id]);
+  if (!offen.length) { barOeffnen(); return; }
+  const id = offen[barTipp++ % offen.length];
+  barZeigen("„" + FUNDE[id].ort + "“",
+    (offen.length > 1 ? [["Und sonst?", barWasTun]] : []).concat([["Noch etwas anderes", barOeffnen], ["Zurück", fensterZu]]));
+}
+function barFunde() {
+  barZeigen("„Zeigt her.“", Object.keys(AUFGABEN).filter(hatFund).map((id) =>
+    [FUNDE[id].titel, () => barZeigen(FUNDE[id].text + "</p><p>„" + FUNDE[id].bar + "“",
+      [["Noch einen Fund zeigen", barFunde], ["Zurück", fensterZu]])])
+    .concat([["Noch etwas anderes", barOeffnen], ["Zurück", fensterZu]]));
+}
 
 </script>
 </body>

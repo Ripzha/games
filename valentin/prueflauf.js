@@ -10,6 +10,7 @@
 
 const fs = require("fs");
 const vm = require("vm");
+const path0 = require("path");
 
 const datei = process.argv[2] || "index.html";
 const html = fs.readFileSync(datei, "utf8");
@@ -81,7 +82,7 @@ globalThis.__aus = { RAEUME, klavierStarten, klavierGeloest, KLAVIER_SEITE,
                      AUTOMAT_SPIEL, automatStarten, figurWahlOeffnen,
                      LABYRINTH_SEITE, labyrinthStarten,
                      MERK_SCHLUESSEL, standSichern, standLesen,
-                     GEGENSTAENDE, INVENTAR_TABELLE, hat, einstecken,
+                     GEGENSTAENDE, INVENTAR_TABELLE, hat, AUFGABEN, FUNDE, einstecken,
                      SPIELER_TABELLE, SCHLUESSEL_FACH, schluesselBauen, schluesselSchoen,
                      figurBelegen, figurUebernehmen, figurAbgeben, belegungLaden,
                      NETZ_URL, NETZ_SCHLUESSEL, NETZ_TAKT, HOERWEITE,
@@ -92,6 +93,8 @@ globalThis.__aus = { RAEUME, klavierStarten, klavierGeloest, KLAVIER_SEITE,
                      holeTreffer: () => ttTreffer, holeServiert: () => ttServiert };
 `;
 const kasten = vm.createContext(umgebung);
+const fundeDatei = path0.join(path0.dirname(datei), "aufgaben/funde.js");
+if (fs.existsSync(fundeDatei)) vm.runInContext(fs.readFileSync(fundeDatei, "utf8"), kasten);
 try {
   vm.runInContext(skript + einsammeln, kasten, { filename: datei });
 } catch (e) {
@@ -447,6 +450,29 @@ RAEUME.forEach((r, i) => {
     pruefe(drin, "  " + r.name + ": Umriss " + j + " liegt im Bild");
   });
 });
+
+// ---------- Aufgaben aus dem Ordner aufgaben/ ----------
+console.log("Aufgaben");
+const imHaus = new Set();
+RAEUME.forEach((r) => (r.punkte || []).forEach((p) => { if (p.aufgabe) imHaus.add(p.aufgabe); }));
+Object.keys(aus.AUFGABEN).forEach((id) => {
+  const pf = path.join(wurzel, "aufgaben", id + ".html");
+  const t = fs.existsSync(pf) ? fs.readFileSync(pf, "utf8") : "";
+  const f = aus.FUNDE[id] || {};
+  pruefe(imHaus.has(id), id + ": steht irgendwo im Haus");
+  pruefe(t.includes('id: "' + id + '"'), id + ": die Seite ist da und meldet sich richtig");
+  pruefe(f.titel && f.text && f.bar && f.ort, id + ": Fund, Barkeeper und Umschreibung sind geschrieben");
+  try { new vm.Script((t.match(/<script>\n([\s\S]*?)\n<\/script>/) || [])[1] || "("); pruefe(true, id + ": das Skript ist lesbar"); }
+  catch (e) { pruefe(false, id + ": " + e.message); }
+});
+imHaus.forEach((id) => pruefe(!!aus.AUFGABEN[id], "der Punkt \"" + id + "\" führt zu einer Aufgabe"));
+const nahe = [];
+RAEUME.forEach((r) => (r.punkte || []).forEach((a, i) => r.punkte.slice(i + 1).forEach((b) => {
+  const sp = (p) => (p.von !== undefined ? [p.von, p.bis] : [p.x, p.x]);
+  const [a1, a2] = sp(a), [b1, b2] = sp(b);
+  if (a.taste === b.taste && a1 <= b2 && b1 <= a2) nahe.push(r.name + ": " + a.titel + " / " + b.titel);
+})));
+pruefe(!nahe.length, "keine zwei Punkte liegen mit derselben Taste übereinander " + nahe.join("; "));
 
 // ---------- Inventar ----------
 console.log("Inventar");
