@@ -296,10 +296,16 @@ pruefe(skript.includes("KL_PARTNER.abstimmen = function (beiLos)"),
        "es gibt einen gemeinsamen Start");
 pruefe(skript.includes('const ichGebeDasZeichen = String(ICH) < String(PARTNER_ID);'),
        "wer das Zeichen gibt, steht durch die Kennungen fest");
-pruefe(skript.includes("setTimeout(anfangen, 10000);"),
-       "meldet sich niemand, geht es nach zehn Sekunden allein los");
-pruefe(skript.includes("if (nurHoeren || !KL_PARTNER.abstimmen) { losgehen(); return; }"),
-       "Vorspiel und \u00dcbungspartner fangen weiterhin sofort an");
+pruefe(skript.includes("anfangen(RUHIG), 60000);"),
+       "meldet sich niemand, geht es nach einer Minute allein los");
+pruefe(skript.includes("if (!KL_PARTNER.abstimmen) { losgehen(RUHIG); return; }"),
+       "der Übungspartner fängt weiterhin sofort an");
+pruefe(!/beenden = function \(\) \{[^}]*bereitDa = false/.test(skript),
+       "wer zuerst bereit war, wird nicht vergessen");
+pruefe(skript.includes("const ruhig = RUHIG || erRuhig;"),
+       "hat es einer ruhig, spielen beide im langsamen Tempo");
+pruefe(!/anhören/.test(roh), "das Vorspielen ist weg");
+pruefe(skript.includes("function klUebenStarten()"), "man kann die Tasten vorher üben");
 
 console.log("Was \u00fcber die Leitung geht");
 pruefe(skript.includes('kanal.send({ type: "broadcast", event: "note"'),

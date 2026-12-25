@@ -1200,7 +1200,7 @@ function namensAnhang() {
 }
 
 const FIGURHOEHE    = 30;      // Höhe der Figur in Prozent der Bildhöhe
-const TEMPO         = 38;      // Prozent der Bildbreite pro Sekunde
+const TEMPO         = 32;      // Prozent der Bildbreite pro Sekunde
 const NAEHE         = 5;       // wie nah man an einem Punkt stehen muss
 const UNTAETIG_NACH = 12000;
 
@@ -1457,7 +1457,7 @@ function schritt(jetzt) {
       // nicht langsamer läuft als in breiten
       figur.x += dx * TEMPO * vergangen * (leinwand.width / raumBreite(raumNr));   // gleiches Tempo in allen Räumen
       figur.blickt = dx > 0 ? 1 : -1;
-      figur.schritt += 20 * vergangen;
+      figur.schritt += 17 * vergangen;
       letzteBewegung = Date.now();
       const links = nachbar(raumNr, -1), rechts = nachbar(raumNr, 1);
       if (figur.x < raum.links && links >= 0) blendZiel = { nr: links, x: RAEUME[links].rechts - 3 };
@@ -3519,7 +3519,7 @@ wahlMalen = function () {
     "</button> &nbsp; " +
     (RUHIG
       ? "Die Aufgaben laufen ohne Aufblitzen, ohne Begleitmusik und ohne " +
-        "springende Anzeigen. Gewertet wird weiter."
+        "springende Anzeigen, das Klavier dazu langsamer. Gewertet wird weiter."
       : "Falls dir in den Aufgaben zu viel gleichzeitig passiert.");
   ruhigZeile.querySelector("#ruhig-knopf").onclick = () => {
     ruhigSetzen(!RUHIG);

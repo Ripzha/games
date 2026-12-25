@@ -47,8 +47,8 @@ const KANAL_NAME = adresse.get("kanal") || "";
 
 // Ruhiger Modus. Standard ist aus — das Spiel bleibt, wie es ist. Wer
 // ihn einschaltet, bekommt dasselbe Stück ohne die Reize drumherum:
-// keine aufblitzenden Tasten, keine aufpoppende Wertung, keine
-// Begleitung. Gewertet wird weiter, nur ruhiger angezeigt.
+// anderthalbmal so langsam, keine aufblitzenden Tasten, keine
+// aufpoppende Wertung, keine Begleitung. Gewertet wird weiter, nur ruhiger angezeigt.
 //
 // Er kommt aus der Adresse (das Haus gibt ihn mit) oder wird hier
 // umgestellt; gemerkt wird er im Browser, damit man ihn einmal setzt.
@@ -125,8 +125,7 @@ KL_SCHWARZ.forEach((t) => (KL_VON_TASTE[t.kuerzel.toLowerCase()] = t.note));
 // Das Stück. Greensleeves, England, 16. Jahrhundert, gemeinfrei.
 //
 // ACHTUNG: aus dem Gedächtnis geschrieben, nicht aus Noten abgeschrieben.
-// Der Knopf "Erst mal anhören" spielt es vor — wer einen falschen Ton
-// hört, ändert ihn hier. Die Zahl hinter dem Ton ist die Länge in
+// Wer einen falschen Ton hört, ändert ihn hier. Die Zahl hinter dem Ton ist die Länge in
 // Zählern, ein Zähler ist KL_ZAEHLER Millisekunden.
 //
 // wer: 0 = der Spieler an diesem Rechner, 1 = der Mitspieler.
@@ -231,6 +230,13 @@ const KL_GUT      = 250;     // plus/minus Millisekunden, sonst verpasst
 // Zählzeiten sind sechzehn Zählzeiten.
 const KL_VORTAKTE = 4;
 const KL_VORLAUF  = KL_VORTAKTE * 4 * KL_ZAEHLER;
+
+// Im ruhigen Modus läuft alles anderthalbmal so langsam: das Stück, die
+// fallenden Noten und die Begleitung. Zu zweit gilt ein Tempo für beide.
+// Hat es einer von beiden ruhig, spielen beide langsam — abgemacht wird
+// das mit dem Startzeichen.
+const KL_RUHIG_DEHNUNG = 1.5;
+let klDehnung = 1;
 
 // Und vier Akkorde Nachspiel, die weiterlaufen, während die Tafel mit
 // dem Ergebnis schon dasteht. Sonst bricht es mitten im Satz ab.
@@ -484,6 +490,19 @@ function klStil() {
   .kl-weiss.rechts { background: linear-gradient(#f7ead8, #e4cfae); }
   .kl-weiss.aus    { opacity: .45; }
   .kl-weiss.links  span, .kl-weiss.rechts span { opacity: .75; }
+  .kl-weiss.soll { background: linear-gradient(#a9e6b3, #6fc27d); box-shadow: 0 0 0 3px #8fd49a; }
+  #kl-ueben { position: absolute; inset: 0; display: none; flex-direction: column;
+              align-items: center; justify-content: center; gap: 14px; text-align: center; }
+  #kl-ueben.auf { display: flex; }
+  #kl-ueben p { margin: 0; font-size: 15px; color: #ded6c2; }
+  #kl-reihe { display: flex; gap: 10px; align-items: center; }
+  #kl-reihe span { width: 46px; height: 46px; display: flex; align-items: center;
+              justify-content: center; border-radius: 8px; background: #1b1813;
+              color: #8a857a; font-size: 18px; font-weight: 600; }
+  #kl-reihe span:first-child { width: 78px; height: 78px; font-size: 36px;
+              background: #8fd49a; color: #14210f; }
+  #kl-ueben button { padding: 9px 18px; background: #3a2f12; color: #f0c173;
+              border: 1px solid #5a4a1c; border-radius: 6px; font-size: 15px; cursor: pointer; }
   .kl-weiss.an   { background: linear-gradient(#f0c173, #d9a85c); }
   .kl-schwarz.an { background: linear-gradient(#6b5420, #4a3a16); color: #f0c173; }
   #kl-urteil { position: absolute; left: 0; right: 0; top: 14%; text-align: center;
@@ -539,7 +558,10 @@ function klOberflaeche() {
   wurzel.id = "klavier";
   wurzel.innerHTML =
     '<div id="kl-kopf"><span id="kl-stand"></span><span id="kl-wer"></span></div>' +
-    '<div id="kl-feld"><div id="kl-urteil"></div><div id="kl-leiste"></div></div>' +
+    '<div id="kl-feld"><div id="kl-urteil"></div><div id="kl-leiste"></div>' +
+      '<div id="kl-ueben"><p>Drück die grüne Taste. So langsam, wie du willst, es zählt nichts.</p>' +
+      '<div id="kl-reihe"></div><p id="kl-wartet" style="color:#f0c173"></p>' +
+      '<button id="kl-genug">Fertig geübt</button></div></div>' +
     '<div id="kl-tasten"></div>' +
     '<div id="kl-chat">' +
       '<div id="kl-gespraech"></div>' +
@@ -584,6 +606,7 @@ function klOberflaeche() {
     senden:  wurzel.querySelector("#kl-senden"),
     tastenEl
   };
+  wurzel.querySelector("#kl-genug").onclick = klUebenBeenden;
   klBau.senden.addEventListener("click", chatSchicken);
   klBau.eingabe.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); chatSchicken(); }
@@ -614,7 +637,7 @@ function klSchwarzeSetzen() {
 // Spielzustand
 // ----------------------------------------------------------------------
 let klSong = null;
-let klLaeuft = false, klVorspiel = false;
+let klLaeuft = false;
 let klStart = 0, klSchleife = null;
 let klPunkte = 0, klMoeglich = 0;
 
@@ -691,6 +714,9 @@ function klTafelStart() {
     "im Stück gar nicht vor.</p>" +
     "<p>Drück die Taste, wenn die Note unten ankommt. Gewertet wird " +
     "gemeinsam über das ganze Stück. Ab " + KL_SCHWELLE + " Prozent geht es auf.</p>" +
+    (RUHIG ? "<p style='color:#8cc3e6'>Ruhiger Modus: langsamer, ohne Begleitung " +
+             "und ohne Aufblitzen." + (klDarfWaehlen() ? "" : " Ihr spielt beide im " +
+             "langsamen Tempo.") + "</p>" : "") +
     "<p style='color:#8a857a;font-size:13px'>Mitspieler: " + KL_PARTNER.name +
     (klDarfWaehlen()
       ? " &nbsp;·&nbsp; du f\u00e4ngst mit " +
@@ -698,16 +724,16 @@ function klTafelStart() {
       : "") + "</p>",
     klDarfWaehlen()
       ? [
-          ["Erst mal anhören", () => klSpielStarten(true)],
-          ["Spielen",          () => klSpielStarten(false)],
+          ["Spielen",          klSpielStarten],
+          ["Tasten üben",      klUebenStarten],
           [klIchBin === 0 ? "Lieber die Melodie" : "Lieber den Bass",
                                klSeiteWechseln],
           [RUHIG ? "Reize wieder an" : "Ruhiger Modus", klRuhigWechseln],
           ["Zurück",           klavierSchliessen]
         ]
       : [
-          ["Erst mal anhören", () => klSpielStarten(true)],
-          ["Spielen",          () => klSpielStarten(false)],
+          ["Spielen",          klSpielStarten],
+          ["Tasten üben",      klUebenStarten],
           [RUHIG ? "Reize wieder an" : "Ruhiger Modus", klRuhigWechseln],
           ["Zurück",           klavierSchliessen]
         ]
@@ -731,8 +757,8 @@ function klTafelEnde(prozent) {
       "<p>" + prozent + " Prozent. Es braucht " + KL_SCHWELLE + ".</p>" +
       "<p>Nichts geht verloren, ihr könnt es so oft versuchen, wie ihr wollt.</p>",
       [
-        ["Nochmal",         () => klSpielStarten(false)],
-        ["Erst mal anhören", () => klSpielStarten(true)],
+        ["Nochmal",         klSpielStarten],
+        ["Tasten üben",     klUebenStarten],
         ["Zurück",          klavierSchliessen]
       ]
     );
@@ -740,20 +766,58 @@ function klTafelEnde(prozent) {
 }
 
 // ----------------------------------------------------------------------
+// Tasten üben
+//
+// Jeder für sich, ohne Zeit und ohne Wertung. Gezeigt wird die eigene
+// Stimme aus dem Stück, Note für Note. Es geht erst weiter, wenn die
+// richtige Taste kommt. Der andere merkt davon nichts — er sieht nur,
+// dass man noch nicht so weit ist.
+// ----------------------------------------------------------------------
+let klUeben = null;             // { noten, i } solange geübt wird
+let klErWartet = false;         // der andere hat schon auf "Spielen" gedrückt
+
+function klUebenStarten() {
+  klTonWerk();
+  klAbbrechen();
+  klUeben = { noten: klSongBauen().noten.filter((n) => n.wer === klIchBin)
+                       .sort((a, b) => a.zeit - b.zeit).map((n) => n.note), i: 0 };
+  klBau.tafel.classList.add("weg");
+  klBau.stand.textContent = "";
+  klBau.wer.textContent = "Üben";
+  klBau.wurzel.querySelector("#kl-ueben").classList.add("auf");
+  klUebenZeigen();
+}
+function klUebenZeigen() {
+  const n = klUeben.noten, i = klUeben.i;
+  Object.values(klBau.tastenEl).forEach((el) => el.classList.remove("soll"));
+  klBau.tastenEl[n[i % n.length]].classList.add("soll");
+  klBau.wurzel.querySelector("#kl-reihe").innerHTML = [0, 1, 2, 3, 4]
+    .map((k) => "<span>" + KL_ALLE[n[(i + k) % n.length]].kuerzel + "</span>").join("");
+  klBau.wurzel.querySelector("#kl-wartet").textContent =
+    klErWartet ? "Dein Mitspieler ist bereit und wartet auf dich." : "";
+}
+function klUebenBeenden() {
+  klUeben = null;
+  Object.values(klBau.tastenEl).forEach((el) => el.classList.remove("soll"));
+  klBau.wurzel.querySelector("#kl-ueben").classList.remove("auf");
+  klBau.wer.textContent = "";
+  klTafelStart();
+}
+
+// ----------------------------------------------------------------------
 // Der Durchgang
 // ----------------------------------------------------------------------
-function klSpielStarten(nurHoeren) {
+function klSpielStarten() {
   klTonWerk();
   klAbbrechen();
   klSong = klSongBauen();
-  klVorspiel = !!nurHoeren;
   klLaeuft = true;
   chatSperre();
   klPunkte = 0;
   klMoeglich = klSong.noten.length * 100;
   klBau.tafel.classList.add("weg");
   klBau.stand.textContent = "";
-  klBau.wer.textContent = nurHoeren ? "Vorspiel" : "";
+  klBau.wer.textContent = "";
 
   klSong.noten.forEach((n) => {
     const el = document.createElement("div");
@@ -774,20 +838,23 @@ function klSpielStarten(nurHoeren) {
   // seine eigene Uhr, und die beiden Stimmen laufen um so viel
   // auseinander, wie die beiden Klicks auseinanderliegen.
   //
-  // Der Übungspartner und das Vorspiel fangen sofort an. Mit einem
+  // Der Übungspartner fängt sofort an. Mit einem
   // echten Mitspieler meldet jeder "bereit", und wer die kleinere
   // Kennung hat, gibt das Zeichen. Beide starten darauf hin — übrig
   // bleibt der einfache Weg einer Nachricht, also ein Bruchteil dessen,
   // was zwei Klicks auseinanderliegen.
-  const losgehen = () => {
-    klStart = performance.now() + KL_VORLAUF;
-    if (!nurHoeren) KL_PARTNER.starten(klSong, klPartnerMeldet, klStart);
+  const losgehen = (ruhig) => {
+    klDehnung = ruhig ? KL_RUHIG_DEHNUNG : 1;
+    klSong.noten.forEach((n) => { n.zeit *= klDehnung; n.dauer *= klDehnung; });
+    klSong.laenge *= klDehnung;
+    klStart = performance.now() + KL_VORLAUF * klDehnung;
+    KL_PARTNER.starten(klSong, klPartnerMeldet, klStart);
     klSchleife = requestAnimationFrame(klSchritt);
   };
 
-  if (nurHoeren || !KL_PARTNER.abstimmen) { losgehen(); return; }
+  if (!KL_PARTNER.abstimmen) { losgehen(RUHIG); return; }
   klBau.wer.textContent = "warte auf den anderen …";
-  if (!KL_PARTNER.abstimmen(losgehen)) losgehen();
+  if (!KL_PARTNER.abstimmen(losgehen)) losgehen(RUHIG);
 }
 
 // Der Mitspieler meldet ein Ergebnis für seine Note.
@@ -828,28 +895,20 @@ function klSchritt(jetzt) {
 
   klSong.noten.forEach((n) => {
     const dt = n.zeit - t;                       // Millisekunden bis zum Treffpunkt
-    if (dt < KL_FALLZEIT && dt > -600 &&
+    if (dt < KL_FALLZEIT * klDehnung && dt > -600 &&
         (n.stand === "offen" || n.stand === "verpasst")) {
       const taste = klBau.tastenEl[n.note];
       if (taste) {
         const r = taste.getBoundingClientRect();
         const b = Math.min(r.width - 4, 58);
-        const h = Math.max(24, n.dauer / 14);
+        const h = Math.max(24, n.dauer / klDehnung / 14);
         const x = r.left - feldLinks + (r.width - b) / 2;
-        const y = hoehe - (dt / KL_FALLZEIT) * (hoehe + 80) - h;
+        const y = hoehe - (dt / (KL_FALLZEIT * klDehnung)) * (hoehe + 80) - h;
         n.el.style.display = "flex";
         n.el.style.width = b + "px";
         n.el.style.height = h + "px";
         n.el.style.transform = "translate(" + x + "px," + y + "px)";
       }
-    }
-
-    // Vorspiel: alles läuft von selbst
-    if (klVorspiel && n.stand === "offen" && dt <= 0) {
-      n.stand = "auto";
-      klTon(KL_ALLE[n.note].freq, n.dauer);
-      klBlitz(n.note);
-      n.el.classList.add("getroffen");
     }
 
     // Verpasst — nur die eigenen Noten, die des Partners meldet der Partner
@@ -869,7 +928,7 @@ function klSchritt(jetzt) {
       klBlitz(n.note);
     }
 
-    if (!klVorspiel && n.wer === klIchBin && n.stand === "offen" && dt < -KL_GUT) {
+    if (n.wer === klIchBin && n.stand === "offen" && dt < -KL_GUT) {
       if (window.klNoteMelden) window.klNoteMelden(klSong.noten.indexOf(n), null);
       n.stand = "verpasst";
       n.el.classList.add("verpasst");
@@ -881,12 +940,10 @@ function klSchritt(jetzt) {
   });
 
   // Wessen Phrase läuft gerade
-  if (!klVorspiel) {
-    const naechste = klSong.noten.find((n) => n.zeit > t - 200);
-    klBau.wer.textContent = naechste
-      ? (naechste.wer === klIchBin ? "deine Noten sind hell" : "")
-      : "";
-  }
+  const naechste = klSong.noten.find((n) => n.zeit > t - 200);
+  klBau.wer.textContent = naechste
+    ? (naechste.wer === klIchBin ? "deine Noten sind hell" : "")
+    : "";
 
   if (t > klSong.laenge + 900) { klBeenden(); return; }
   klSchleife = requestAnimationFrame(klSchritt);
@@ -898,15 +955,15 @@ function klSchritt(jetzt) {
 // sie auf das C münden, mit dem die beiden einsetzen.
 let klBegleitungGesetzt = -99;
 function klBegleitung(t) {
-  const takt = 4 * KL_ZAEHLER;
-  const dran = Math.floor((t + KL_VORLAUF) / takt);
+  const takt = 4 * KL_ZAEHLER * klDehnung;
+  const dran = Math.floor((t + KL_VORLAUF * klDehnung) / takt);
   if (dran <= klBegleitungGesetzt || dran < 0) return;
   klBegleitungGesetzt = dran;
   klAkkordSpielen(dran);
 }
 
 function klAkkordSpielen(dran) {
-  const takt = 4 * KL_ZAEHLER;
+  const takt = 4 * KL_ZAEHLER * klDehnung;
   const akkord = KL_AKKORDE[(dran + KL_VORTAKTE) % KL_AKKORDE.length];
   if (RUHIG) return;          // ohne Begleitung bleibt nur das Gespielte
   akkord.forEach((freq, i) => klTon(freq, takt * 0.9, true, 0.3 - i * 0.06));
@@ -915,7 +972,7 @@ function klAkkordSpielen(dran) {
 // Das Nachspiel läuft weiter, obwohl die Schleife schon steht.
 let klNachUhren = [];
 function klAusklang() {
-  const takt = 4 * KL_ZAEHLER;
+  const takt = 4 * KL_ZAEHLER * klDehnung;
   for (let i = 1; i <= KL_NACHTAKTE; i++) {
     const dran = klBegleitungGesetzt + i;
     klNachUhren.push(setTimeout(() => klAkkordSpielen(dran), takt * (i - 0.4)));
@@ -925,7 +982,12 @@ function klAusklang() {
 function klEingabe(note) {
   if (!klavierOffen) return;
   klBlitz(note);
-  if (!klLaeuft || klVorspiel) { klTon(KL_ALLE[note].freq, 400, true); return; }
+  if (klUeben) {
+    klTon(KL_ALLE[note].freq, 500);
+    if (note === klUeben.noten[klUeben.i % klUeben.noten.length]) { klUeben.i++; klUebenZeigen(); }
+    return;
+  }
+  if (!klLaeuft) { klTon(KL_ALLE[note].freq, 400, true); return; }
 
   const t = performance.now() - klStart;
   let beste = null, abstand = Infinity;
@@ -965,7 +1027,6 @@ function klBeenden() {
   klSchleife = null;
   klBau.feld.querySelectorAll(".kl-note").forEach((n) => n.remove());
   klBau.wer.textContent = "";
-  if (klVorspiel) { klTafelStart(); return; }
   klTafelEnde(Math.round((klPunkte / klMoeglich) * 100));
 }
 
@@ -1033,47 +1094,57 @@ addEventListener("keydown", (e) => {
     melderFn = melden;
     meinStart = startZeit;
   };
-  KL_PARTNER.beenden = function () { melderFn = null; losFn = null; bereitDa = false; };
+  // "bereit" vom anderen bleibt hier stehen: Er hat vielleicht schon
+  // gedrückt, während wir noch auf der Tafel sind.
+  KL_PARTNER.beenden = function () { melderFn = null; losFn = null; clearTimeout(notUhr); };
 
   // Gemeinsam anfangen. Jeder meldet "bereit". Wer die kleinere Kennung
   // hat, gibt danach das Zeichen — so entscheidet nicht der Zufall,
   // sondern eine feste Regel, auf die beide von selbst kommen.
-  let losFn = null, bereitDa = false, schonLos = false;
+  let losFn = null, bereitDa = false, erRuhig = false, schonLos = false, notUhr = 0;
   const ichGebeDasZeichen = String(ICH) < String(PARTNER_ID);
 
   kanal.on("broadcast", { event: "bereit" }, ({ payload }) => {
     if (!payload || payload.von === ICH) return;
     bereitDa = true;
+    erRuhig = !!payload.ruhig;
+    klErWartet = true;
+    if (klUeben) klUebenZeigen();
     pruefenObLos();
   });
 
   kanal.on("broadcast", { event: "los" }, ({ payload }) => {
     if (!payload || payload.von === ICH || ichGebeDasZeichen) return;
-    anfangen();
+    anfangen(!!payload.ruhig);
   });
 
-  function anfangen() {
+  function anfangen(ruhig) {
     if (schonLos || !losFn) return;
     schonLos = true;
+    bereitDa = klErWartet = false;
+    clearTimeout(notUhr);
     const f = losFn; losFn = null;
-    f();
+    f(ruhig);
   }
 
   function pruefenObLos() {
     if (!losFn || !bereitDa || !ichGebeDasZeichen) return;
-    try { kanal.send({ type: "broadcast", event: "los", payload: { von: ICH } }); }
+    const ruhig = RUHIG || erRuhig;
+    try { kanal.send({ type: "broadcast", event: "los", payload: { von: ICH, ruhig: ruhig } }); }
     catch (e) {}
-    anfangen();
+    anfangen(ruhig);
   }
 
   KL_PARTNER.abstimmen = function (beiLos) {
     losFn = beiLos;
     schonLos = false;
-    try { kanal.send({ type: "broadcast", event: "bereit", payload: { von: ICH } }); }
+    try { kanal.send({ type: "broadcast", event: "bereit", payload: { von: ICH, ruhig: RUHIG } }); }
     catch (e) {}
     pruefenObLos();
-    // Falls der andere nie meldet, nach zehn Sekunden allein anfangen
-    setTimeout(anfangen, 10000);
+    // Falls der andere nie meldet, nach einer Minute allein anfangen. Zehn
+    // Sekunden waren zu kurz, so lange liest man schon an der Tafel.
+    clearTimeout(notUhr);
+    notUhr = setTimeout(() => anfangen(RUHIG), 60000);
     return true;
   };
 })();
