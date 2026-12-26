@@ -82,8 +82,8 @@ var FUNDE = {
   },
   sauna: {
     titel: "Die Schrift am Fenster",
-    text: "Auf dem beschlagenen Fenster taucht eine Schrift auf, mit dem Finger geschrieben: <i>NICHT ZWEI</i>. Jemand hat es also noch gemerkt. Nur zu spät.",
-    bar: "Nicht zwei. Wer immer das war, hat sich da oben wohl kurz hingesetzt und nachgerechnet.",
+    text: "Auf dem beschlagenen Fenster steht, mit dem Finger geschrieben: <i>ZWEI WAREN ZU VIEL</i>. In der Nacht sass hier jemand und hat begriffen, warum plötzlich alle umfielen. Im Punsch war nicht eine Portion gelandet. Es waren zwei.",
+    bar: "Eine hätte uns alle ein bisschen verliebt gemacht. Zwei haben uns den Abend gekostet.",
     ort: "Heizt die Sauna ein. Auf kalten Fenstern liest man nichts."
   }
 };

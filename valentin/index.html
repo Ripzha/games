@@ -570,17 +570,8 @@ const RAEUME = [
         "bis": 28,
         "taste": "w",
         "zeichen": "≋",
-        "titel": "Der linke Löwe",
-        "text": "Ein Löwenkopf aus grünem Stein. Das Becken darunter ist trocken.",
-        "aufgabe": "loewen"
-      },
-      {
-        "von": 81,
-        "bis": 90,
-        "taste": "w",
-        "zeichen": "≋",
-        "titel": "Der rechte Löwe",
-        "text": "Ein Löwenkopf aus grünem Stein. Das Becken darunter ist trocken.",
+        "titel": "Der Löwenbrunnen",
+        "text": "Zwei Löwenköpfe aus grünem Stein, einer links, einer rechts. Beide Becken sind trocken.",
         "aufgabe": "loewen"
       }
     ]
@@ -3916,7 +3907,7 @@ function aufgabeStarten(id, mit) {
                  "&kanal=" + u(id + "-" + [netzIch, partnerId].sort().join("-")) +
                  (mit.name ? "&partnername=" + u(mit.name) : "") +
                  (mit.figur ? "&partnerfigur=" + u(mit.figur) : "") : "") +
-    namensAnhang() + ruhigAnhang();
+    namensAnhang() + ruhigAnhang() + (hatFund(id) ? "&hab=1" : "");
   setTimeout(() => { try { aufgabeBau.rahmen.contentWindow.focus(); } catch (e) {} }, 60);
 }
 

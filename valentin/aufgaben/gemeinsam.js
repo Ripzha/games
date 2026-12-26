@@ -57,6 +57,7 @@ var A = (function () {
   // Wie die Seite in Texten heisst
   A.werIst = (seite) => A.allein ? (seite ? "Gelb" : "Blau") : seite === A.seite ? "du" : A.er;
 
+  let hab = q.get("hab") === "1";      // den Fund hat diese Figur schon
   let def, bild, c, runde = 0, bereit = false, erBereit = false, dreckig = false;
   let zuletztGesendet = 0, letzteSicht = 0, erDa = false, kanal = null, hinter = null, beendet = -1;
   const $ = (id) => document.getElementById(id);
@@ -142,10 +143,12 @@ var A = (function () {
     if (A.host) { zuletztGesendet = 0; A.senden("stand", { s: A.s, runde }); }
     chatSperre();
     const gut = A.s.fertig === "gut", f = typeof FUNDE !== "undefined" && FUNDE[def.id];
+    const hatte = hab; if (gut) hab = true;
     if (gut) { melden({ art: "geloest" }); A.klang([523, 659, 784, 1047], .11); }
     else A.klang([220, 196, 165], .16);
     tafel("<h2>" + (gut ? (def.geschafft || "Geschafft") : "Nochmal") + "</h2>" +
-      (gut ? (f ? '<p class="fund"><b>' + f.titel + "</b>" + f.text + "</p>" : "")
+      (gut ? (!f ? "" : hatte ? "<p>Den Fund von hier hast du schon: <b class=\"warm\">" + f.titel + "</b>. Der Barkeeper sagt dir gern etwas dazu.</p>"
+                 : '<p class="fund"><b>' + f.titel + "</b>" + f.text + "</p>")
            : "<p>" + def.verloren(A.s) + "</p>") + '<p class="klein" id="wartet"></p>',
       [[gut ? "Noch einmal spielen" : "Nochmal versuchen", klar], ["Zurück ins Haus", () => melden({ art: "fertig" })]]);
   }

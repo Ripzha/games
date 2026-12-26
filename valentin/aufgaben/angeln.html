@@ -11,60 +11,93 @@
 <script src="funde.js"></script>
 <script src="gemeinsam.js"></script>
 <script>
-// Halten zieht ein. Wird die Schnur rot, muss man loslassen, sonst
-// reisst sie. Beide hängen am selben Fang: Lässt einer los, hält der
-// andere. Lassen beide los, schwimmt er wieder weg.
-const FANG = [["Eine Badeente", .8], ["Eine sehr nasse Socke", 1], ["Der Badeschwamm", 1.15], ["Noch eine Badeente", 1.3], ["Ein langer Löffel", 1.45]];
-const neuFang = (s) => { s.weit = 100; s.span = [0, 0]; s.zug = [0, 0]; s.warte = [1.6 + Math.random() * 1.5, 2.6 + Math.random() * 2]; s.pause = 0; s.meld = ""; };
-let botHalt = 0, pos = 100, meins = false;
+// Erst treffen, dann kämpfen.
+//   Auswerfen  Blau führt den Haken nach links und rechts, Gelb nach oben
+//              und unten. Den Schatten mit dem Ring treffen, den anderen
+//              ausweichen.
+//   Drillen    Halten zieht ein. Wird die eigene Schnur rot, loslassen.
+// Jeder Fang wehrt sich auf seine Art, das steht dabei. Vier Schnüre
+// habt ihr, danach ist Schluss.
+const FANG = [
+  { n: "Eine Badeente", s: 1, tipp: "Zieht, und lasst los, wenn eure Schnur rot wird." },
+  { n: "Der Badeschwamm", s: 1.05, tipp: "Er saugt sich voll. Zieht beide, dann wird er wieder leichter.", voll: 1 },
+  { n: "Die Seife", s: .95, tipp: "Glitschig! Zieht nur kurz, sonst flutscht sie weg.", glitsch: 1 },
+  { n: "Der Gummikrake", s: 1.1, tipp: "Er zappelt doppelt so schnell und spritzt Tinte.", wild: 1 },
+  { n: "Ein langer Löffel", s: 1, tipp: "Er steckt im Abfluss. Es geht nur, wenn ihr beide zugleich zieht.", fest: 1 }
+];
+const SCHNUERE = 4, W = { x0: 180, x1: 820, y0: 312, y1: 505 };
+const auswurf = (s) => { s.art = "wurf"; s.h = [500, 320]; s.ziel = [500, 320]; s.sch = [0, 1, 2, 3].slice(0, 2 + Math.min(2, s.nr)).map((i) => ({ x: W.x0 + Math.random() * 640, y: W.y0 + 50 + Math.random() * 130, vx: (Math.random() < .5 ? -1 : 1) * (55 + s.nr * 16 + Math.random() * 35), p: Math.random() * 6 })); s.schutz = 1.2; };
+const drill = (s) => { const w = FANG[s.nr].wild; s.art = "drill"; s.weit = 100; s.span = [0, 0]; s.zug = [0, 0]; s.dauer = [0, 0]; s.am = [0, 0]; s.voll = 0; s.tinte = 0; s.tinteIn = 3; s.warte = w ? [1, 1.7] : [1.5, 2.4]; };
+let botAb = 0, pos = 100, meins = false, hk = [500, 320], tasten = {}, gesch = [0, 0], letzt = 0;
 const halteAlle = (an) => { if (meins === an) return; meins = an; A.tu({ an }); };
 function fangMalen(c, n, x, y, w) {
   c.save(); c.translate(x, y); c.rotate(w);
-  if (n === 0 || n === 3) { c.beginPath(); c.ellipse(0, 8, 36, 22, 0, 0, 7); c.fillStyle = "#f4c531"; c.fill(); c.strokeStyle = "#8a6414"; c.lineWidth = 3; c.stroke(); A.kreis(-20, -18, 19, "#f4c531", "#8a6414", 3); A.kasten(-52, -20, 18, 10, 5, "#e8752a"); A.kreis(-25, -22, 3, "#1a1510"); if (n === 3) A.strich([[-34, -38], [-20, -46], [-6, -38]], "#c9414a", 6); }
-  if (n === 1) { A.strich([[-6, -30], [-6, 12], [26, 18]], "#15110c", 32); A.strich([[-6, -30], [-6, 12], [26, 18]], "#a9c3a0", 26); }
-  if (n === 2) { A.kasten(-34, -22, 68, 44, 12, "#e9b74f", "#8a6414", 3); [[-16, -6], [8, 6], [18, -10], [-4, 12]].forEach(([a, b]) => A.kreis(a, b, 4, "#b98527")); }
+  if (n === 0) { c.beginPath(); c.ellipse(0, 8, 36, 22, 0, 0, 7); c.fillStyle = "#f4c531"; c.fill(); c.strokeStyle = "#8a6414"; c.lineWidth = 3; c.stroke(); A.kreis(-20, -18, 19, "#f4c531", "#8a6414", 3); A.kasten(-52, -20, 18, 10, 5, "#e8752a"); A.kreis(-25, -22, 3, "#1a1510"); }
+  if (n === 1) { const v = 1 + (A.s.voll || 0) * .45; c.scale(v, v); A.kasten(-34, -22, 68, 44, 12, "#e9b74f", "#8a6414", 3); [[-16, -6], [8, 6], [18, -10], [-4, 12]].forEach(([a, b]) => A.kreis(a, b, 4, "#b98527")); }
+  if (n === 2) { A.kasten(-34, -20, 68, 40, 18, "#f2a8c4", "#8a3f5c", 3); A.kasten(-20, -10, 40, 18, 9, null, "#d97fa3", 2); A.kreis(-30, -24, 8, "rgba(255,255,255,.5)", "#fff", 1.5); A.kreis(26, -28, 12, "rgba(255,255,255,.4)", "#fff", 1.5); }
+  if (n === 3) { for (let i = 0; i < 5; i++) { const z = A.RUHIG ? 0 : Math.sin(performance.now() / 120 + i) * 7; A.strich([[-22 + i * 11, 10], [-28 + i * 14 + z, 28], [-30 + i * 15 - z, 42]], "#4a1f52", 11); A.strich([[-22 + i * 11, 10], [-28 + i * 14 + z, 28], [-30 + i * 15 - z, 42]], "#9b59b0", 7); } c.beginPath(); c.ellipse(0, -8, 31, 27, 0, 0, 7); c.fillStyle = "#9b59b0"; c.fill(); c.strokeStyle = "#4a1f52"; c.lineWidth = 3; c.stroke(); [-10, 10].forEach((a) => { A.kreis(a, -8, 8, "#fff", "#4a1f52", 2); A.kreis(a - 2, -7, 3.5, "#1a1510"); }); A.strich([[-17, -21], [-5, -16]], "#4a1f52", 3.5); A.strich([[17, -21], [5, -16]], "#4a1f52", 3.5); }
   if (n === 4) { A.strich([[-50, 0], [20, 0]], "#5c5f66", 10); A.strich([[-50, 0], [20, 0]], "#cfd3da", 6); A.strich([[-10, 0], [-4, 0]], "#f08db4", 8); c.beginPath(); c.ellipse(36, 0, 21, 13, 0, 0, 7); c.fillStyle = "#cfd3da"; c.fill(); c.strokeStyle = "#5c5f66"; c.lineWidth = 3; c.stroke(); }
   c.restore();
 }
+function lenken(x, y) { const v = [x, y]; [0, 1].forEach((k) => { if (!A.darf(k)) return; const w = Math.round(Math.max(k ? W.y0 : W.x0, Math.min(k ? W.y1 : W.x1, v[k]))); if (Math.abs(w - gesch[k]) > 3) { gesch[k] = w; A.tu({ k, w, als: k }); } }); }
+const rot = (s, k) => s.zug[k] > 0 && s.dauer[k] - s.zug[k] > .5;
 A.starten({
   id: "angeln", titel: "Angeln in der Wanne", bild: ["bambusbad.jpg", 60, 10, 27, 86], dunkel: .66, geschafft: "Alles draussen",
-  text: () => "<p>In der Wanne schwimmt allerhand, und ihr hängt beide am selben Fang.</p><p><b>Halten</b> zieht ihn ran, mit der Leertaste oder der Maus. Wird deine Schnur <b style='color:#e8776a'>rot, lass los</b>, bis sie sich beruhigt. In der Zeit muss " + (A.allein ? "dein Übungspartner" : A.sicher(A.er)) + " halten.</p>",
-  neu() { const s = { nr: 0, halt: [false, false], riss: 0, tief: 0 }; neuFang(s); return s; },
-  anfang() { meins = false; pos = 100; botHalt = 0; }, loslassen() { halteAlle(false); },
+  text: (se) => "<p><b>Auswerfen:</b> Ihr führt den Haken zusammen. " + (A.allein ? "Bewege ihn mit der Maus oder A D W S" : se ? 'Du bewegst ihn <b class="warm">rauf und runter</b>' : 'Du bewegst ihn <b class="blau">nach links und rechts</b>') + ". Trefft den Schatten mit dem Ring, der Rest ist Haar und anderes, was man nicht anfassen will.</p><p><b>Drillen:</b> Gedrückt halten zieht ein, Maus oder Leertaste. Wird deine Schnur <b style='color:#e8776a'>rot, sofort loslassen</b>. Reissen darf sie insgesamt dreimal.</p>",
+  neu() { const s = { nr: 0, halt: [false, false], riss: 0, igitt: 0, flutsch: 0, pause: 0, meld: "", leben: SCHNUERE, gefangen: 0 }; auswurf(s); return s; },
+  anfang() { meins = false; pos = 100; tasten = {}; gesch = [0, 0]; hk = [500, 320]; }, loslassen() { halteAlle(false); tasten = {}; },
   schritt(s, dt) {
-    if (s.pause) { s.pause -= dt; if (s.pause <= 0) { if (s.weit <= 0) { s.nr++; if (s.nr >= FANG.length) { s.nr--; s.fertig = "gut"; s.pause = 0; return; } } neuFang(s); } return; }
-    const schwer = FANG[s.nr][1]; let zieht = 0;
+    if (s.pause) { s.pause -= dt; if (s.pause > 0) return; s.pause = 0; if (s.leben <= 0) { s.fertig = "schlecht"; return; } if (s.los) { s.los = 0; if (++s.nr >= FANG.length) { s.nr--; s.fertig = "gut"; return; } } if (s.biss) { s.biss = 0; drill(s); } else auswurf(s); return; }
+    const F = FANG[s.nr];
+    if (s.art === "wurf") {
+      s.schutz = Math.max(0, s.schutz - dt); [0, 1].forEach((k) => { const d = s.ziel[k] - s.h[k], v = 250 * dt; s.h[k] += Math.abs(d) < v ? d : Math.sign(d) * v; });
+      s.sch.forEach((q) => { q.x += q.vx * dt; q.p += dt; q.y += Math.sin(q.p * 1.4) * 26 * dt; if (q.x < W.x0 || q.x > W.x1) { q.vx *= -1; q.x = Math.max(W.x0, Math.min(W.x1, q.x)); } });
+      if (s.schutz) return; const i = s.sch.findIndex((q) => Math.hypot(q.x - s.h[0], q.y - s.h[1]) < 30);
+      if (i === 0) { s.meld = F.n + " hat gebissen!"; s.biss = 1; s.pause = 2.6; } else if (i > 0) { s.igitt++; s.meld = "Igitt, ein Haarknäuel"; s.pause = 1.5; } return;
+    }
+    let zieht = 0;
     [0, 1].forEach((k) => {
-      // zug > 0 heisst, der Fang reisst an dieser Schnur. Die ersten 0.7 Sekunden warnt sie nur.
-      if (s.zug[k] > 0) { s.zug[k] -= dt; if (s.zug[k] <= 0) { s.zug[k] = 0; s.warte[k] = 1.8 + Math.random() * 2.6 / schwer; } }
-      else if ((s.warte[k] -= dt) <= 0) { if (s.zug[1 - k] > .4 && Math.random() < .75) s.warte[k] = .8; else { s.dauer = s.dauer || [0, 0]; s.zug[k] = s.dauer[k] = 2 + Math.random() * 1.1 * schwer; } }
-      const reisst = s.zug[k] > 0 && s.dauer[k] - s.zug[k] > .7;
-      if (s.halt[k]) { zieht++; s.span[k] += dt * (reisst ? 62 : -26); } else s.span[k] -= dt * 60;
-      s.span[k] = Math.max(0, s.span[k]);
+      if (s.zug[k] > 0) { s.zug[k] = Math.max(0, s.zug[k] - dt); if (!s.zug[k]) s.warte[k] = (F.wild ? .7 : 1.4) + Math.random() * (F.wild ? .9 : 1.9); }
+      else if ((s.warte[k] -= dt) <= 0) { if (s.zug[1 - k] > .3 && Math.random() < .7) s.warte[k] = .6; else s.zug[k] = s.dauer[k] = (F.wild ? 1.25 : 1.6) + Math.random() * .8; }
+      if (s.halt[k]) { zieht++; s.am[k] += dt; s.span[k] += dt * (rot(s, k) ? 125 : 7); } else { s.am[k] = 0; s.span[k] = Math.max(0, s.span[k] - dt * 55); }
+      if (F.glitsch && s.am[k] > 1.1) { s.am[k] = -.4; s.weit = Math.min(118, s.weit + 24); s.flutsch++; }
     });
-    s.weit += dt * (zieht ? -5.2 * zieht / schwer : 7);
-    const k = s.span.findIndex((v) => v >= 100);
-    if (k >= 0) { s.riss++; s.meld = "Die Schnur ist gerissen"; s.pause = 1.7; s.weit = 100; }
-    else if (s.weit > 125) { s.riss++; s.meld = "Weg ist er. Haltet nicht beide gleichzeitig los"; s.pause = 1.7; s.weit = 100; }
-    else if (s.weit <= 0) { s.weit = 0; s.meld = FANG[s.nr][0]; s.pause = 2; }
+    if (F.voll) s.voll = Math.max(0, Math.min(1, s.voll + dt * (zieht === 2 ? -.3 : .13)));
+    if (F.wild) { if (s.tinte) s.tinte = Math.max(0, s.tinte - dt); else if ((s.tinteIn -= dt) <= 0) { s.tinte = 2; s.tinteIn = 4 + Math.random() * 3; } }
+    const kraft = F.fest ? (zieht === 2 ? 2.4 : 0) : zieht; s.weit += dt * (kraft ? -6.6 * kraft / F.s / (1 + s.voll * 1.5) : F.fest ? 1.5 : 9);
+    if (s.span.some((v) => v >= 100)) { s.riss++; s.leben--; s.meld = s.leben ? "Gerissen! Noch " + s.leben + (s.leben > 1 ? " Schnüre" : " Schnur") : "Das war die letzte Schnur"; s.pause = 2; }
+    else if (s.weit > 125) { s.riss++; s.meld = "Weg ist er. Einer muss immer halten"; s.pause = 1.8; }
+    else if (s.weit <= 0) { s.weit = 0; s.meld = F.n; s.gefangen++; s.los = 1; s.pause = 2.2; }
   },
-  bot(s, dt, ich) { botHalt = s.zug[ich] > 0 && s.dauer && s.dauer[ich] - s.zug[ich] > .5 ? 0 : botHalt + dt; s.halt[ich] = botHalt > .25; },
-  tu(s, wer, z) { s.halt[wer] = !!z.an; },
-  druck() { halteAlle(true); }, los() { halteAlle(false); }, taste(k, an) { if (k === " ") halteAlle(an); },
-  kopf: (s) => "Fang <b>" + (s.nr + 1) + "</b> von " + FANG.length + (s.riss ? " · " + s.riss + "-mal entwischt" : ""),
+  bot(s, dt, ich) {
+    if (s.pause) return; botAb = Math.max(0, botAb - dt); const F = FANG[s.nr];
+    if (s.art === "wurf") return;
+    if ((s.zug[ich] > 0 && s.dauer[ich] - s.zug[ich] > .4) || (F.glitsch && s.am[ich] > .85)) botAb = .35; s.halt[ich] = !botAb;
+  },
+  tu(s, wer, z) { if (z.an !== undefined) s.halt[wer] = !!z.an; if ((z.k === 0 || z.k === 1) && (A.allein || z.k === wer) && s.art === "wurf") s.ziel[z.k] = +z.w || 0; },
+  druck(x, y) { if (A.s.art === "wurf") lenken(x, y); halteAlle(true); }, zieh(x, y) { if (A.s.art === "wurf" && performance.now() - letzt > 60) { letzt = performance.now(); lenken(x, y); } }, los() { halteAlle(false); },
+  taste(k, an) { if (k === " ") halteAlle(an); else tasten[k] = an; },
+  kopf: (s) => "Fang <b>" + (s.nr + 1) + "</b> von " + FANG.length + " · Schnüre <b>" + s.leben + "</b>",
+  verloren: () => "Keine Schnur mehr. Lasst los, sobald sie rot wird. Der andere hält so lange für euch beide.",
   malen(c, s, t) {
-    A.wenn("riss", s.riss, () => A.ton(700, .25, "sawtooth", .08, 90)); A.wenn("m", s.pause > 0 && s.weit <= 0, (v) => v && A.klang([523, 784], .1));
-    pos += (s.weit - pos) * .15; const spitze = [[245, 105], [755, 105]], fx = 500 + (A.RUHIG ? 0 : Math.sin(t * 1.7) * 60 * Math.min(1, pos / 60)), fy = 285 + pos * 1.5;
-    // Wanne im Schnitt
-    A.kasten(130, 250, 740, 290, 30, "#2b2f33", "#0f1113", 5); c.save(); c.beginPath(); c.roundRect(152, 262, 696, 262, 22); c.clip(); const g = c.createLinearGradient(0, 280, 0, 520); g.addColorStop(0, "#4b9bb0"); g.addColorStop(1, "#12323f"); c.fillStyle = "#1b1e21"; c.fillRect(152, 262, 696, 262); c.beginPath(); c.moveTo(140, 540); for (let x = 140; x <= 860; x += 12) c.lineTo(x, 292 + (A.RUHIG ? 0 : Math.sin(x / 40 + t * 2) * 4)); c.lineTo(860, 540); c.fillStyle = g; c.fill(); if (!A.RUHIG) for (let i = 0; i < 12; i++) { const u = (t * .25 + i / 12) % 1; A.kreis(180 + (i * 181) % 640, 520 - u * 220, 3 + i % 4, null, "rgba(255,255,255,.35)", 1.5); } c.restore();
+    A.wenn("riss", s.riss, () => A.ton(700, .25, "sawtooth", .08, 90)); A.wenn("m", s.gefangen, () => A.klang([523, 659, 784], .1)); A.wenn("ig", s.igitt, () => A.ton(140, .4, "sawtooth", .07, 80)); A.wenn("fl", s.flutsch, () => A.ton(400, .25, "sine", .14, 1300)); A.wenn("biss", !!s.biss, (v) => v && A.ton(300, .3, "square", .08, 600));
+    if (s.art === "wurf" && (tasten.a || tasten.d || tasten.w || tasten.s)) lenken((gesch[0] || 500) + ((tasten.d ? 1 : 0) - (tasten.a ? 1 : 0)) * 6, (gesch[1] || 320) + ((tasten.s ? 1 : 0) - (tasten.w ? 1 : 0)) * 6);
+    [0, 1].forEach((k) => (hk[k] += (s.h[k] - hk[k]) * .3)); const F = FANG[s.nr], wurf = s.art === "wurf", spitze = [[245, 105], [755, 105]]; pos += ((s.weit || 0) - pos) * .15; if (wurf) pos = 100;
+    const ziel = s.sch[0], fx = wurf ? hk[0] : 500 + (A.RUHIG ? 0 : Math.sin(t * (F.wild ? 4 : 1.7)) * 70 * Math.min(1, pos / 60)), fy = wurf ? hk[1] : 285 + pos * 1.75;
+    A.kasten(130, 250, 740, 290, 30, "#2b2f33", "#0f1113", 5); c.save(); c.beginPath(); c.roundRect(152, 262, 696, 262, 22); c.clip(); const g = c.createLinearGradient(0, 280, 0, 520); g.addColorStop(0, "#4b9bb0"); g.addColorStop(1, "#12323f"); c.fillStyle = "#1b1e21"; c.fillRect(152, 262, 696, 262); c.beginPath(); c.moveTo(140, 540); for (let x = 140; x <= 860; x += 12) c.lineTo(x, 292 + (A.RUHIG ? 0 : Math.sin(x / 40 + t * 2) * 4)); c.lineTo(860, 540); c.fillStyle = g; c.fill(); if (!A.RUHIG) for (let i = 0; i < 12; i++) { const u = (t * .25 + i / 12) % 1; A.kreis(180 + (i * 181) % 640, 520 - u * 220, 3 + i % 4, null, "rgba(255,255,255,.35)", 1.5); }
+    if (wurf && !s.pause) s.sch.forEach((q, i) => { c.beginPath(); c.ellipse(q.x, q.y, i ? 26 : 32, i ? 20 : 17, 0, 0, 7); c.fillStyle = "rgba(6,20,28,.6)"; c.fill(); if (i) for (let k = 0; k < 7; k++) A.strich([[q.x + Math.cos(k) * 18, q.y + Math.sin(k) * 13], [q.x + Math.cos(k + .4) * 33, q.y + Math.sin(k + .6) * 25]], "rgba(6,20,28,.6)", 3); else A.kreis(q.x, q.y, 38 + (A.RUHIG ? 0 : Math.sin(t * 5) * 3), null, "#ffe2a0", 3); });
+    if (!wurf && F.fest && !s.pause) for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(500, 508, 26 + i * 24, 6 + i * 5, 0, t * 4 + i, t * 4 + i + 4.4); c.strokeStyle = "rgba(210,235,245,.45)"; c.lineWidth = 3; c.stroke(); }
+    c.restore();
     [0, 1].forEach((k) => {
-      const seit = s.dauer && s.zug[k] > 0 ? s.dauer[k] - s.zug[k] : -1, rot = seit > .7, warnt = seit >= 0 && !rot, f = rot ? "#ff5f50" : warnt ? "#ffd24d" : "#e9e4d6", z = !A.RUHIG && (rot || warnt) ? Math.sin(t * 60) * (rot ? 5 : 2.5) : 0;
-      const [x, y] = spitze[k], tief = s.halt[k] ? 16 : 0; A.figurMalen(A.figur[k], k ? 905 : 95, 262, 150, !k); A.strich([[k ? 865 : 135, 215], [k ? 800 : 200, 130 + tief / 2], [x, y + tief]], "#1a120a", 11); A.strich([[k ? 865 : 135, 215], [k ? 800 : 200, 130 + tief / 2], [x, y + tief]], "#b98a4a", 6);
-      if (!s.pause) { c.beginPath(); c.moveTo(x, y + tief); c.quadraticCurveTo((x + fx) / 2 + z, (y + fy) / 2 + (s.halt[k] ? 0 : 55) + z, fx, fy - 12); c.strokeStyle = f; c.lineWidth = rot ? 5 : 3; c.stroke(); }
-      const bx = k ? 690 : 40; A.text(rot ? "LOSLASSEN" : warnt ? "gleich reisst er" : s.halt[k] ? "zieht" : "hält nicht", bx + 135, 28, 20, f, "center", true); A.balken(bx, 44, 270, 16, s.span[k] / 100, rot ? "#ff5f50" : A.FARBE[k]); A.text(k === A.seite ? "Deine Schnur" : A.allein ? "Übungspartner" : A.er, bx + 135, 76, 15, A.FARBE[k]);
+      const seit = !wurf && s.zug[k] > 0 ? s.dauer[k] - s.zug[k] : -1, r = seit > .5, warnt = seit >= 0 && !r, f = r ? "#ff5f50" : warnt ? "#ffd24d" : "#e9e4d6", z = !A.RUHIG && (r || warnt) ? Math.sin(t * 60) * (r ? 5 : 2.5) : 0, [x, y] = spitze[k], tief = s.halt[k] && !wurf ? 16 : 0;
+      A.figurMalen(A.figur[k], k ? 905 : 95, 262, 150, !k); A.strich([[k ? 865 : 135, 215], [k ? 800 : 200, 130 + tief / 2], [x, y + tief]], "#1a120a", 11); A.strich([[k ? 865 : 135, 215], [k ? 800 : 200, 130 + tief / 2], [x, y + tief]], "#b98a4a", 6);
+      if (!s.pause) { c.beginPath(); c.moveTo(x, y + tief); c.quadraticCurveTo((x + fx) / 2 + z, (y + fy) / 2 + (s.halt[k] && !wurf ? 0 : 45) + z, fx, fy - 10); c.strokeStyle = f; c.lineWidth = r ? 5 : 3; c.stroke(); }
+      const bx = k ? 690 : 40; if (!wurf) { A.text(r ? "LOSLASSEN" : warnt ? "Achtung" : s.halt[k] ? "zieht" : "hält nicht", bx + 135, 28, 20, f, "center", true); A.balken(bx, 44, 270, 16, s.span[k] / 100, r ? "#ff5f50" : A.FARBE[k]); if (F.glitsch) A.balken(bx + 60, 88, 150, 9, Math.max(0, s.am[k]) / 1.1, s.am[k] > .75 ? "#ff5f50" : "#f2a8c4"); }
+      A.text((k === A.seite ? "Du" : A.allein ? "Übungspartner" : A.er) + (wurf && !A.allein ? (k ? "  ↕" : "  ↔") : ""), bx + 135, wurf ? 44 : 76, wurf ? 20 : 15, A.FARBE[k]);
     });
-    if (!s.pause) { c.globalAlpha = .35 + .65 * (1 - Math.min(1, pos / 110)); fangMalen(c, s.nr, fx, fy, A.RUHIG ? 0 : Math.sin(t * 3) * .25); c.globalAlpha = 1; A.balken(350, 535, 300, 14, 1 - s.weit / 100, "#8fd49a"); }
-    else { if (s.weit <= 0) fangMalen(c, s.nr, 500, 185, 0); A.text(s.meld, 500, s.weit <= 0 ? 120 : 200, 26, s.weit <= 0 ? "#ffe2a0" : "#ef9a86", "center", true); }
+    if (s.pause) { const da = s.los || s.biss; if (da) fangMalen(c, s.nr, 500, 200, 0); A.text(s.meld, 500, da ? 118 : 200, 26, da ? "#ffe2a0" : "#ef9a86", "center", true); if (s.biss) { A.kasten(170, 330, 660, 46, 10, "rgba(16,14,11,.94)", "#c9a06a"); A.text(F.tipp, 500, 354, 18, "#ded6c2"); } }
+    else if (wurf) { A.strich([[fx, fy - 12], [fx, fy + 4], [fx + 8, fy + 10], [fx + 13, fy + 2]], "#111", 7); A.strich([[fx, fy - 12], [fx, fy + 4], [fx + 8, fy + 10], [fx + 13, fy + 2]], "#e8ecef", 3.5); A.text("Führt den Haken zum Schatten mit dem Ring", 500, 226, 18, "#ded6c2"); }
+    else { fangMalen(c, s.nr, fx, fy, A.RUHIG ? 0 : Math.sin(t * 3) * .25); A.balken(350, 535, 300, 14, 1 - s.weit / 100, "#8fd49a"); if (s.tinte) { c.globalAlpha = Math.min(1, s.tinte * 1.6) * .93; [[500, 180, 150], [330, 130, 110], [680, 130, 115], [430, 340, 130], [600, 350, 120], [175, 50, 95], [825, 50, 95]].forEach(([a, b, r]) => A.kreis(a, b, r, "#1a1024")); c.globalAlpha = 1; } }
   }
 });
 </script>

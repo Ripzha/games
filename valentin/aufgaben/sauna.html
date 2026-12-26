@@ -11,46 +11,68 @@
 <script src="funde.js"></script>
 <script src="gemeinsam.js"></script>
 <script>
-// Blau legt Holz nach und heizt damit die Steine, Gelb giesst auf und
-// macht aus heissen Steinen Dampf. Zu viel Wasser kühlt die Steine, zu
-// viel Holz sprengt die Grenze. Zwischen 80 und 95 Grad beschlägt das
-// Fenster, und die Schrift kommt zum Vorschein.
-const VON = 80, BIS = 95, ZU_HEISS = 112, SOLL = 18;
-const grad = (s) => 20 + s.stein * .72 + s.dampf * .6;
+// Blau heizt mit Holz, Gelb macht mit Wasser Dampf. Beide haben nur
+// einen kleinen Vorrat und müssen nachholen. Drei Stufen, jede will eine
+// andere Temperatur. Zwischendurch fliegt die Tür auf, dann zieht es, bis
+// jemand sie zumacht. Auf dem Fenster erscheint pro Stufe ein Wort.
+const STUFEN = [[64, 76], [78, 88], [92, 100]], WORTE = ["ZWEI", "WAREN", "ZU VIEL"], SOLL = 8, ZU_HEISS = 112;
+const VORRAT = 3, HOLEN = 5;                       // Klicks bis der Vorrat voll ist
+const grad = (s) => 20 + s.stein * .72 + s.dampf * .6, zone = (s) => STUFEN[Math.min(s.stufe, 2)];
 let dampf = [], kelle = -9, scheit = -9;
+const TUER = { x: 24, y: 70, b: 120, h: 205 };
+const KNOPF = [{ x: 165, t: "Holz nachlegen", k: 0, w: "legen" }, { x: 650, t: "Aufguss", k: 1, w: "legen" }].map((b) => ({ ...b, y: 288, b: 185, h: 46 }));
 A.starten({
   id: "sauna", titel: "Die Sauna", bild: ["sauna.jpg", 57, 22, 36, 72], dunkel: .45, geschafft: "Das Fenster ist beschlagen",
-  text: (se) => "<p>Bringt die Sauna auf <b>80 bis 95 Grad</b> und haltet sie dort, bis das Fenster beschlägt.</p><p>" + (A.allein ? "Taste <b>A</b> legt Holz nach, Taste <b>D</b> giesst auf. Klicken geht auch." : se ? 'Du hast <b class="warm">die Kelle</b> und machst Dampf. Der wirkt sofort, kühlt aber die Steine.' : 'Du legst <b class="blau">Holz</b> nach. Das braucht einen Moment, bis es die Steine heizt.') + (A.allein ? "" : " Leertaste oder klicken.") + "</p>",
-  neu: () => ({ glut: 20, stein: 20, dampf: 0, da: 0, holz: 0, guss: 0, wart: [0, 0], raus: 0, pause: 0 }), anfang() { dampf = []; },
+  text: (se) => "<p>Haltet das Thermometer im <b>grünen Bereich</b>. Der wandert dreimal nach oben, und jedes Mal erscheint auf dem Fenster ein Wort.</p><p>" + (A.allein ? "Taste <b>A</b> legt Holz nach, <b>D</b> giesst auf, <b>S</b> macht die Tür zu." : se ? 'Du hast <b class="warm">die Kelle</b>. Dampf wirkt sofort, kühlt aber die Steine.' : 'Du legst <b class="blau">Holz</b> nach. Das braucht einen Moment, bis es wirkt.') + (A.allein ? "" : " Leertaste oder klicken.") + " Ist der Vorrat leer, drückst du ein paar Mal schnell, um neuen zu holen.</p><p>Fliegt die <b>Tür</b> auf, muss sie jemand zuklicken.</p>",
+  neu: () => ({ glut: 20, stein: 20, dampf: 0, da: 0, stufe: 0, vorrat: [VORRAT, VORRAT], hol: [0, 0], holz: 0, guss: 0, wart: [0, 0], raus: 0, pause: 0, tuer: false, tuerIn: 11, knall: 0, zu: 0, zeit: 0 }), anfang() { dampf = []; },
   schritt(s, dt) {
-    s.wart = s.wart.map((v) => Math.max(0, v - dt)); if (s.pause) s.pause = Math.max(0, s.pause - dt);
-    s.glut = Math.max(0, s.glut - dt * (1.6 + s.glut * .055)); s.stein += (s.glut - s.stein) * dt * .22; s.dampf = Math.max(0, s.dampf - dt * (1 + s.dampf * .17));
-    const g = grad(s); if (g >= VON && g <= BIS) s.da += dt; else s.da = Math.max(0, s.da - dt * .25);
-    if (g > ZU_HEISS && !s.pause) { s.raus++; s.pause = 3; s.dampf = 0; s.stein *= .55; s.glut *= .5; }
-    if (s.da >= SOLL) s.fertig = "gut";
+    s.zeit += dt; s.wart = s.wart.map((v) => Math.max(0, v - dt)); if (s.pause) s.pause = Math.max(0, s.pause - dt);
+    if (!s.tuer && (s.tuerIn -= dt) <= 0) { s.tuer = true; s.knall++; }
+    const zug = s.tuer ? 1 : 0;
+    s.glut = Math.max(0, s.glut - dt * (1.8 + s.glut * .06)); s.stein += (s.glut - s.stein) * dt * .24 - s.stein * dt * .09 * zug; s.dampf = Math.max(0, s.dampf - dt * (1 + s.dampf * (.19 + zug * .5)));
+    const g = grad(s), [a, b] = zone(s); if (g >= a && g <= b) s.da += dt; else s.da = Math.max(0, s.da - dt * .5);
+    if (g > ZU_HEISS && !s.pause) { s.raus++; s.pause = 3; s.dampf = 0; s.stein *= .55; s.glut *= .5; s.da = 0; }
+    if (s.da >= SOLL) { s.stufe++; s.da = 0; if (s.stufe >= 3) s.fertig = "gut"; }
   },
-  tu(s, wer, z) { const k = A.allein ? z.was : wer; if (s.pause || s.wart[k]) return; if (k) { s.guss++; s.dampf = Math.min(75, s.dampf + s.stein * .27); s.stein *= .93; s.wart[1] = 1; } else { s.holz++; s.glut = Math.min(120, s.glut + 17); s.wart[0] = 1; } },
-  druck(x) { A.tu({ was: x > 500 ? 1 : 0 }); }, taste(k, an) { if (!an) return; if (k === " " && !A.allein) A.tu({}); if (A.allein && k === "a") A.tu({ was: 0 }); if (A.allein && k === "d") A.tu({ was: 1 }); },
-  kopf: (s) => "<b>" + Math.round(grad(s)) + " Grad</b> · Fenster " + Math.round(s.da / SOLL * 100) + " % beschlagen",
+  tu(s, wer, z) {
+    if (z.was === "tuer") { if (s.tuer) { s.tuer = false; s.tuerIn = 7 + Math.random() * 8; s.zu++; } return; }
+    const k = A.allein ? z.was : wer; if (s.pause || s.wart[k] || (k !== 0 && k !== 1)) return;
+    if (!s.vorrat[k]) { if (++s.hol[k] >= HOLEN) { s.vorrat[k] = VORRAT; s.hol[k] = 0; s.wart[k] = .3; } return; }
+    s.vorrat[k]--; s.wart[k] = .8;
+    if (k) { s.guss++; s.dampf = Math.min(75, s.dampf + s.stein * .27); s.stein *= .93; } else { s.holz++; s.glut = Math.min(125, s.glut + 19); }
+  },
+  druck(x, y) {
+    const t = TUER; if (x > t.x && x < t.x + t.b && y > t.y && y < t.y + t.h) { A.tu({ was: "tuer" }); return; }
+    A.tu({ was: x > 500 ? 1 : 0 });
+  },
+  taste(k, an) { if (!an) return; if (k === "s" || k === "t") A.tu({ was: "tuer" }); if (k === " " && !A.allein) A.tu({}); if (A.allein && k === "a") A.tu({ was: 0 }); if (A.allein && k === "d") A.tu({ was: 1 }); },
+  kopf: (s) => "Stufe <b>" + Math.min(3, s.stufe + 1) + "</b> von 3 · <b>" + Math.round(grad(s)) + " Grad</b>, gesucht sind " + zone(s).join(" bis "),
   malen(c, s, t) {
     A.wenn("h", s.holz, () => { scheit = t; A.ton(140, .12, "square", .08, 70); }); A.wenn("g", s.guss, () => { kelle = t; A.ton(1800, .9, "sawtooth", .025, 300); if (!A.RUHIG) for (let i = 0; i < 22; i++) dampf.push([500 + (Math.random() - .5) * 190, 400, (Math.random() - .5) * 90, 90 + Math.random() * 110, t, 20 + Math.random() * 30]); }); A.wenn("r", s.raus, () => A.ton(300, .5, "square", .07, 100));
+    A.wenn("kn", s.knall, () => A.ton(90, .4, "square", .16, 45)); A.wenn("zu", s.zu, () => A.ton(130, .2, "square", .1, 60)); A.wenn("st", s.stufe, () => A.klang([523, 659, 784], .1)); s.hol.forEach((v, k) => A.wenn("hol" + k, v, (n) => n && A.ton(260 + n * 50, .06, "square", .05)));
+    // Tür
+    const T = TUER; A.kasten(T.x - 6, T.y - 6, T.b + 12, T.h + 8, 4, "#1d1209", "#0d0a08", 3);
+    if (s.tuer) { const g = c.createLinearGradient(T.x, 0, T.x + T.b, 0); g.addColorStop(0, "#8fb6cc"); g.addColorStop(1, "#dcebf2"); A.kasten(T.x, T.y, T.b, T.h, 2); c.fillStyle = g; c.fillRect(T.x, T.y, T.b, T.h); A.kasten(T.x, T.y, 24, T.h, 2, "#7a4c26", "#2f1c0b", 2); if (!A.RUHIG) for (let i = 0; i < 6; i++) { const u = (t * .9 + i / 6) % 1, y = T.y + 25 + i * 29; A.strich([[T.x + 40 + u * 190, y], [T.x + 85 + u * 190, y + 5]], "rgba(225,240,248," + .75 * (1 - u) + ")", 4); } A.text("Tür zu!", T.x + 72, T.y + 96, 23, "#b3281e", "center", true); if (A.allein) A.text("(S)", T.x + 72, T.y + 122, 16, "#b3281e"); }
+    else { A.kasten(T.x, T.y, T.b, T.h, 2, "#7a4c26", "#2f1c0b", 2); [.25, .5, .75].forEach((u) => A.strich([[T.x + T.b * u, T.y + 6], [T.x + T.b * u, T.y + T.h - 6]], "#5c3719", 3)); A.kreis(T.x + T.b - 16, T.y + 108, 7, "#d9b469", "#2f1c0b", 2); }
     // Fenster mit der Schrift
-    const u = s.da / SOLL; A.kasten(360, 52, 280, 200, 6, "#1d1814", "#0d0a08", 4); A.kasten(372, 64, 256, 176, 3, "#31515a"); A.kasten(372, 64, 256, 176, 3, "rgba(214,226,226," + u * .85 + ")"); A.strich([[500, 64], [500, 240]], "#1d1814", 9);
-    c.save(); c.globalAlpha = Math.max(0, u * 1.25 - .25); c.font = "italic 600 46px 'Segoe Print', 'Bradley Hand', cursive"; c.textAlign = "center"; c.fillStyle = "#26444c"; c.translate(500, 130); c.rotate(-.05); c.fillText("NICHT", 0, 0); c.fillText("ZWEI", 0, 62); c.restore();
+    const u = s.da / SOLL; A.kasten(330, 40, 340, 222, 6, "#1d1814", "#0d0a08", 4); A.kasten(342, 52, 316, 198, 3, "#31515a"); A.kasten(342, 52, 316, 198, 3, "rgba(214,226,226," + Math.min(.88, .2 + s.stufe * .22 + u * .22) + ")");
+    c.save(); c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#1f3a42"; c.font = "italic 600 48px 'Segoe Print', 'Bradley Hand', cursive"; WORTE.forEach((w, i) => { c.globalAlpha = i < s.stufe ? .95 : i === s.stufe ? Math.max(0, u * 1.3 - .3) : 0; c.save(); c.translate(500, 88 + i * 62); c.rotate(-.04); c.fillText(w, 0, 0); c.restore(); }); c.restore();
     // Ofen und Steine
-    const h = s.stein / 100, gl = c.createRadialGradient(500, 430, 20, 500, 430, 260); gl.addColorStop(0, "rgba(255,120,40," + Math.min(.6, h * .6) + ")"); gl.addColorStop(1, "rgba(255,120,40,0)"); c.fillStyle = gl; c.fillRect(200, 180, 600, 380);
+    const h = Math.min(1.2, s.stein / 100), gl = c.createRadialGradient(500, 430, 20, 500, 430, 260); gl.addColorStop(0, "rgba(255,120,40," + Math.min(.6, h * .6) + ")"); gl.addColorStop(1, "rgba(255,120,40,0)"); c.fillStyle = gl; c.fillRect(200, 180, 600, 380);
     A.kasten(390, 425, 220, 118, 10, "#25272a", "#0c0d0e", 4); A.kasten(428, 462, 144, 62, 8, "#0d0705", "#4a4d52", 3);
     for (let i = 0; i < 5; i++) { const w = A.RUHIG ? 0 : Math.sin(t * 9 + i * 2) * 5, m = Math.min(1.1, s.glut / 80); c.beginPath(); c.moveTo(444 + i * 28 - 12, 522); c.quadraticCurveTo(444 + i * 28 + w, 520 - 62 * m, 444 + i * 28 + 12, 522); c.fillStyle = i % 2 ? "#ffb347" : "#f26a2e"; c.fill(); }
     for (let i = 0; i < 13; i++) { const x = 405 + (i % 7) * 32 + (i > 6 ? 16 : 0), y = i > 6 ? 396 : 416; c.beginPath(); c.ellipse(x, y, 20, 15, i, 0, 7); c.fillStyle = "rgb(" + Math.round(70 + h * 150) + "," + Math.round(68 + h * 14) + "," + Math.round(70 - h * 30) + ")"; c.fill(); c.strokeStyle = "#141414"; c.lineWidth = 2; c.stroke(); }
-    // die beiden an ihren Plätzen
     A.figurMalen(A.figur[0], 235, 525, 165, true); A.figurMalen(A.figur[1], 765, 525, 165, false);
     const ho = Math.min(1, (t - scheit) * 2); if (ho < 1) { c.save(); c.translate(270 + ho * 200, 440 + ho * 40 - Math.sin(ho * 3) * 60); c.rotate(ho * 5); A.kasten(-26, -9, 52, 18, 6, "#8a5a2e", "#2f1c0b", 2); c.restore(); }
     const ke = Math.min(1, (t - kelle) * 1.6), kw = ke < 1 ? Math.sin(ke * Math.PI) : 0; c.save(); c.translate(715, 430); c.rotate(-kw * .7); A.strich([[0, 0], [-85, -20]], "#a87842", 8); c.beginPath(); c.arc(-98, -22, 18, 0, Math.PI); c.fillStyle = "#c49355"; c.fill(); c.strokeStyle = "#3a240f"; c.lineWidth = 2; c.stroke(); c.restore();
+    // Vorräte
+    for (let i = 0; i < VORRAT; i++) { const da = i < s.vorrat[0]; c.globalAlpha = da ? 1 : .22; A.kasten(118, 496 - i * 20, 62, 17, 6, "#8a5a2e", "#2f1c0b", 2); A.kreis(174, 504 - i * 20, 7, "#d9a86a", "#2f1c0b", 1.5); } c.globalAlpha = 1;
+    c.beginPath(); c.moveTo(838, 452); c.lineTo(848, 520); c.lineTo(890, 520); c.lineTo(900, 452); c.closePath(); c.fillStyle = "#8a5a2e"; c.fill(); c.strokeStyle = "#2f1c0b"; c.lineWidth = 3; c.stroke(); const wa = s.vorrat[1] / VORRAT; if (wa) A.kasten(846, 516 - wa * 54, 46, wa * 54, 4, "#5fa8c8");
     dampf = dampf.filter((d) => t - d[4] < 2.6); dampf.forEach((d) => { const v = (t - d[4]) / 2.6; A.kreis(d[0] + d[2] * v * 2, d[1] - d[3] * v * 2.4, d[5] * (1 + v * 1.8), "rgba(235,240,240," + .2 * (1 - v) + ")"); });
     // Thermometer
-    const g = grad(s), y = (w) => 480 - (w - 20) * 3.6; A.kasten(920, 120, 40, 380, 20, "#efe7d5", "#5a4a30", 3); A.kasten(922, y(BIS), 36, y(VON) - y(BIS), 2, "#8fd49a"); A.kasten(934, y(Math.min(119, g)), 12, 486 - y(Math.min(119, g)), 6, "#c9414a"); A.kreis(940, 484, 16, "#c9414a"); A.text(Math.round(g) + "°", 890, y(Math.min(119, g)), 24, g > BIS ? "#ff7a68" : g >= VON ? "#8fd49a" : "#cfe2ea", "right", true); A.text("80", 978, y(VON), 14, "#cfc6b2"); A.text("95", 978, y(BIS), 14, "#cfc6b2");
-    [[150, "Holz nachlegen", 0], [680, "Aufguss", 1]].forEach(([x, w, k]) => { const m = A.darf(k); c.globalAlpha = m ? 1 : .55; A.kasten(x, 288, 170, 46, 10, s.wart[k] ? "#1b1813" : "#3a2f12", A.FARBE[k], 2); A.text(w + (A.allein ? (k ? "  (D)" : "  (A)") : ""), x + 85, 312, 17, A.FARBE[k]); c.globalAlpha = 1; });
-    if (s.pause) { A.kasten(250, 350, 500, 50, 10, "rgba(20,10,8,.95)", "#d0554a"); A.text("Zu heiss! Tür auf, durchatmen.", 500, 376, 22, "#ffb0a4", "center", true); }
+    const g = grad(s), y = (w) => 480 - (w - 20) * 3.6, [a, b] = zone(s), ok = g >= a && g <= b, th = Math.min(119, g); A.kasten(938, 120, 40, 380, 20, "#efe7d5", "#5a4a30", 3); A.kasten(940, y(b), 36, y(a) - y(b), 2, "#8fd49a"); A.kasten(952, y(th), 12, 486 - y(th), 6, "#c9414a"); A.kreis(958, 484, 16, "#c9414a"); A.text(Math.round(g) + "°", 926, y(th), 24, g > b ? "#ff7a68" : ok ? "#8fd49a" : "#cfe2ea", "right", true); if (ok) A.balken(700, 60, 150, 14, u, "#8fd49a");
+    KNOPF.forEach((K) => { const m = A.darf(K.k), leer = !s.vorrat[K.k]; c.globalAlpha = m ? 1 : .55; A.kasten(K.x, K.y, K.b, K.h, 10, leer ? "#4a1d18" : s.wart[K.k] ? "#1b1813" : "#3a2f12", leer ? "#e8705a" : A.FARBE[K.k], 2); A.text((leer ? (K.k ? "Wasser holen!" : "Holz holen!") : K.t) + (A.allein ? (K.k ? " (D)" : " (A)") : ""), K.x + K.b / 2, K.y + (leer ? 17 : 24), 17, leer ? "#ffb0a4" : A.FARBE[K.k]); if (leer) A.balken(K.x + 15, K.y + 30, K.b - 30, 10, s.hol[K.k] / HOLEN, A.FARBE[K.k]); c.globalAlpha = 1; });
+    if (s.pause) { A.kasten(250, 350, 500, 50, 10, "rgba(20,10,8,.95)", "#d0554a"); A.text("Zu heiss! Kurz durchatmen.", 500, 376, 22, "#ffb0a4", "center", true); }
   }
 });
 </script>
