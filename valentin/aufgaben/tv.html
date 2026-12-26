@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Die Quizshow</title>
+<link rel="stylesheet" href="gemeinsam.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="funde.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+// Fünf Fragen bis zur Million. Beide müssen dieselbe Antwort nehmen, erst
+// dann gilt sie. Zwei Fehler sind erlaubt, dann kommt eine andere Frage.
+//
+// Der Trick: Die richtigen Antworten der fünf Stufen fangen immer mit
+// T, R, A, N und K an, egal welche Fragen drankommen. Das sieht man erst
+// am Schluss. Eine neue Frage muss also zum Buchstaben ihrer Stufe passen.
+//
+// Belegt sind die Antworten in der Okkult-Lore von ATLAS, in der
+// Weltkarte und in den SimsWelt News.
+//   [Frage, richtige Antwort, drei falsche, Satz danach]
+const LOESUNG = "TRANK";
+const FRAGEN = {
+  T: [
+    ["In welcher Welt kauft man seltene magische Zutaten und bezahlt zur Not mit Blut?", "Transsylvanien", ["Britechester", "San Sequoia", "Tartosa"], "Der Markt dort hat fast alles. Fragen stellt keiner."],
+    ["Wie heisst das Haus Nr. 8 im Rabenfelsviertel, in dem man sein Glas besser im Auge behält?", "Taverne Zum roten Raben", ["Herberge Zum Halbmond", "Keller Zum letzten Tropfen", "Schenke Zur alten Eiche"], "Ein paar Gassen weiter steht noch der Sündige Nachtvogel."],
+    ["In welcher Welt erlebte Jenna auf dem Nachtmarkt eine böse Überraschung?", "Tomarang", ["Sulani", "Oasis Springs", "Windenburg"], "So stand es in den SimsWelt News."],
+    ["Womit kennt sich ein Magier aus, dem man den Kessel überlassen darf?", "Trankmagie", ["Chaosmagie", "Portalmagie", "Elementarmagie"], "Alle anderen sollten wirklich die Finger davon lassen."]
+  ],
+  R: [
+    ["Wer überwacht die Portale und wird unruhig, wenn jemand mit Magie übertreibt?", "Rat des Gleichgewichts", ["Institut der Geheimnisse", "Bund der Zentauren", "Hof von Ondarion"], "Zu viel von etwas merkt immer jemand. Meistens zu spät."],
+    ["Welches Viertel von Harghita liegt neben dem Schattenmarktviertel?", "Rabenfelsviertel", ["Silberbachviertel", "Glockenviertel", "Nebelhafen"], "Beide gehören zur bekanntesten Stadt in Bloodmoon Valley."],
+    ["Was führt ein Alpha?", "Rudel", ["Orden", "Konzil", "Zirkel"], "Er trägt die Verantwortung, wenn zwei etwas anstellen."],
+    ["Welche Welt liegt im Nebelhochland?", "Ravenwood", ["Willow Creek", "Copperdale", "Del Sol Valley"], "Bei Nebel sieht man nicht, wer neben einem steht."]
+  ],
+  A: [
+    ["Wen verehren viele Vampire in ihren Gebeten und Schwüren?", "Alucard", ["Lucian", "Leviathan", "Ragnar"], "Ob er wirklich ein Gott war, ist bis heute offen."],
+    ["Worin bindet ein Magier seine Essenz, damit ein anderer sie später benutzen kann?", "Amulett", ["Ohrring", "Manschettenknopf", "Haarspange"], "Praktisch, wenn man es selbst nicht gewesen sein will."],
+    ["Von welcher Pflanze liess der Rat alles vernichten, samt Samen und Rezept?", "Atheris Nocturnis", ["Lupus Noctis", "Ghost Pepper", "Ariocarpus"], "Ein paar Reste vom Sud gibt es trotzdem noch."],
+    ["Wie heisst ein Magier, der sich selbst in ein Tier verwandelt?", "Animagus", ["Dhampir", "Deathdealer", "Limina"], "Angeboren. Lernen kann man es nicht."]
+  ],
+  N: [
+    ["Mit welcher Magie darf man einem Toten fünf Fragen stellen?", "Nekromantie", ["Tarnmagie", "Naturmagie", "Alltagsmagie"], "Fünf Fragen. Kommt euch das bekannt vor?"],
+    ["Wer bewacht im Zauberwald die Mondblume?", "Nymphe", ["Zentaur", "Faun", "Einhorn"], "Sie weiss immer, wer etwas mitgenommen hat."],
+    ["Wie heisst die Stadt am Fjord?", "Nordhaven", ["Brindleton Bay", "Evergreen Harbor", "Gibbi Point"], "Kalt, klar und weit weg von diesem Chateau."],
+    ["Wo planten Blaze, Dennah und Boom Boom etwas Riskantes, das am Ende eskalierte?", "Newcrest", ["Forgotten Hollow", "Henford-on-Bagley", "Magnolia Promenade"], "Es fängt immer damit an, dass einer eine gute Idee hat."]
+  ],
+  K: [
+    ["Was steht im bekannten Rezept für den Sonnenwende-Trank?", "Knoblauch", ["Zimt", "Orange", "Nelken"], "Die anderen drei gehören in ein ganz anderes Getränk."],
+    ["Wie heisst die Gegenkraft, wenn jemand Magie zum Schaden anderer benutzt?", "Karma", ["Mesmerisation", "Synästhesie", "Portalriss"], "Auch gut gemeint kann zu viel sein."],
+    ["Welches Tier wurde bei einer bekannten Verwandlung zum Pferd?", "Katze", ["Hund", "Huhn", "Hamster"], "Innen drin blieb sie eine Katze."],
+    ["Was braucht es ausser einem Magier, um den Sonnenwende-Trank zu brauen?", "Kessel", ["Badewanne", "Punschschale", "Suppentopf"], "Einfach irgendwo hineinkippen reicht nicht."]
+  ]
+};
+const GELD = ["100", "5'000", "50'000", "250'000", "1 Million"], ZEIT = 90, FEHLER = 2, ABC = "ABCD";
+const F = (s) => FRAGEN[LOESUNG[s.nr]][s.frage];
+function stellen(s) {
+  const n = LOESUNG[s.nr], frei = [0, 1, 2, 3].filter((i) => !s.war.includes(n + i)); s.frage = frei[A.zufall(frei.length)]; s.war.push(n + s.frage);
+  s.folge = A.mischen([0, 1, 2, 3]); s.wahl = [-1, -1]; s.weg = []; s.phase = "frage"; s.uhr = ZEIT; s.publikum = null; s.rat = null;
+}
+const antwort = (s, k) => (s.folge[k] ? F(s)[2][s.folge[k] - 1] : F(s)[1]), richtig = (s) => s.folge.indexOf(0);
+const JOKER = [{ id: "halb", t: "50 : 50", se: 0 }, { id: "publikum", t: "Publikum", se: -1 }, { id: "bar", t: "Barkeeper", se: 1 }].map((j, i) => ({ ...j, x: 22 + i * 118, y: 18, b: 110, h: 44 }));
+const FELD = [0, 1, 2, 3].map((k) => ({ x: k % 2 ? 508 : 40, y: k < 2 ? 424 : 488, b: 452, h: 52 }));
+const drauf = (p, x, y) => x > p.x && y > p.y && x < p.x + p.b && y < p.y + p.h;
+function sechs(c, x, y, b, h, voll, rand, dick) { const e = h / 2; c.beginPath(); c.moveTo(x, y + e); c.lineTo(x + e, y); c.lineTo(x + b - e, y); c.lineTo(x + b, y + e); c.lineTo(x + b - e, y + h); c.lineTo(x + e, y + h); c.closePath(); c.fillStyle = voll; c.fill(); c.strokeStyle = rand; c.lineWidth = dick || 2; c.stroke(); }
+A.starten({
+  id: "tv", titel: "Die Quizshow", chatImmer: true, chatText: "Beratet euch", bild: ["spielzimmer.jpg", 0, 0, 100, 100], dunkel: .9, geschafft: "Eine Million Simoleons!",
+  text: (s) => "<p>Der Fernseher läuft noch. Ihr seid in der Sendung. Fünf Fragen trennen euch von einer Million Simoleons.</p><p>" + (A.allein ? "Ein Klick wählt eine Antwort, ein zweiter loggt sie ein." : "Eine Antwort gilt erst, wenn ihr <b>beide dieselbe</b> anklickt. Beratet euch im Chat.") + " Zwei Fehler verzeiht die Regie.</p><p>" + (A.allein ? "Alle drei Joker gehören dir." : s ? 'Du hast den Joker <b class="warm">Barkeeper</b>, ' + A.sicher(A.er) + " hat 50 : 50. Das Publikum dürft ihr beide fragen." : 'Du hast den Joker <b class="blau">50 : 50</b>, ' + A.sicher(A.er) + " hat den Barkeeper. Das Publikum dürft ihr beide fragen.") + " Jeder Joker geht nur einmal.</p>",
+  neu() { const s = { nr: 0, fehler: 0, joker: [], war: [], gut: [], klick: 0, warte: 0 }; stellen(s); return s; },
+  schritt(s, dt) {
+    if (s.phase === "frage") { s.uhr -= dt; if (s.uhr <= 0) { s.phase = "falsch"; s.warte = 3.5; s.fehler++; s.zuspaet = true; } return; }
+    s.warte -= dt; if (s.warte > 0) return;
+    if (s.phase === "log") { const ok = s.wahl[0] === richtig(s); s.phase = ok ? "richtig" : "falsch"; s.warte = 4; s.zuspaet = false; if (ok) s.gut.push(F(s)[1]); else s.fehler++; }
+    else if (s.phase === "richtig") { if (s.nr === 4) { s.phase = "schluss"; s.warte = 7; } else { s.nr++; stellen(s); } }
+    else if (s.phase === "falsch") { if (s.fehler > FEHLER) s.fertig = "schlecht"; else stellen(s); }
+    else if (s.phase === "schluss") s.fertig = "gut";
+  },
+  tu(s, wer, z) {
+    if (s.phase !== "frage") return;
+    if (z.joker !== undefined) {
+      const j = JOKER.find((q) => q.id === z.joker); if (!j || s.joker.includes(j.id) || (!A.allein && j.se >= 0 && j.se !== wer)) return; s.joker.push(j.id); const r = richtig(s), da = [0, 1, 2, 3].filter((k) => !s.weg.includes(k)), falsch = da.filter((k) => k !== r);
+      if (j.id === "halb") { s.weg = A.mischen([0, 1, 2, 3].filter((k) => k !== r)).slice(0, 2); s.wahl = s.wahl.map((k) => (s.weg.includes(k) ? -1 : k)); }
+      if (j.id === "publikum") { const p = [0, 0, 0, 0]; let rest = 100; p[r] = 38 + A.zufall(28); rest -= p[r]; falsch.forEach((k, i) => { const v = i === falsch.length - 1 ? rest : A.zufall(rest * .7 + 1); p[k] = v; rest -= v; }); s.publikum = p; }
+      if (j.id === "bar") s.rat = Math.random() < .8 || !falsch.length ? r : falsch[A.zufall(falsch.length)];
+      return;
+    }
+    if (!(z.k >= 0 && z.k < 4) || s.weg.includes(z.k)) return; s.klick++;
+    if (A.allein) { if (s.wahl[0] === z.k) s.wahl = [z.k, z.k]; else s.wahl = [z.k, -1]; } else s.wahl[wer] = z.k;
+    if (s.wahl[0] === s.wahl[1]) { s.phase = "log"; s.warte = 2.4; }
+  },
+  druck(x, y) { const j = JOKER.find((q) => drauf(q, x, y)); if (j) { A.tu({ joker: j.id }); return; } const k = FELD.findIndex((f) => drauf(f, x, y)); if (k >= 0) A.tu({ k }); },
+  taste(k, an, pfeil) { const i = "1234".indexOf(k); if (an && i >= 0 && k) A.tu({ k: i }); },
+  kopf: (s) => "Frage <b>" + (s.nr + 1) + "</b> von 5 · " + (s.fehler ? s.fehler + " von " + FEHLER + " Fehlern verbraucht" : "noch kein Fehler"),
+  verloren: () => "Die Regie blendet aus. Kein Geld, kein Applaus. Beim nächsten Mal kommen andere Fragen.",
+  malen(c, s, t) {
+    A.wenn("ph", s.phase + s.nr + s.fehler, () => { if (s.phase === "log") [0, 1, 2, 3, 4, 5].forEach((i) => setTimeout(() => A.ton(82 + i * 5, .3, "sawtooth", .07), i * 360)); if (s.phase === "richtig") A.klang([523, 659, 784, 1047], .09); if (s.phase === "falsch") A.ton(196, .9, "sawtooth", .09, 82); if (s.phase === "schluss") A.klang([392, 523, 659, 784, 1047, 1319], .12); });
+    A.wenn("kl", s.klick, () => A.ton(440, .08, "square", .05)); A.wenn("jo", s.joker.length, (v) => v && A.klang([660, 880, 660], .08));
+    // Studio
+    A.kasten(8, 6, 984, 548, 26, "#0a0a1c", "#3a3428", 8); c.save(); c.beginPath(); c.roundRect(12, 10, 976, 540, 22); c.clip();
+    const g = c.createRadialGradient(410, 250, 30, 410, 250, 560); g.addColorStop(0, "#2c2a78"); g.addColorStop(.6, "#14133c"); g.addColorStop(1, "#07071a"); c.fillStyle = g; c.fillRect(0, 0, 1000, 560);
+    [110, 260, 560, 710].forEach((x, i) => { const w = A.RUHIG ? 0 : Math.sin(t * .6 + i * 1.7) * 90, l = c.createLinearGradient(x, 0, x + w, 320); l.addColorStop(0, "rgba(150,160,255,.22)"); l.addColorStop(1, "rgba(150,160,255,0)"); c.fillStyle = l; c.beginPath(); c.moveTo(x - 8, 0); c.lineTo(x + 8, 0); c.lineTo(x + 70 + w, 330); c.lineTo(x - 70 + w, 330); c.closePath(); c.fill(); });
+    c.beginPath(); c.ellipse(410, 306, 300, 16, 0, 0, 7); c.fillStyle = "rgba(120,130,255,.2)"; c.fill(); c.strokeStyle = "rgba(170,180,255,.5)"; c.lineWidth = 2; c.stroke();
+    [0, 1].forEach((k) => { const x = k ? 520 : 300; A.figurMalen(A.figur[k], x, 300, 150, !k); c.beginPath(); c.moveTo(x - 52, 246); c.lineTo(x + 52, 246); c.lineTo(x + 38, 322); c.lineTo(x - 38, 322); c.closePath(); c.fillStyle = "#1c1b46"; c.fill(); c.strokeStyle = A.FARBE[k]; c.lineWidth = 3; c.stroke(); const w = s.wahl[k]; A.text(A.allein && k ? "" : w < 0 ? "?" : ABC[w], x, 280, 34, A.FARBE[k], "center", true); A.text(k === A.seite ? "Du" : A.allein ? "Übungspartner" : A.er, x, 338, 15, A.FARBE[k]); });
+    // Gewinnleiter
+    A.kasten(802, 20, 178, 196, 10, "rgba(6,6,24,.8)", "#4a4a9a", 1.5); GELD.forEach((w, i) => { const y = 192 - i * 38, hier = i === s.nr, da = i < s.gut.length; if (hier) A.kasten(808, y - 17, 166, 34, 6, "#d98a1e"); A.text(i + 1, 826, y, 16, hier ? "#14100a" : da ? "#8fd49a" : "#8f8fc8"); A.text(w, 966, y, 18, hier ? "#14100a" : da ? "#8fd49a" : i === 4 ? "#fff" : "#c9c9f0", "right", true); });
+    // Joker und Uhr
+    JOKER.forEach((j) => { const weg = s.joker.includes(j.id), mein = A.allein || j.se < 0 || j.se === A.seite, u = mein && !weg && A.maus && drauf(j, ...A.maus); c.globalAlpha = weg ? .3 : mein ? 1 : .6; c.beginPath(); c.ellipse(j.x + 55, j.y + 22, 55, 22, 0, 0, 7); c.fillStyle = u ? "#3d3ca0" : "#17163f"; c.fill(); c.strokeStyle = j.se < 0 || A.allein ? "#b9b9f5" : A.FARBE[j.se]; c.lineWidth = 2; c.stroke(); A.text(j.t, j.x + 55, j.y + 23, 16, "#fff", "center", true); if (weg) A.strich([[j.x + 14, j.y + 38], [j.x + 96, j.y + 6]], "#e8705a", 4); c.globalAlpha = 1; });
+    if (s.phase === "frage") { const u = s.uhr / ZEIT; c.beginPath(); c.arc(410, 200, 32, -Math.PI / 2, -Math.PI / 2 + u * Math.PI * 2); c.strokeStyle = u < .2 ? "#ff6a5a" : "#b9b9f5"; c.lineWidth = 6; c.stroke(); A.text(Math.ceil(s.uhr), 410, 202, 24, "#fff", "center", true); }
+    if (s.publikum && s.phase === "frage") { A.kasten(612, 232, 178, 112, 8, "rgba(6,6,24,.9)", "#4a4a9a", 1.5); s.publikum.forEach((p, k) => { const x = 634 + k * 40; A.kasten(x, 318 - p * .8, 24, p * .8 + 1, 2, "#7d7df0"); A.text(ABC[k], x + 12, 331, 14, "#fff"); A.text(p, x + 12, 310 - p * .8, 13, "#c9c9f0"); }); }
+    if (s.rat !== null && s.phase === "frage") { const b = A.lade("../bilder/figuren/barkeeper.webp"); A.kasten(22, 78, 200, 196, 10, "rgba(6,6,24,.88)", A.FARBE[1], 1.5); if (b) c.drawImage(b, 34, 90, 68, 118); A.text("Ich würde", 158, 118, 16, "#ded6c2"); A.text(ABC[s.rat], 158, 156, 42, "#f0c173", "center", true); A.text("nehmen.", 158, 192, 16, "#ded6c2"); A.text("Aber ich habe auch", 122, 232, 14, "#a39b8a"); A.text("vom Punsch getrunken.", 122, 250, 14, "#a39b8a"); }
+    // Frage und Antworten
+    if (s.phase === "schluss") {
+      sechs(c, 24, 352, 952, 62, "#11103a", "#f0c173", 3); A.text("Eure fünf Antworten", 500, 384, 24, "#ffe2a0", "center", true);
+      const u = 7 - s.warte; s.gut.forEach((w, i) => { const x = 116 + i * 192, z = Math.max(0, Math.min(1, u - 2.2)); c.globalAlpha = 1 - z * .8; A.text(w.length > 17 ? w.split(" ").slice(0, 1) + " …" : w, x, 446, 17, "#c9c9f0"); c.globalAlpha = 1; if (z) A.text(w[0], x, 502, 26 + z * 36, "#f0c173", "center", true); });
+    } else {
+      const f = F(s); sechs(c, 24, 352, 952, 62, "#11103a", "#b9b9f5", 2.5); c.font = "600 22px sans-serif"; const lang = c.measureText(f[0]).width > 860;
+      if (s.phase === "richtig" || s.phase === "falsch") A.text(s.phase === "richtig" ? f[3] : s.zuspaet ? "Zeit um! Richtig wäre: " + f[1] : "Leider falsch. Richtig wäre: " + f[1], 500, 384, 21, s.phase === "richtig" ? "#a9e6b3" : "#ffb0a4", "center", true);
+      else A.text(f[0], 500, 384, lang ? 19 : 22, "#fff", "center", true);
+      FELD.forEach((p, k) => {
+        if (s.weg.includes(k)) { sechs(c, p.x, p.y, p.b, p.h, "#0a0a22", "#2c2c5c", 1.5); return; } const an = s.wahl.map((w, i) => (w === k ? i : -1)).filter((i) => i >= 0), r = richtig(s) === k, u = s.phase === "frage" && A.maus && drauf(p, ...A.maus);
+        const blink = A.RUHIG || Math.floor(t * 5) % 2, voll = (s.phase === "richtig" || s.phase === "falsch") && r ? (blink ? "#2f8a4c" : "#1f5c34") : s.phase === "falsch" && an.length ? "#8a2f28" : (s.phase === "log" && an.length) || an.length === 2 ? "#d98a1e" : u ? "#2c2b80" : "#11103a";
+        sechs(c, p.x, p.y, p.b, p.h, voll, an.length === 1 ? A.FARBE[A.allein ? 0 : an[0]] : "#8f8fe0", an.length ? 4 : 2); A.text(ABC[k], p.x + 48, p.y + 27, 21, "#f0c173", "center", true); A.text(antwort(s, k), p.x + 74, p.y + 27, 20, "#fff", "left", true);
+        if (s.phase === "frage" && an.length === 1) A.text(A.allein ? "Sicher?" : an[0] === A.seite ? "du" : A.er + " meint", p.x + p.b - 34, p.y + 27, 15, A.FARBE[A.allein ? 0 : an[0]], "right");
+      });
+    }
+    if (!A.RUHIG) { c.fillStyle = "rgba(0,0,0,.09)"; for (let y = 10; y < 550; y += 4) c.fillRect(10, y, 980, 1.5); } c.restore();
+  }
+});
+</script>
+</body>
+</html>

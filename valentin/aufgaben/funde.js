@@ -85,5 +85,11 @@ var FUNDE = {
     text: "Auf dem beschlagenen Fenster steht, mit dem Finger geschrieben: <i>ZWEI WAREN ZU VIEL</i>. In der Nacht sass hier jemand und hat begriffen, warum plötzlich alle umfielen. Im Punsch war nicht eine Portion gelandet. Es waren zwei.",
     bar: "Eine hätte uns alle ein bisschen verliebt gemacht. Zwei haben uns den Abend gekostet.",
     ort: "Heizt die Sauna ein. Auf kalten Fenstern liest man nichts."
+  },
+  tv: {
+    titel: "Der Zettel aus der Sofaritze",
+    text: "Lest die Anfangsbuchstaben eurer fünf Antworten. Und dann steckt da noch ein Zettel in der Sofaritze. Gestern hat hier schon einmal jemand mitgeraten. <i>23 Uhr 45, Frage 1, gewusst. 23 Uhr 50, Frage 2, gewusst. 23 Uhr 55, Frage 3, wie heisse ich noch mal?</i> Danach kommt nur noch ein Strich quer übers Blatt.",
+    bar: "Also um viertel vor zwölf wusste noch jeder alles. Zehn Minuten später hat mich einer gefragt, ob ich sein Vater bin.",
+    ort: "Im Spielzimmer läuft der Fernseher. Die suchen da immer noch zwei Kandidaten."
   }
 };
