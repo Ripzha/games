@@ -1646,6 +1646,7 @@ function hintergrundMalen(raum) {
 //   x      Prozent der Raumbreite      kopf   Oberkante des Kopfes
 //   theke  Kante der Theke             hoehe  Höhe seines Bildes
 const WIRT_BILD = "bilder/figuren/barkeeper.webp";
+const WIRT_TEILE = ["koerper", "glas", "arm"].map((t) => "bilder/figuren/barkeeper-" + t + ".webp");
 let wirtSchautRechts = false;
 function wirtMalen(raum, hier) {
   const b = bildHolen(WIRT_BILD);
@@ -1660,8 +1661,56 @@ function wirtMalen(raum, hier) {
   stift.clip();
   stift.translate(f.x + f.b * w.x / 100, f.y + f.h * w.kopf / 100 + atmen);
   if (wirtSchautRechts) stift.scale(-1, 1);
-  stift.drawImage(b, -br / 2, 0, br, h);
+  // Körper, Glas und Arm sind drei Bilder im selben Rahmen. Solange eines
+  // fehlt, steht das ganze Bild da.
+  const teile = WIRT_TEILE.map(bildHolen);
+  if (RUHIG || teile.some((t) => !t || !t.complete || !t.naturalWidth)) {
+    stift.drawImage(b, -br / 2, 0, br, h);
+    stift.restore();
+    return;
+  }
+  // Ab hier gilt das Mass der Zeichnung, in der der Barkeeper entstanden ist
+  const mass = br / 210.33, zeit = performance.now() / 1000;
+  stift.scale(mass, mass);
+  stift.translate(-105.17 - 42.33, -17);
+  const legen = (t, x, y, winkel) => {
+    stift.save();
+    stift.translate(x, y); stift.rotate(winkel); stift.translate(-x, -y);
+    stift.drawImage(t, 42.33, 17, 210.33, 377.67);
+    stift.restore();
+  };
+  const reiben = wirtReibt(zeit);
+  legen(teile[0], 0, 0, 0);
+  if (wirtBlinzelt(zeit)) wirtLid();
+  legen(teile[1], 125, 334, -reiben * 0.035);   // dreht um das Handgelenk
+  legen(teile[2], 206, 262, reiben * 0.06);     // dreht um die Schulter
   stift.restore();
+}
+
+// Alle zwölf Sekunden poliert er vier Sekunden lang. Zurück kommt der
+// Ausschlag von -1 bis 1, am Anfang und am Ende läuft er sanft aus.
+function wirtReibt(zeit) {
+  const t = zeit % 12 - 3;
+  if (t < 0 || t > 4) return 0;
+  return Math.sin(t * Math.PI * 3.5) * Math.min(1, t / 0.4, (4 - t) / 0.4);
+}
+
+// Blinzeln in ungleichen Abständen, einmal davon doppelt
+function wirtBlinzelt(zeit) {
+  const t = zeit % 13;
+  return [1.2, 5.1, 5.4, 9.8].some((an) => t > an && t < an + 0.14);
+}
+
+function wirtLid() {
+  stift.lineCap = stift.lineJoin = "round";
+  stift.fillStyle = stift.strokeStyle = "#f1b88c";
+  stift.lineWidth = 9;
+  const haut = new Path2D("M76 141 C84 125 108 123 122 138 C114 152 86 154 76 141 Z");
+  stift.fill(haut); stift.stroke(haut);
+  stift.strokeStyle = "#c98a60"; stift.lineWidth = 4;
+  stift.stroke(new Path2D("M78 130 C88 120 108 118 120 129"));
+  stift.strokeStyle = "#140f10"; stift.lineWidth = 6.5;
+  stift.stroke(new Path2D("M73 141 C84 154 110 153 125 139"));
 }
 
 // Den Vordergrund darüber malen: entweder ein eigenes Bild oder
