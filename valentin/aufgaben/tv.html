@@ -12,7 +12,8 @@
 <script src="gemeinsam.js"></script>
 <script>
 // Zehn Fragen bis zur Million. Beide müssen dieselbe Antwort nehmen, erst
-// dann gilt sie. Drei Fehler sind erlaubt, dann kommt eine andere Frage.
+// dann gilt sie. Wer falsch liegt, fällt zurück auf Frage 1, ab
+// der Sicherheitsstufe nur noch bis dorthin.
 //
 // Die Fragen gehen der Reihe nach durch den Abend, vom Punsch in der Küche
 // bis zum Morgen danach. Jede lässt sich durch Nachdenken lösen, niemand
@@ -30,67 +31,95 @@ const ABEND = {
   kueche: [
     ["Was gehört laut dem Zettel vom Koch in den Punsch?", "Orange, Apfel, Zimt und Nelken", ["Orange, Apfel, Zimt und Honig", "Orange, Birne, Zimt und Nelken", "Kirsche, Apfel, Zimt und Nelken"]],
     ["Woran erkennt ein Koch, ob sein Punsch gelungen ist?", "Er probiert ihn", ["Er redet mit ihm", "Er wiegt ihn", "Er fragt die Katze"]],
-    ["Welche Zutat vom Punsch kommt in den Mörser?", "Zimt", ["Orange", "Apfel", "Kirsche"]]
+    ["Welche Zutat vom Punsch kommt in den Mörser?", "Zimt", ["Orange", "Apfel", "Kirsche"]],
+    ["Wovon kommt das Wort Punsch wahrscheinlich?", "Vom Wort für fünf", ["Vom Wort für Faust", "Vom Wort für heiss", "Vom Wort für Schale"]],
+    ["Was sind Nelken im Punsch eigentlich?", "Getrocknete Blütenknospen", ["Geröstete Samen", "Stücke einer Wurzel", "Kleine Beeren"]],
+    ["Welches Gewürz ist eine Baumrinde?", "Zimt", ["Nelken", "Muskat", "Pfeffer"]]
   ],
   salon: [
     ["Ein Stück für vier Hände. Wie viele Leute sitzen am Klavier?", "Zwei", ["Einer", "Drei", "Vier"]],
     ["Wie fängt ein Kanon an?", "Eine Stimme beginnt allein", ["Alle beginnen zusammen", "Mit dem Schlussakkord", "Mit einer langen Pause"]],
-    ["In welchem Raum steht das Klavier?", "Im Salon", ["In der Küche", "Im Spielzimmer", "Im roten Zimmer"]]
+    ["In welchem Raum steht das Klavier?", "Im Salon", ["In der Küche", "Im Spielzimmer", "Im roten Zimmer"]],
+    ["Von wem ist der berühmte Kanon in D-Dur?", "Pachelbel", ["Mozart", "Beethoven", "Chopin"]],
+    ["Wie viele Tasten hat ein normales Klavier?", "88", ["66", "72", "100"]],
+    ["Welcher Tanz geht im Dreivierteltakt?", "Walzer", ["Tango", "Foxtrott", "Samba"]]
   ],
   erstes: [
     ["Der Kanon beginnt um 23 Uhr. Zehn Minuten später fällt ein Glas um. Wann war das?", "23 Uhr 10", ["22 Uhr 50", "23 Uhr", "23 Uhr 40"]],
     ["Was hat man früher mit rotem Wachs verschlossen?", "Briefe", ["Haustüren", "Hosentaschen", "Suppentöpfe"]],
-    ["Womit lässt sich Punsch am schlechtesten ausschenken?", "Mit einer Gabel", ["Mit einer Kelle", "Mit einer Tasse", "Mit einem Löffel"]]
+    ["Womit lässt sich Punsch am schlechtesten ausschenken?", "Mit einer Gabel", ["Mit einer Kelle", "Mit einer Tasse", "Mit einem Löffel"]],
+    ["Woraus macht man Korken?", "Aus Baumrinde", ["Aus altem Brot", "Aus Schwämmen", "Aus Papier"]],
+    ["Welche Farbe ergibt Rot mit viel Weiss?", "Rosa", ["Orange", "Violett", "Braun"]],
+    ["Was schwimmt auf Wasser immer oben?", "Öl", ["Honig", "Sirup", "Essig"]]
   ],
   zugabe: [
     ["Die Zugabe beginnt um halb zwölf. Zehn Minuten später fällt wieder ein Glas um. Wann war das?", "23 Uhr 40", ["23 Uhr 10", "23 Uhr 20", "0 Uhr 40"]],
     ["Die Gäste klatschen und wollen nicht aufhören. Was bekommen sie?", "Eine Zugabe", ["Die Rechnung", "Hausverbot", "Ein Taxi"]],
-    ["Wie viel Zeit liegt zwischen 23 Uhr 10 und 23 Uhr 40?", "Eine halbe Stunde", ["Eine Viertelstunde", "Zwanzig Minuten", "Eine Stunde"]]
+    ["Wie viel Zeit liegt zwischen 23 Uhr 10 und 23 Uhr 40?", "Eine halbe Stunde", ["Eine Viertelstunde", "Zwanzig Minuten", "Eine Stunde"]],
+    ["Was bedeutet „da capo“ in den Noten?", "Noch einmal von vorn", ["Ganz leise", "Nur mit links", "Immer schneller"]],
+    ["Welche Stunde beginnt nach altem Glauben um Mitternacht?", "Die Geisterstunde", ["Die blaue Stunde", "Die Sperrstunde", "Die Sternstunde"]],
+    ["Es ist 23 Uhr 40. Wie lange dauert es noch bis Mitternacht?", "Zwanzig Minuten", ["Zehn Minuten", "Dreissig Minuten", "Vierzig Minuten"]]
   ],
   abmachung: [
     ["Zwei giessen dieselbe Pflanze und wissen nichts voneinander. Woran geht sie ein?", "Zu viel Wasser", ["Zu wenig Wasser", "Zu viel Sonne", "Langeweile"]],
     ["Zwei salzen dieselbe Suppe und sagen einander nichts davon. Wie schmeckt sie?", "Versalzen", ["Perfekt", "Nach nichts", "Süss"]],
-    ["Zwei geben einander ein Versprechen. Wer muss sich daran halten?", "Beide", ["Der Ältere", "Wer zuerst dran ist", "Keiner"]]
+    ["Zwei geben einander ein Versprechen. Wer muss sich daran halten?", "Beide", ["Der Ältere", "Wer zuerst dran ist", "Keiner"]],
+    ["Was verderben im Sprichwort zu viele Köche?", "Den Brei", ["Den Punsch", "Den Appetit", "Die Suppe"]],
+    ["Zwei Verhaftete wissen nicht, ob der andere redet. Wie heisst dieses Gedankenspiel?", "Gefangenendilemma", ["Dominoeffekt", "Schmetterlingseffekt", "Henkersmahlzeit"]],
+    ["Zwei reden aneinander vorbei. Wie nennt man das?", "Missverständnis", ["Verschwörung", "Selbstgespräch", "Verlobung"]]
   ],
   wirkung: [
     ["Was macht oft den Unterschied zwischen einem Heilmittel und einem Gift?", "Die Menge", ["Die Farbe", "Die Flasche", "Der Preis"]],
     ["Herzklopfen, weiche Knie, und man redet nur noch Unsinn. Was hat man da?", "Man ist verliebt", ["Man hat Hunger", "Man hat Heimweh", "Man ist satt"]],
-    ["Welches Sternbild besteht aus zwei Figuren?", "Zwillinge", ["Löwe", "Skorpion", "Stier"]]
+    ["Welches Sternbild besteht aus zwei Figuren?", "Zwillinge", ["Löwe", "Skorpion", "Stier"]],
+    ["Wer schrieb, dass allein die Dosis das Gift macht?", "Paracelsus", ["Shakespeare", "Einstein", "Galileo"]],
+    ["Wer schiesst in der Sage Pfeile mitten ins Herz?", "Amor", ["Robin Hood", "Wilhelm Tell", "Poseidon"]],
+    ["Wie heisst die griechische Göttin der Liebe?", "Aphrodite", ["Athene", "Hera", "Medusa"]]
   ],
   morgen: [
     ["Womit bekommt man eine verstopfte Toilette wieder frei?", "Mit einem Pümpel", ["Mit einem Kissen", "Mit einer Kerze", "Mit gutem Zureden"]],
     ["Was fehlt einem nach einem Filmriss?", "Die Erinnerung", ["Der Fernseher", "Die Schuhe", "Das Kleingeld"]],
-    ["Welcher Mond ist am Himmel nicht zu sehen?", "Neumond", ["Vollmond", "Halbmond", "Sichelmond"]]
+    ["Welcher Mond ist am Himmel nicht zu sehen?", "Neumond", ["Vollmond", "Halbmond", "Sichelmond"]],
+    ["Von welchem Tier sagt man, dass es nie etwas vergisst?", "Vom Elefanten", ["Vom Goldfisch", "Vom Huhn", "Vom Schaf"]],
+    ["Wer aus diesem Fluss der Unterwelt trinkt, vergisst alles. Wie heisst er?", "Lethe", ["Styx", "Nil", "Acheron"]],
+    ["Was hinterlässt ein nasses Glas auf einem Holztisch?", "Einen Ring", ["Einen Kratzer", "Einen Brandfleck", "Ein Loch"]]
   ]
 };
-// Ein auffälliger Moment pro Figur, in der Reihenfolge von FIGUREN im Haus.
-// So steht jeder einmal komisch da und keiner öfter als die anderen. Der
-// Moment bleibt immer bei derselben Figur, damit zwei Paare, die das Quiz
-// spielen, einander nichts Widersprüchliches erzählen.
-//   a ist die gesuchte Figur, b, c und d sind drei andere.
+// Zwei auffällige Momente pro Figur, in der Reihenfolge von FIGUREN im
+// Haus. So steht jeder gleich oft komisch da. Ein Moment bleibt immer bei
+// derselben Figur, damit sich zwei Paare nichts Widersprüchliches erzählen.
+// Lösen kann man sie, wenn man sich im Haus umgesehen hat.
 const GAESTE = [
-  (a, b, c, d) => `Vor ${c} war schon jemand da. ${b} kam nach ${c}, und ${d} kam als Letztes. Wer war als Erstes da?`,
-  (a, b, c, d) => `Ein Glas ist noch voll. ${b} und ${c} haben ausgetrunken, ${d} holt schon Nachschub. Wem gehört das volle Glas?`,
-  (a, b, c, d) => `${b} war mit ${c} auf der Terrasse, ${c} später mit ${d} im Garten. Wen hat dabei niemand gesehen?`,
-  (a, b, c, d) => `Im Flur steht ein Paar Schuhe. Für ${b} zu gross, für ${c} zu klein, und ${d} hat beide noch an. Wem gehören sie?`,
-  (a, b, c, d) => `${b} ging vor ${c} schlafen, ${c} vor ${d}. Als ${d} ging, brannte im Salon noch Licht. Wer sass noch da?`,
-  (a, b, c, d) => `Auf dem Gruppenbild steht ${b} links, ${c} rechts und ${d} in der Mitte. Wer hat das Bild gemacht?`
+  [(a) => [`${a} hat einen Fleck am Ärmel, der nach Orange und Nelken riecht. Wovon?`, "Vom Punsch", ["Vom Badeschaum", "Von der Zahnpasta", "Vom Kerzenwachs"]],
+   (a) => [`${a} sucht auf der Dachterrasse vergeblich den Mond. Warum?`, "Es ist Neumond", ["Es ist Vollmond", "Es ist noch hell", "Er ist im Garten"]]],
+  [(a) => [`${a} kommt mit nassen Ärmeln aus dem Bambusbad. Was steht dort?`, "Eine Wanne", ["Ein Springbrunnen", "Ein Aquarium", "Eine Waschmaschine"]],
+   (a) => [`${a} hat Wachs an den Fingern. In welchem Zimmer stehen Kerzen?`, "Im roten Zimmer", ["In der Sauna", "In der Küche", "Im Spielzimmer"]]],
+  [(a) => [`${a} hat Federn im Haar. Was ist da wohl geplatzt?`, "Ein Kissen", ["Ein Rohr", "Eine Glühbirne", "Ein Luftballon"]],
+   (a) => [`${a} hat an den Löwenköpfen herumgeschraubt. In welchem Zimmer war das?`, "Im Schlafzimmer", ["In der Küche", "Im Salon", "Im Spielzimmer"]]],
+  [(a) => [`${a} hat Farbe an den Händen. Wo stehen die Leinwände?`, "Im Geheimraum", ["In der Sauna", "Im Bad", "Auf der Dachterrasse"]],
+   (a) => [`${a} hat in dem offenen Buch geblättert. In welchem Zimmer liegt es?`, "Im Vampirzimmer", ["Im Bad", "In der Küche", "Im Salon"]]],
+  [(a) => [`${a} kommt mit rotem Kopf und Handtuch aus einem Raum. Aus welchem?`, "Aus der Sauna", ["Aus dem Garten", "Aus der Küche", "Aus dem Geheimraum"]],
+   (a) => [`${a} hat beim Tischtennis den Ball verloren. Wohin ist er gerollt?`, "Unter die Platte", ["In den Punsch", "Hinter den Automaten", "In den Kamin"]]],
+  [(a) => [`${a} kommt mit Kies in den Schuhen zurück ins Haus. Woher?`, "Aus dem Garten", ["Aus dem Bad", "Aus der Sauna", "Aus dem Schlafzimmer"]],
+   (a) => [`${a} hat den Rekord am Automaten geknackt. Wie lang ist dort ein Name?`, "Drei Buchstaben", ["Einen Buchstaben", "Fünf Buchstaben", "Zehn Buchstaben"]]]
 ];
 // Wer mitspielt, schickt das Haus mit. Freie Plätze sind leer. Sind es
 // weniger als vier, nimmt das Quiz alle sechs.
 const ALLE = ["Delsyn", "Logan", "Gerda", "Valentin", "Maryama", "Veronika"];
 const LISTE = (new URLSearchParams(location.search).get("gaeste") || "").split(",").slice(0, 6);
 const DABEI = LISTE.filter(Boolean).length >= 4 ? LISTE : ALLE;
-function gastFrage(i) {
-  const andere = []; for (let k = 1; k < 6; k++) { const n = DABEI[(i + k) % 6]; if (n) andere.push(n); }
-  const [b, c, d] = andere, f = GAESTE[i](DABEI[i], b, c, d); return [f, DABEI[i], [b, c, d]];
-}
+const gastFrage = (i) => GAESTE[Math.floor(i / 2)][i % 2](DABEI[Math.floor(i / 2)]);
 const ABLAUF = ["kueche", "salon", "gast", "erstes", "zugabe", "gast", "abmachung", "gast", "wirkung", "morgen"];
-const GELD = ["100", "500", "1'000", "5'000", "10'000", "50'000", "100'000", "250'000", "500'000", "1 Million"], ZEIT = 90, FEHLER = 3, ABC = "ABCD";
+const GELD = ["100", "500", "1'000", "5'000", "10'000", "50'000", "100'000", "250'000", "500'000", "1 Million"], ZEIT = 90, SICHER = 5, ABC = "ABCD";
 const F = (s) => s.q;
+function schonGesehen() { try { const w = JSON.parse(localStorage.getItem("valentin_quiz")); return Array.isArray(w) ? w : []; } catch (e) { return []; } }
 function stellen(s) {
-  const n = ABLAUF[s.nr], alle = n === "gast" ? [0, 1, 2, 3, 4, 5].filter((i) => DABEI[i]) : [0, 1, 2]; let frei = alle.filter((i) => !s.war.includes(n + i)); if (!frei.length) frei = alle;
-  const i = frei[A.zufall(frei.length)]; s.war.push(n + i); s.q = n === "gast" ? gastFrage(i) : ABEND[n][i];
+  // Nie zweimal dieselbe, solange es noch andere gibt. Sind alle durch,
+  // kommt die, die am längsten her ist. Das gilt auch über Spiele hinweg.
+  const n = ABLAUF[s.nr], alle = n === "gast" ? GAESTE.flatMap((g, i) => (DABEI[i] ? [2 * i, 2 * i + 1] : [])) : ABEND[n].map((f, i) => i);
+  const neu = alle.filter((i) => !s.war.includes(n + i)), i = neu.length ? neu[A.zufall(neu.length)] : alle.slice().sort((a, b) => s.war.lastIndexOf(n + a) - s.war.lastIndexOf(n + b))[0];
+  s.war = s.war.filter((w) => w !== n + i).concat(n + i); s.q = n === "gast" ? gastFrage(i) : ABEND[n][i];
+  try { localStorage.setItem("valentin_quiz", JSON.stringify(s.war)); } catch (e) {}
   s.folge = A.mischen([0, 1, 2, 3]); s.wahl = [-1, -1]; s.weg = []; s.phase = "frage"; s.uhr = ZEIT; s.publikum = null; s.rat = null;
 }
 const antwort = (s, k) => (s.folge[k] ? F(s)[2][s.folge[k] - 1] : F(s)[1]), richtig = (s) => s.folge.indexOf(0);
@@ -106,14 +135,14 @@ function zeilen(c, t, farbe) {
 }
 A.starten({
   id: "tv", titel: "Die Quizshow", chatImmer: true, chatText: "Beratet euch", bild: ["spielzimmer.jpg", 0, 0, 100, 100], dunkel: .9, geschafft: "Eine Million Simoleons!",
-  text: (s) => "<p>Der Fernseher läuft noch. Ihr seid in der Sendung. Zehn Fragen über den gestrigen Abend trennen euch von einer Million Simoleons.</p><p>" + (A.allein ? "Ein Klick wählt eine Antwort, ein zweiter loggt sie ein." : "Eine Antwort gilt erst, wenn ihr <b>beide dieselbe</b> anklickt. Beratet euch im Chat.") + " Drei Fehler verzeiht die Regie.</p><p>" + (A.allein ? "Alle drei Joker gehören dir." : s ? 'Du hast den Joker <b class="warm">Barkeeper</b>, ' + A.sicher(A.er) + " hat 50 : 50. Das Publikum dürft ihr beide fragen." : 'Du hast den Joker <b class="blau">50 : 50</b>, ' + A.sicher(A.er) + " hat den Barkeeper. Das Publikum dürft ihr beide fragen.") + " Jeder Joker geht nur einmal.</p>",
-  neu() { const s = { nr: 0, fehler: 0, joker: [], war: [], klick: 0, warte: 0 }; stellen(s); return s; },
+  text: (s) => "<p>Der Fernseher läuft noch. Ihr seid in der Sendung. Zehn Fragen über den gestrigen Abend trennen euch von einer Million Simoleons.</p><p>" + (A.allein ? "Ein Klick wählt eine Antwort, ein zweiter loggt sie ein." : "Eine Antwort gilt erst, wenn ihr <b>beide dieselbe</b> anklickt. Beratet euch im Chat.") + " Wer falsch liegt, fängt wieder bei Frage 1 an. Ab 10'000 Simoleons seid ihr abgesichert und fallt nur noch bis dorthin zurück.</p><p>" + (A.allein ? "Alle drei Joker gehören dir." : s ? 'Du hast den Joker <b class="warm">Barkeeper</b>, ' + A.sicher(A.er) + " hat 50 : 50. Das Publikum dürft ihr beide fragen." : 'Du hast den Joker <b class="blau">50 : 50</b>, ' + A.sicher(A.er) + " hat den Barkeeper. Das Publikum dürft ihr beide fragen.") + " Jeder Joker geht nur einmal.</p>",
+  neu() { const s = { nr: 0, fehler: 0, joker: [], war: schonGesehen(), klick: 0, warte: 0 }; stellen(s); return s; },
   schritt(s, dt) {
     if (s.phase === "frage") { s.uhr -= dt; if (s.uhr <= 0) { s.phase = "falsch"; s.warte = 3.5; s.fehler++; s.zuspaet = true; } return; }
     s.warte -= dt; if (s.warte > 0) return;
     if (s.phase === "log") { const ok = s.wahl[0] === richtig(s); s.phase = ok ? "richtig" : "falsch"; s.warte = ok ? 2.2 : 4; s.zuspaet = false; if (!ok) s.fehler++; }
     else if (s.phase === "richtig") { if (s.nr === 9) s.fertig = "gut"; else { s.nr++; stellen(s); } }
-    else if (s.phase === "falsch") { if (s.fehler > FEHLER) s.fertig = "schlecht"; else stellen(s); }
+    else if (s.phase === "falsch") { s.nr = s.nr < SICHER ? 0 : SICHER; stellen(s); }
   },
   tu(s, wer, z) {
     if (s.phase !== "frage") return;
@@ -130,8 +159,7 @@ A.starten({
   },
   druck(x, y) { const j = JOKER.find((q) => drauf(q, x, y)); if (j) { A.tu({ joker: j.id }); return; } const k = FELD.findIndex((f) => drauf(f, x, y)); if (k >= 0) A.tu({ k }); },
   taste(k, an, pfeil) { const i = "1234".indexOf(k); if (an && i >= 0 && k) A.tu({ k: i }); },
-  kopf: (s) => "Frage <b>" + (s.nr + 1) + "</b> von 10 · " + (s.fehler ? s.fehler + " von " + FEHLER + " Fehlern verbraucht" : "noch kein Fehler"),
-  verloren: () => "Die Regie blendet aus. Kein Geld, kein Applaus. Beim nächsten Mal kommen andere Fragen.",
+  kopf: (s) => "Frage <b>" + (s.nr + 1) + "</b> von 10 · " + (s.nr < SICHER ? "noch nichts sicher" : "10'000 sind sicher"),
   malen(c, s, t) {
     A.wenn("ph", s.phase + s.nr + s.fehler, () => { if (s.phase === "log") [0, 1, 2, 3, 4, 5].forEach((i) => setTimeout(() => A.ton(82 + i * 5, .3, "sawtooth", .07), i * 360)); if (s.phase === "richtig") A.klang(s.nr === 9 ? [392, 523, 659, 784, 1047, 1319] : [523, 659, 784, 1047], s.nr === 9 ? .12 : .09); if (s.phase === "falsch") A.ton(196, .9, "sawtooth", .09, 82); });
     A.wenn("kl", s.klick, () => A.ton(440, .08, "square", .05)); A.wenn("jo", s.joker.length, (v) => v && A.klang([660, 880, 660], .08));
@@ -142,7 +170,7 @@ A.starten({
     c.beginPath(); c.ellipse(410, 306, 300, 16, 0, 0, 7); c.fillStyle = "rgba(120,130,255,.2)"; c.fill(); c.strokeStyle = "rgba(170,180,255,.5)"; c.lineWidth = 2; c.stroke();
     [0, 1].forEach((k) => { const x = k ? 520 : 300; A.figurMalen(A.figur[k], x, 300, 150, !k); c.beginPath(); c.moveTo(x - 52, 246); c.lineTo(x + 52, 246); c.lineTo(x + 38, 322); c.lineTo(x - 38, 322); c.closePath(); c.fillStyle = "#1c1b46"; c.fill(); c.strokeStyle = A.FARBE[k]; c.lineWidth = 3; c.stroke(); const w = s.wahl[k]; A.text(A.allein && k ? "" : w < 0 ? "?" : ABC[w], x, 280, 34, A.FARBE[k], "center", true); A.text(k === A.seite ? "Du" : A.allein ? "Übungspartner" : A.er, x, 338, 15, A.FARBE[k]); });
     // Gewinnleiter
-    A.kasten(802, 20, 178, 316, 10, "rgba(6,6,24,.8)", "#4a4a9a", 1.5); GELD.forEach((w, i) => { const y = 318 - i * 31, hier = i === s.nr, da = i < s.nr; if (hier) A.kasten(808, y - 14, 166, 28, 6, "#d98a1e"); A.text(i + 1, 828, y, 15, hier ? "#14100a" : da ? "#8fd49a" : "#8f8fc8"); A.text(w, 966, y, 17, hier ? "#14100a" : da ? "#8fd49a" : i === 9 ? "#fff" : "#c9c9f0", "right", true); });
+    A.kasten(802, 20, 178, 316, 10, "rgba(6,6,24,.8)", "#4a4a9a", 1.5); GELD.forEach((w, i) => { const y = 318 - i * 31, hier = i === s.nr, da = i < s.nr; if (hier) A.kasten(808, y - 14, 166, 28, 6, "#d98a1e"); A.text(i + 1, 828, y, 15, hier ? "#14100a" : da ? "#8fd49a" : "#8f8fc8"); A.text(w, 966, y, 17, hier ? "#14100a" : da ? "#8fd49a" : i === 9 || i === SICHER - 1 ? "#fff" : "#c9c9f0", "right", true); });
     // Joker und Uhr
     JOKER.forEach((j) => { const weg = s.joker.includes(j.id), mein = A.allein || j.se < 0 || j.se === A.seite, u = mein && !weg && A.maus && drauf(j, ...A.maus); c.globalAlpha = weg ? .3 : mein ? 1 : .6; c.beginPath(); c.ellipse(j.x + 55, j.y + 22, 55, 22, 0, 0, 7); c.fillStyle = u ? "#3d3ca0" : "#17163f"; c.fill(); c.strokeStyle = j.se < 0 || A.allein ? "#b9b9f5" : A.FARBE[j.se]; c.lineWidth = 2; c.stroke(); A.text(j.t, j.x + 55, j.y + 23, 16, "#fff", "center", true); if (weg) A.strich([[j.x + 14, j.y + 38], [j.x + 96, j.y + 6]], "#e8705a", 4); c.globalAlpha = 1; });
     if (s.phase === "frage") { const u = s.uhr / ZEIT; c.beginPath(); c.arc(410, 200, 32, -Math.PI / 2, -Math.PI / 2 + u * Math.PI * 2); c.strokeStyle = u < .2 ? "#ff6a5a" : "#b9b9f5"; c.lineWidth = 6; c.stroke(); A.text(Math.ceil(s.uhr), 410, 202, 24, "#fff", "center", true); }
@@ -151,7 +179,7 @@ A.starten({
     // Frage und Antworten
     {
       const f = F(s), aus = s.phase === "richtig" || s.phase === "falsch"; sechs(c, 24, 350, 952, 66, "#11103a", "#b9b9f5", 2.5);
-      zeilen(c, s.phase === "richtig" ? "Richtig!" : s.phase === "falsch" ? (s.zuspaet ? "Zeit um! " : "Leider falsch. ") + "Richtig wäre: " + f[1] : f[0], s.phase === "richtig" ? "#a9e6b3" : aus ? "#ffb0a4" : "#fff");
+      zeilen(c, s.phase === "richtig" ? "Richtig!" : s.phase === "falsch" ? (s.zuspaet ? "Zeit um! " : "Leider falsch. ") + "Richtig wäre: " + f[1] + ". Zurück auf Frage " + (s.nr < SICHER ? 1 : SICHER + 1) + "." : f[0], s.phase === "richtig" ? "#a9e6b3" : aus ? "#ffb0a4" : "#fff");
       FELD.forEach((p, k) => {
         if (s.weg.includes(k)) { sechs(c, p.x, p.y, p.b, p.h, "#0a0a22", "#2c2c5c", 1.5); return; } const an = s.wahl.map((w, i) => (w === k ? i : -1)).filter((i) => i >= 0), r = richtig(s) === k, u = s.phase === "frage" && A.maus && drauf(p, ...A.maus);
         const blink = A.RUHIG || Math.floor(t * 5) % 2, voll = (s.phase === "richtig" || s.phase === "falsch") && r ? (blink ? "#2f8a4c" : "#1f5c34") : s.phase === "falsch" && an.length ? "#8a2f28" : (s.phase === "log" && an.length) || an.length === 2 ? "#d98a1e" : u ? "#2c2b80" : "#11103a";
