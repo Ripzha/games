@@ -1306,6 +1306,9 @@ addEventListener("keydown", (e) => {
   if (klavierOffen || ttOffen || lobbyOffen || automatOffen || wahlOffen || aufgabeOffen ||
       labyrinthOffen) return;                  // die hören selbst zu
   if (offenerPunkt) { if (t === "escape") fensterZu(); return; }
+  // Ohne das meldet der Mac die Lauftasten als unbenutzt und klopft dazu.
+  // Mit Cmd oder Ctrl bleiben sie, was sie im Browser sind.
+  if ((t === "a" || t === "d") && !e.metaKey && !e.ctrlKey) e.preventDefault();
   const p = nahePunkte().find((k) => k.taste === t);
   if (p) { punktOeffnen(p); e.preventDefault(); }
 });
@@ -1459,6 +1462,7 @@ function schritt(jetzt) {
       figur.x += dx * TEMPO * vergangen * (leinwand.width / raumBreite(raumNr));   // gleiches Tempo in allen Räumen
       figur.blickt = dx > 0 ? 1 : -1;
       figur.schritt += 17 * vergangen;
+      schrittHoeren();
       letzteBewegung = Date.now();
       const links = nachbar(raumNr, -1), rechts = nachbar(raumNr, 1);
       if (figur.x < raum.links && links >= 0) blendZiel = { nr: links, x: RAEUME[links].rechts - 3 };
@@ -4038,6 +4042,130 @@ function barFunde() {
     [FUNDE[id].titel, () => barZeigen(FUNDE[id].text + "</p><p>„" + FUNDE[id].bar + "“",
       [["Noch einen Fund zeigen", barFunde], ["Zurück", fensterZu]])])
     .concat([["Noch etwas anderes", barOeffnen], ["Zurück", fensterZu]]));
+}
+
+// ======================================================================
+// 24. Schritte zum Anhören
+//
+//    Noch ein Versuch: Die Töne gibt es nur, wenn die Adresse ?schritte
+//    enthält. Dann steht unter dem Bild eine Leiste mit fünf Sorten.
+//    Alle Töne werden gerechnet, es gibt keine Tondateien.
+//
+//    Ein Schritt klingt, wenn ein Fuss aufsetzt, also immer dann, wenn
+//    eines der beiden Gehbilder kommt. In der Luft bleibt es still, bei
+//    der Landung gibt es einen etwas kräftigeren Ton.
+// ======================================================================
+const SCHRITTE_PROBE = new URLSearchParams(location.search).has("schritte");
+const SCHRITT_FACH = "valentin_schritte";
+// Jede Sorte besteht aus Bausteinen:
+//   ["ton", Start, von Hz, nach Hz, Dauer, Lautstärke, Wellenform]
+//   ["rausch", Start, Filter, Hz, Güte, Dauer, Lautstärke]
+const SCHRITT_SORTEN = [
+  ["Klopfen",  [["ton", 0, 230, 150, .07, .5, "sine"], ["rausch", 0, "bandpass", 720, 3, .035, .9]]],
+  ["Stiefel",  [["ton", 0, 130, 70, .09, .6, "sine"], ["rausch", 0, "bandpass", 420, 1.2, .05, .9],
+                ["rausch", .055, "bandpass", 1100, 1.5, .03, .35]]],
+  ["Teppich",  [["ton", 0, 95, 60, .1, .5, "sine"], ["rausch", 0, "lowpass", 420, .7, .09, .9]]],
+  ["Fliesen",  [["ton", 0, 420, 300, .025, .25, "triangle"], ["rausch", 0, "bandpass", 2300, 2, .022, 1],
+                ["rausch", .03, "bandpass", 1700, 1, .09, .1]]],
+  ["Tapsen",   [["ton", 0, 300, 520, .06, .4, "triangle"], ["rausch", 0, "lowpass", 900, .7, .03, .3]]]
+];
+const SCHRITT_GLEICH = [2.2, 3.98, 4.53, 2.79, 2.66];      // gleicht die Lautstärken einander an
+var schrittSorte = 0, schrittLaut = .6;      // var, weil schritt() schon vorher läuft
+var schrittGrenze = null, schrittKlang = null, schrittRausch = null, schrittPhase = -1, schrittFuss = 0;
+try {
+  const g = JSON.parse(localStorage.getItem(SCHRITT_FACH));
+  if (g && SCHRITT_SORTEN[g.sorte]) { schrittSorte = g.sorte; schrittLaut = Math.max(0, Math.min(1, +g.laut || 0)); }
+} catch (e) {}
+
+function schrittSpielen(ziel, wann, sorte, stark, hoehe, ausgang) {
+  if (!schrittRausch || schrittRausch.sampleRate !== ziel.sampleRate) {
+    schrittRausch = ziel.createBuffer(1, ziel.sampleRate * .3, ziel.sampleRate);
+    const d = schrittRausch.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  SCHRITT_SORTEN[sorte][1].forEach((b) => {
+    const t = wann + b[1], laut = ziel.createGain(), ton = b[0] === "ton";
+    const dauer = ton ? b[4] : b[5], wie = (ton ? b[5] : b[6]) * stark * SCHRITT_GLEICH[sorte];
+    let quelle;
+    if (ton) {
+      quelle = ziel.createOscillator(); quelle.type = b[6];
+      quelle.frequency.setValueAtTime(b[2] * hoehe, t);
+      quelle.frequency.exponentialRampToValueAtTime(b[3] * hoehe, t + dauer);
+      quelle.connect(laut);
+    } else {
+      quelle = ziel.createBufferSource(); quelle.buffer = schrittRausch;
+      const f = ziel.createBiquadFilter(); f.type = b[2]; f.frequency.value = b[3] * hoehe; f.Q.value = b[4];
+      quelle.connect(f); f.connect(laut);
+    }
+    laut.gain.setValueAtTime(.0001, t);
+    laut.gain.exponentialRampToValueAtTime(wie, t + .003);
+    laut.gain.exponentialRampToValueAtTime(.0001, t + dauer);
+    laut.connect(ausgang || ziel.destination);
+    quelle.start(t); quelle.stop(t + dauer + .02);
+  });
+}
+
+function schrittTon(stark) {
+  if (!SCHRITTE_PROBE || !schrittLaut) return;
+  try {
+    if (!schrittKlang) {
+      schrittKlang = new (window.AudioContext || window.webkitAudioContext)();
+      schrittGrenze = schrittKlang.createDynamicsCompressor();   // damit die Landung nicht kratzt
+      schrittGrenze.threshold.value = -8; schrittGrenze.ratio.value = 12; schrittGrenze.attack.value = .001;
+      schrittGrenze.connect(schrittKlang.destination);
+    }
+    if (schrittKlang.state === "suspended") schrittKlang.resume();
+    // Linker und rechter Fuss klingen leicht verschieden, keiner zweimal gleich
+    schrittFuss = 1 - schrittFuss;
+    schrittSpielen(schrittKlang, schrittKlang.currentTime + .005, schrittSorte,
+      stark * schrittLaut * (.85 + Math.random() * .15),
+      (schrittFuss ? 1 : .9) * (.97 + Math.random() * .06), schrittGrenze);
+  } catch (e) {}
+}
+
+function schrittHoeren() {
+  if (!SCHRITTE_PROBE) return;
+  const phase = Math.floor(figur.schritt / FIGUR_TAKT) % 4;
+  if (phase === schrittPhase) return;
+  schrittPhase = phase;
+  if (phase % 2 === 0 && !springt()) schrittTon(.6);
+}
+
+if (SCHRITTE_PROBE) {
+  const leiste = document.createElement("div");
+  leiste.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;color:#ede6d6;font-size:14px";
+  const knopf = "padding:7px 14px;border-radius:6px;cursor:pointer;font-size:14px;border:1px solid #5a4a1c;";
+  const merken = () => { try { localStorage.setItem(SCHRITT_FACH, JSON.stringify({ sorte: schrittSorte, laut: schrittLaut })); } catch (e) {} };
+  const malenLeiste = () => leiste.querySelectorAll("button").forEach((b, i) => {
+    b.style.cssText = knopf + (i === schrittSorte ? "background:#f0c173;color:#14100a" : "background:#3a2f12;color:#f0c173");
+  });
+  const waehlen = (i) => {
+    schrittSorte = i; merken(); malenLeiste();
+    schrittTon(.6); setTimeout(() => schrittTon(.6), 235); setTimeout(() => schrittTon(.6), 470);
+  };
+  leiste.append("Schritte");
+  SCHRITT_SORTEN.forEach((q, i) => {
+    const b = document.createElement("button");
+    b.textContent = (i + 1) + "  " + q[0];
+    b.onclick = () => { b.blur(); waehlen(i); };
+    leiste.append(b);
+  });
+  const regler = document.createElement("input");
+  regler.type = "range"; regler.min = 0; regler.max = 1; regler.step = .05; regler.value = schrittLaut;
+  regler.setAttribute("aria-label", "Lautstärke der Schritte");
+  regler.oninput = () => { schrittLaut = +regler.value; merken(); };
+  regler.onchange = () => { regler.blur(); schrittTon(.6); };
+  leiste.append("leise", regler, "laut");
+  const zeile = document.getElementById("eingabe");
+  zeile.parentNode.insertBefore(leiste, zeile);
+  malenLeiste();
+  addEventListener("keydown", (e) => {
+    if (document.activeElement === satzfeld || e.metaKey || e.ctrlKey) return;
+    const i = "12345".indexOf(e.key);
+    if (e.key && i >= 0) waehlen(i);
+    if ((e.key === " " || e.key === "Spacebar") && !e.repeat && springt())
+      setTimeout(() => schrittTon(1), Math.max(0, SPRUNG_DAUER - (performance.now() - sprungStart)));
+  });
 }
 
 </script>
