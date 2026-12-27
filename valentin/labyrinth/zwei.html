@@ -143,12 +143,12 @@
   // und -höhe: links, oben, breit, hoch. Er muss quadratisch sein, sonst
   // wird das Gesicht im runden Rahmen verzogen.
   const FIGUREN = {
-    chase: { name: 'Delsyn', bild: '../bilder/figuren/delsyn-stehen.webp', kopf: [6 / 355, 137 / 600, 229 / 355, 229 / 600] },
-    logan: { name: 'Logan', bild: '../bilder/figuren/logan-stehen.webp', kopf: [6 / 355, 137 / 600, 229 / 355, 229 / 600] },
-    figur3: { name: 'Gerda', bild: '../bilder/figuren/gerda-stehen.webp', kopf: [6 / 355, 137 / 600, 229 / 355, 229 / 600] },
-    figur4: { name: 'Valentin', bild: '../bilder/figuren/valentin-stehen.webp', kopf: [6 / 355, 137 / 600, 229 / 355, 229 / 600] },
-    figur5: { name: 'Maryama', bild: '../bilder/figuren/maryama-stehen.webp', kopf: [6 / 355, 137 / 600, 229 / 355, 229 / 600] },
-    figur6: { name: 'Veronika', bild: '../bilder/figuren/veronika-stehen.webp', kopf: [6 / 355, 137 / 600, 229 / 355, 229 / 600] }
+    chase: { name: 'Delsyn', bild: '../bilder/figuren/delsyn-stehen.webp', kopf: [7 / 378, 159 / 640, 244 / 378, 244 / 640] },
+    logan: { name: 'Logan', bild: '../bilder/figuren/logan-stehen.webp', kopf: [7 / 378, 159 / 640, 244 / 378, 244 / 640] },
+    figur3: { name: 'Gerda', bild: '../bilder/figuren/gerda-stehen.webp', kopf: [7 / 378, 159 / 640, 244 / 378, 244 / 640] },
+    figur4: { name: 'Valentin', bild: '../bilder/figuren/valentin-stehen.webp', kopf: [7 / 378, 159 / 640, 244 / 378, 244 / 640] },
+    figur5: { name: 'Maryama', bild: '../bilder/figuren/maryama-stehen.webp', kopf: [7 / 378, 159 / 640, 244 / 378, 244 / 640] },
+    figur6: { name: 'Veronika', bild: '../bilder/figuren/veronika-stehen.webp', kopf: [7 / 378, 159 / 640, 244 / 378, 244 / 640] }
   };
   const adresse = new URLSearchParams(location.search);
   const WER = FIGUREN[adresse.get('figur')] ? adresse.get('figur') : 'chase';

@@ -2058,23 +2058,24 @@ addEventListener("keydown", (e) => {
 // Figur anders heisst — sonst verlieren Belegung und Inventar ihren
 // Bezug. Geändert wird nur der Name, den man sieht.
 // Alle sechs sind auf denselben Rahmen gezeichnet. Fusspunkt, Seiten und
-// Grösse sind darum überall gleich. Von jeder gibt es fünf Bilder.
-function figurSatz(name, farbe, datei) {
+// Grösse sind darum überall gleich. Von jeder gibt es fünf Bilder. oben
+// sagt, wo im Rahmen der Kopf endet, danach richten sich die Namen.
+function figurSatz(name, farbe, datei, oben) {
   const pfad = (was) => "bilder/figuren/" + datei + "-" + was + ".webp";
   return {
     name, farbe,
     stehen: pfad("stehen"), gehen: [pfad("gehen1"), pfad("gehen2")],
     sprung: pfad("sprung"), zu: pfad("zu"),
-    anker: 0.386, seiten: 355 / 600, groesse: 1.055
+    anker: 0.386, seiten: 378 / 640, groesse: 1.184, oben
   };
 }
 const FIGUREN = {
-  chase:  figurSatz("Delsyn", "#c86a7a", "delsyn"),
-  logan:  figurSatz("Logan", "#6a8fc8", "logan"),
-  figur3: figurSatz("Gerda", "#c8a35a", "gerda"),
-  figur4: figurSatz("Valentin", "#6ac89a", "valentin"),
-  figur5: figurSatz("Maryama", "#a06ac8", "maryama"),
-  figur6: figurSatz("Veronika", "#c8826a", "veronika")
+  chase:  figurSatz("Delsyn", "#c86a7a", "delsyn", 0.85),
+  logan:  figurSatz("Logan", "#6a8fc8", "logan", 0.84),
+  figur3: figurSatz("Gerda", "#c8a35a", "gerda", 0.84),
+  figur4: figurSatz("Valentin", "#6ac89a", "valentin", 0.9),
+  figur5: figurSatz("Maryama", "#a06ac8", "maryama", 0.97),
+  figur6: figurSatz("Veronika", "#c8826a", "veronika", 0.87)
 };
 
 // Welche Figur man spielt, wird beim Betreten gewählt und im Browser
@@ -2225,8 +2226,9 @@ figurMalen = function (raum) {
   // kleiner und blasser — daran sieht man die Höhe.
   stift.fillStyle = "rgba(0,0,0," + (0.42 - hoch * 0.24).toFixed(3) + ")";
   stift.beginPath();
-  stift.ellipse(x, y, b * 0.17 * (1 - hoch * 0.3), h * 0.022 * (1 - hoch * 0.3),
-                0, 0, Math.PI * 2);
+  // Beim Gehen stehen die Füsse weit auseinander, der Schatten geht mit
+  stift.ellipse(x, y - h * 0.012, h * (laeuft && !hoch ? 0.17 : 0.105) * (1 - hoch * 0.3),
+                h * 0.024 * (1 - hoch * 0.3), 0, 0, Math.PI * 2);
   stift.fill();
 
   stift.save();
@@ -3008,8 +3010,8 @@ function netzFigurMalen(a, raum) {
   const bild = figurBildJetzt(satz, laeuft, a.schritt || 0, hoch > 0.02);
   stift.fillStyle = "rgba(0,0,0," + (0.42 - hoch * 0.24).toFixed(3) + ")";
   stift.beginPath();
-  stift.ellipse(x, boden, h * 0.11 * (1 - hoch * 0.3), h * 0.022 * (1 - hoch * 0.3),
-                0, 0, Math.PI * 2);
+  stift.ellipse(x, boden - h * 0.012, h * (laeuft && !hoch ? 0.17 : 0.105) * (1 - hoch * 0.3),
+                h * 0.024 * (1 - hoch * 0.3), 0, 0, Math.PI * 2);
   stift.fill();
 
   if (bild && bild.complete && bild.naturalWidth) {
@@ -3031,15 +3033,16 @@ function netzFigurMalen(a, raum) {
   }
 
   // Name über der Figur, damit man weiss, wer da steht
+  const kopfHoehe = (satz && satz.oben) || 1;
   stift.font = Math.round(h * 0.10) + "px -apple-system, sans-serif";
   stift.textAlign = "center";
   stift.fillStyle = "rgba(237,230,214,0.78)";
-  stift.fillText(a.name || "", x, y - h * 1.03);
+  stift.fillText(a.name || "", x, y - h * kopfHoehe - h * 0.03);
 
   // Sprechblase, nur wenn man in Hörweite ist
   if (a.satz && Date.now() < a.satzBis &&
       a.raum === raumNr && Math.abs(a.x - figur.x) < HOERWEITE) {
-    netzBlaseMalen(a.satz, x, y - h * 1.12, h);
+    netzBlaseMalen(a.satz, x, y - h * kopfHoehe - h * 0.12, h);
   }
 }
 

@@ -259,7 +259,7 @@ var A = (function () {
   };
   // Die Figuren. Alle Bilder haben denselben Rahmen, siehe FIGUREN im Haus.
   const FIGUREN = { chase: "delsyn", logan: "logan", figur3: "gerda", figur4: "valentin", figur5: "maryama", figur6: "veronika" };
-  const RAHMEN = { hoch: 1.055, seiten: 355 / 600, anker: 0.386 };
+  const RAHMEN = { hoch: 1.184, seiten: 378 / 640, anker: 0.386 };
   // was: "stehen", "gehen1", "gehen2" oder "sprung"
   A.figurMalen = function (welche, x, y, h, rechts, was) {
     const datei = FIGUREN[welche] || FIGUREN.chase;
