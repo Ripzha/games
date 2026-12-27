@@ -76,7 +76,7 @@ umgebung.globalThis = umgebung;
 const einsammeln = `
 globalThis.__aus = { RAEUME, klavierStarten, klavierGeloest, KLAVIER_SEITE,
                      FIGUREN, MEINE_FIGUR, figurMalen,
-                     springt, sprungAnteil, SPRUNG_DAUER, SPRUNG_HOEHE, SPRUNG_BILD,
+                     springt, sprungAnteil, SPRUNG_DAUER, SPRUNG_HOEHE,
                      starteSprung: () => { sprungStart = performance.now(); },
                      TT_SEITE, ttStarten, ttGeloest,
                      AUTOMAT_SPIEL, automatStarten, figurWahlOeffnen,
@@ -158,7 +158,7 @@ function bildMass(d) {
 const wurzel = path.dirname(path.resolve(datei));
 Object.keys(FIGUREN || {}).forEach((name) => {
   const satz = FIGUREN[name];
-  const pfade = satz.stehen ? [satz.stehen, ...satz.gehen] : [];
+  const pfade = satz.stehen ? [satz.stehen, ...satz.gehen, satz.sprung, satz.zu] : [];
   console.log("  " + name + (name === MEINE ? "  (eingestellt)" : "") +
               (pfade.length ? "" : "  — noch ohne Bilder"));
   if (!pfade.length) {
@@ -185,8 +185,7 @@ Object.keys(FIGUREN || {}).forEach((name) => {
   pruefe(satz.anker > 0 && satz.anker < 1, "  anker liegt im Bild (" + satz.anker + ")");
   pruefe(typeof satz.name === "string" && satz.name.length > 0,
          "  die Figur hat einen Namen (" + satz.name + ")");
-  pruefe(satz.gehen[aus.SPRUNG_BILD] !== undefined,
-         "  das Sprungbild gibt es (gehen[" + aus.SPRUNG_BILD + "])");
+  pruefe(!!satz.sprung && !!satz.zu, "  es gibt ein Bild zum Springen und eines zum Blinzeln");
 });
 
 // ---------- Hüpfen ----------
@@ -267,8 +266,7 @@ pruefe(typeof aus.figurWahlOeffnen === "function", "die Auswahl ist erreichbar")
 pruefe(roh.includes("localStorage.setItem(\"valentin_figur\""), "die Wahl wird gemerkt");
 pruefe(roh.includes("wahlOffen) return"), "w\u00e4hrend der Auswahl h\u00f6rt das Haus nicht auf Tasten");
 const ohneBild = Object.keys(FIGUREN).filter((k) => !FIGUREN[k].stehen);
-pruefe(ohneBild.length === 4, ohneBild.length + " Figuren warten noch auf Bilder (" +
-       ohneBild.join(", ") + ")");
+pruefe(!ohneBild.length, "alle Figuren haben Bilder " + ohneBild.join(", "));
 
 // ---------- Die Verbindung ----------
 console.log("Verbindung");

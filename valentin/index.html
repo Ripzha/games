@@ -1646,22 +1646,20 @@ function hintergrundMalen(raum) {
 //   x      Prozent der Raumbreite      kopf   Oberkante des Kopfes
 //   theke  Kante der Theke             hoehe  Höhe seines Bildes
 const WIRT_BILD = "bilder/figuren/barkeeper.webp";
-const WIRT_TEILE = ["koerper", "glas", "arm"].map((t) => "bilder/figuren/barkeeper-" + t + ".webp");
-let wirtSchautRechts = false;
+const WIRT_TEILE = ["koerper", "glas", "arm", "zu"].map((t) => "bilder/figuren/barkeeper-" + t + ".webp");
 function wirtMalen(raum, hier) {
   const b = bildHolen(WIRT_BILD);
   if (!b || !b.complete || !b.naturalWidth) return;
   const f = bereich(raum), w = raum.wirt;
   const h = f.h * w.hoehe / 100, br = h * b.naturalWidth / b.naturalHeight;
-  if (hier && Math.abs(figur.x - w.x) > 1.5) wirtSchautRechts = figur.x > w.x;
   const atmen = RUHIG ? 0 : Math.sin(performance.now() / 900) * h * 0.006;
   stift.save();
   stift.beginPath();
   stift.rect(f.x, f.y, f.b, f.h * w.theke / 100);
   stift.clip();
   stift.translate(f.x + f.b * w.x / 100, f.y + f.h * w.kopf / 100 + atmen);
-  if (wirtSchautRechts) stift.scale(-1, 1);
-  // Körper, Glas und Arm sind drei Bilder im selben Rahmen. Solange eines
+  stift.scale(-1, 1);          // gezeichnet ist er nach links, er schaut in den Raum
+  // Körper, Glas, Arm und geschlossene Augen sind Bilder im selben Rahmen. Solange eines
   // fehlt, steht das ganze Bild da.
   const teile = WIRT_TEILE.map(bildHolen);
   if (RUHIG || teile.some((t) => !t || !t.complete || !t.naturalWidth)) {
@@ -1670,20 +1668,19 @@ function wirtMalen(raum, hier) {
     return;
   }
   // Ab hier gilt das Mass der Zeichnung, in der der Barkeeper entstanden ist
-  const mass = br / 210.33, zeit = performance.now() / 1000;
+  const mass = br / 265, zeit = performance.now() / 1000;
   stift.scale(mass, mass);
-  stift.translate(-105.17 - 42.33, -17);
+  stift.translate(-132.5 - 85, -122.5);
   const legen = (t, x, y, winkel) => {
     stift.save();
     stift.translate(x, y); stift.rotate(winkel); stift.translate(-x, -y);
-    stift.drawImage(t, 42.33, 17, 210.33, 377.67);
+    stift.drawImage(t, 85, 122.5, 265, 475);
     stift.restore();
   };
   const reiben = wirtReibt(zeit);
-  legen(teile[0], 0, 0, 0);
-  if (wirtBlinzelt(zeit)) wirtLid();
-  legen(teile[1], 125, 334, -reiben * 0.035);   // dreht um das Handgelenk
-  legen(teile[2], 206, 262, reiben * 0.06);     // dreht um die Schulter
+  legen(teile[1], 152, 496, -reiben * 0.035);   // dreht um das Handgelenk
+  legen(teile[wirtBlinzelt(zeit) ? 3 : 0], 0, 0, 0);
+  legen(teile[2], 236, 433, reiben * 0.06);     // dreht um die Schulter
   stift.restore();
 }
 
@@ -1699,18 +1696,6 @@ function wirtReibt(zeit) {
 function wirtBlinzelt(zeit) {
   const t = zeit % 13;
   return [1.2, 5.1, 5.4, 9.8].some((an) => t > an && t < an + 0.14);
-}
-
-function wirtLid() {
-  stift.lineCap = stift.lineJoin = "round";
-  stift.fillStyle = stift.strokeStyle = "#f1b88c";
-  stift.lineWidth = 9;
-  const haut = new Path2D("M76 141 C84 125 108 123 122 138 C114 152 86 154 76 141 Z");
-  stift.fill(haut); stift.stroke(haut);
-  stift.strokeStyle = "#c98a60"; stift.lineWidth = 4;
-  stift.stroke(new Path2D("M78 130 C88 120 108 118 120 129"));
-  stift.strokeStyle = "#140f10"; stift.lineWidth = 6.5;
-  stift.stroke(new Path2D("M73 141 C84 154 110 153 125 139"));
 }
 
 // Den Vordergrund darüber malen: entweder ein eigenes Bild oder
@@ -2072,38 +2057,24 @@ addEventListener("keydown", (e) => {
 // Figur in der Datenbank und im Browser. Sie bleiben, auch wenn die
 // Figur anders heisst — sonst verlieren Belegung und Inventar ihren
 // Bezug. Geändert wird nur der Name, den man sieht.
+// Alle sechs sind auf denselben Rahmen gezeichnet. Fusspunkt, Seiten und
+// Grösse sind darum überall gleich. Von jeder gibt es fünf Bilder.
+function figurSatz(name, farbe, datei) {
+  const pfad = (was) => "bilder/figuren/" + datei + "-" + was + ".webp";
+  return {
+    name, farbe,
+    stehen: pfad("stehen"), gehen: [pfad("gehen1"), pfad("gehen2")],
+    sprung: pfad("sprung"), zu: pfad("zu"),
+    anker: 0.386, seiten: 355 / 600, groesse: 1.055
+  };
+}
 const FIGUREN = {
-  chase: {
-    name:   "Delsyn",
-    farbe:  "#c86a7a",
-    stehen: "bilder/figuren/figur1-stehen.webp",
-    gehen: [
-      "bilder/figuren/figur1-gehen1.webp",
-      "bilder/figuren/figur1-gehen2.webp"
-    ],
-    anker:  0.456,
-    seiten: 319 / 480,
-    groesse: 1            // zum Angleichen, falls eine Figur zu gross wirkt
-  },
-  logan: {
-    name:   "Logan",
-    farbe:  "#6a8fc8",
-    stehen: "bilder/figuren/figur2-stehen.webp",
-    gehen: [
-      "bilder/figuren/figur2-gehen1.webp",
-      "bilder/figuren/figur2-gehen2.webp"
-    ],
-    anker:  0.393,
-    seiten: 235 / 480,
-    groesse: 1
-  },
-  // Vier Plätze ohne Bilder. Sie werden als farbige Platzhalterfigur
-  // gezeichnet, bis Bilder da sind. Dann hier dasselbe eintragen wie oben:
-  // stehen, gehen, anker und seiten aus dem Zuschneiden.
-  figur3: { name: "Gerda", farbe: "#c8a35a", gehen: [], anker: 0.5, seiten: 0.5, groesse: 1 },
-  figur4: { name: "Valentin", farbe: "#6ac89a", gehen: [], anker: 0.5, seiten: 0.5, groesse: 1 },
-  figur5: { name: "Maryama", farbe: "#a06ac8", gehen: [], anker: 0.5, seiten: 0.5, groesse: 1 },
-  figur6: { name: "Veronika", farbe: "#c8826a", gehen: [], anker: 0.5, seiten: 0.5, groesse: 1 }
+  chase:  figurSatz("Delsyn", "#c86a7a", "delsyn"),
+  logan:  figurSatz("Logan", "#6a8fc8", "logan"),
+  figur3: figurSatz("Gerda", "#c8a35a", "gerda"),
+  figur4: figurSatz("Valentin", "#6ac89a", "valentin"),
+  figur5: figurSatz("Maryama", "#a06ac8", "maryama"),
+  figur6: figurSatz("Veronika", "#c8826a", "veronika")
 };
 
 // Welche Figur man spielt, wird beim Betreten gewählt und im Browser
@@ -2129,12 +2100,9 @@ const FIGUR_STEHT_NACH = 140;     // Millisekunden ohne Schritt, dann steht sie
 // ----------------------------------------------------------------------
 // Hüpfen. Die Leertaste hebt die Figur an, der Schatten bleibt am Boden.
 // Es ändert nichts an der Etage — dafür sind Treppe und Leiter da.
-// Solange es kein eigenes Sprungbild gibt, wird eines der Gehbilder
-// gezeigt; SPRUNG_BILD sagt welches.
 // ----------------------------------------------------------------------
 const SPRUNG_HOEHE = 0.55;        // Anteil der Figurenhöhe
 const SPRUNG_DAUER = 520;         // Millisekunden für hoch und wieder runter
-const SPRUNG_BILD  = 0;           // Nummer in gehen[], später "springen"
 
 let sprungStart = -99999;
 
@@ -2169,18 +2137,28 @@ if (!editModus && !umrissModus) {
 
 // Der Zyklus wechselt zwischen Schritt und Durchgangsstellung:
 // gehen[0], stehen, gehen[1], stehen.
-function figurBildJetzt(satz, laeuft) {
+// In der Luft gilt das Sprungbild, im Stehen wird ab und zu geblinzelt.
+function figurBildJetzt(satz, laeuft, schritt, inDerLuft) {
   if (!satz || !satz.stehen) return null;
-  if (!laeuft) return bildHolen(satz.stehen);
-  const schrank = Math.floor(figur.schritt / FIGUR_TAKT) % 4;
+  if (inDerLuft) return bildHolen(satz.sprung);
+  if (!laeuft) return bildHolen(figurBlinzelt(satz) ? satz.zu : satz.stehen);
+  const schrank = Math.floor(schritt / FIGUR_TAKT) % 4;
   if (schrank === 0) return bildHolen(satz.gehen[0]);
   if (schrank === 2) return bildHolen(satz.gehen[1]);
   return bildHolen(satz.stehen);
 }
 
+// Jede Figur blinzelt in ihrem eigenen Takt, sonst machen es alle zugleich
+function figurBlinzelt(satz) {
+  if (RUHIG) return false;
+  const versatz = satz.name.length * 1.7 + satz.name.charCodeAt(0);
+  const t = (performance.now() / 1000 + versatz) % 11;
+  return [1.4, 5.2, 8.7, 9.0].some((an) => t > an && t < an + 0.14);
+}
+
 // Bilder gleich laden, damit beim ersten Schritt nichts flackert
 Object.values(FIGUREN).forEach((s) => {
-  if (s.stehen) bildHolen(s.stehen);
+  [s.stehen, s.sprung, s.zu].forEach((b) => { if (b) bildHolen(b); });
   (s.gehen || []).forEach(bildHolen);
 });
 
@@ -2230,9 +2208,7 @@ figurMalen = function (raum) {
   }
   const laeuft = performance.now() - figurZuletztBewegt < FIGUR_STEHT_NACH;
   const hoch = sprungAnteil();
-  const bild = (satz && satz.stehen)
-    ? (springt() ? bildHolen(satz.gehen[SPRUNG_BILD]) : figurBildJetzt(satz, laeuft))
-    : null;
+  const bild = figurBildJetzt(satz, laeuft, figur.schritt, springt());
 
   if (!bild || !bild.complete || !bild.naturalWidth) {
     figurAusFarbe(raum, satz);           // noch keine Bilder für diese Figur
@@ -2761,9 +2737,9 @@ function wahlStil() {
        font-size: 14px; }
   .wahl-feld:hover { border-color: #5a4a1c; }
   .wahl-feld.gewaehlt { border-color: #f0c173; background: #1a1610; }
-  .wahl-bild { height: 110px; display: flex; align-items: flex-end;
+  .wahl-bild { height: 124px; display: flex; align-items: flex-end;
        justify-content: center; margin-bottom: 7px; }
-  .wahl-bild img { max-height: 110px; max-width: 100%; object-fit: contain; }
+  .wahl-bild img { max-height: 124px; max-width: 100%; object-fit: contain; }
   .wahl-klotz { width: 34px; height: 76px; border-radius: 5px 5px 2px 2px; }
   .wahl-feld small { display: block; color: #6d6659; font-size: 11px; margin-top: 2px; }
   .wahl-weg { margin-top: 7px; padding: 3px 10px; background: #2a2720;
@@ -3026,7 +3002,10 @@ function netzFigurMalen(a, raum) {
   const hoch = a.hoch || 0;
   const y = boden - hoch * h * SPRUNG_HOEHE;
 
-  const bild = satz && satz.stehen ? bildHolen(satz.stehen) : null;
+  // Der Schritt kommt übers Netz mit. Ändert er sich, läuft der andere.
+  if (a.schritt !== a.schrittVorher) { a.schrittVorher = a.schritt; a.liefZuletzt = performance.now(); }
+  const laeuft = performance.now() - (a.liefZuletzt || -9999) < FIGUR_STEHT_NACH + NETZ_TAKT;
+  const bild = figurBildJetzt(satz, laeuft, a.schritt || 0, hoch > 0.02);
   stift.fillStyle = "rgba(0,0,0," + (0.42 - hoch * 0.24).toFixed(3) + ")";
   stift.beginPath();
   stift.ellipse(x, boden, h * 0.11 * (1 - hoch * 0.3), h * 0.022 * (1 - hoch * 0.3),

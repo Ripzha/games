@@ -66,7 +66,7 @@ A.starten({
       const p = gezeigt[k]; if (!p) return; const h = p.d ? 112 : 172, y = BODEN - p.y, u = mitH(p);
       c.beginPath(); c.ellipse(p.x, BODEN, 40, 9, 0, 0, 7); c.fillStyle = "rgba(0,0,0,.25)"; c.fill();
       c.save(); if (p.d) { c.translate(p.x, y); c.scale(1.15, .68); c.translate(-p.x, -y); }
-      A.figurMalen(A.figur[k], p.x, y, 172, p.r > 0, p.y ? "gehen1" : "stehen"); c.restore();
+      A.figurMalen(A.figur[k], p.x, y, 172, p.r > 0, p.y ? "sprung" : ""); c.restore();
       const w = u < 0 ? -.5 : u < .45 ? -.5 - u * 2.4 : -1.6 + (u - .45) * 5; c.save(); c.translate(p.x + p.r * 24, y - h * .42); c.scale(p.r, 1); c.rotate(w); A.kasten(12, -25, 74, 50, 16, A.FARBE[k], "#1a1510", 3); A.strich([[24, -10], [70, -12]], "rgba(255,255,255,.5)", 4); c.restore();
       A.text(k === A.seite ? "Du" : A.allein ? "Übungspartner" : A.er, p.x, y - h - 16, 16, A.FARBE[k]);
     });

@@ -257,23 +257,21 @@ var A = (function () {
     if (!bilder[pfad]) { const b = new Image(); b.src = pfad; bilder[pfad] = b; }
     const b = bilder[pfad]; return b.complete && b.naturalWidth ? b : null;
   };
-  // Die Figuren. Wer noch keine Bilder hat, bekommt den farbigen Platzhalter.
-  const FIGUREN = {
-    chase: ["figur1", 319 / 480, .456, "#c86a7a"], logan: ["figur2", 235 / 480, .393, "#6a8fc8"],
-    figur3: [null, .5, .5, "#c8a35a"], figur4: [null, .5, .5, "#6ac89a"],
-    figur5: [null, .5, .5, "#a06ac8"], figur6: [null, .5, .5, "#c8826a"]
-  };
+  // Die Figuren. Alle Bilder haben denselben Rahmen, siehe FIGUREN im Haus.
+  const FIGUREN = { chase: "delsyn", logan: "logan", figur3: "gerda", figur4: "valentin", figur5: "maryama", figur6: "veronika" };
+  const RAHMEN = { hoch: 1.055, seiten: 355 / 600, anker: 0.386 };
+  // was: "stehen", "gehen1", "gehen2" oder "sprung"
   A.figurMalen = function (welche, x, y, h, rechts, was) {
-    const f = FIGUREN[welche] || FIGUREN.chase, b = f[0] && A.lade("../bilder/figuren/" + f[0] + "-" + (was || "stehen") + ".webp");
-    c.save(); c.translate(x, y); if (rechts) c.scale(-1, 1);
-    if (b) c.drawImage(b, -f[2] * h * f[1], -h, h * f[1], h);
-    else {
-      A.kasten(-h * .15, -h * .48, h * .3, h * .42, h * .1, f[3]);
-      A.kasten(-h * .13, -h * .1, h * .1, h * .1, 3, "#2a2720"); A.kasten(h * .03, -h * .1, h * .1, h * .1, 3, "#2a2720");
-      A.kreis(0, -h * .7, h * .27, "#e8c9a8"); c.beginPath(); c.arc(0, -h * .75, h * .28, Math.PI, 0); c.fillStyle = f[3]; c.fill();
-      A.kreis(-h * .13, -h * .66, h * .035, "#1a1510"); A.kreis(0, -h * .66, h * .035, "#1a1510");
+    const datei = FIGUREN[welche] || FIGUREN.chase;
+    if (!was) {                       // im Stehen blinzelt jede in ihrem Takt
+      const t = (performance.now() / 1000 + datei.length * 1.7 + datei.charCodeAt(0)) % 11;
+      was = !A.RUHIG && [1.4, 5.2, 8.7, 9].some((an) => t > an && t < an + .14) ? "zu" : "stehen";
     }
-    c.restore();
+    const pfad = (p) => A.lade("../bilder/figuren/" + datei + "-" + p + ".webp"), b = pfad(was) || pfad("stehen");
+    if (!b) return;
+    const hh = h * RAHMEN.hoch, bb = hh * RAHMEN.seiten;
+    c.save(); c.translate(x, y); if (rechts) c.scale(-1, 1);
+    c.drawImage(b, -RAHMEN.anker * bb, -hh, bb, hh); c.restore();
   };
 
   // ---------- Bühne ----------

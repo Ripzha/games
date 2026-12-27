@@ -353,9 +353,11 @@ koepfe.forEach(([, schluessel, name, bild, masse]) => {
   pruefe(teile[0] + teile[2] <= 1.001 && teile[1] + teile[3] <= 1.001,
          "  " + name + ": der Ausschnitt liegt im Bild");
   // quadratisch in Bildpunkten, sonst wird das Gesicht im Kreis verzogen
-  const m = bild.match(/figur(\d)-/);
-  const breite = m && m[1] === "1" ? 319 : 235;
-  const px = [teile[2] * breite, teile[3] * 480];
+  const kopf = fs.readFileSync(d);           // Masse aus dem Kopf der webp-Datei
+  const [breite, hoehe] = kopf.toString("latin1", 12, 16) === "VP8X"
+    ? [kopf.readUIntLE(24, 3) + 1, kopf.readUIntLE(27, 3) + 1] : [0, 0];
+  pruefe(breite > 0, "  " + name + ": die Bildmasse sind lesbar (" + breite + "x" + hoehe + ")");
+  const px = [teile[2] * breite, teile[3] * hoehe];
   pruefe(Math.abs(px[0] - px[1]) < 2,
          "  " + name + ": quadratisch (" + Math.round(px[0]) + " zu " + Math.round(px[1]) + ")");
 });
