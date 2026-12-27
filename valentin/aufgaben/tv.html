@@ -22,42 +22,45 @@
 //   1. Die Täter werden ausgelost. Eine Frage darf also nie sagen, WER es war.
 //   2. Es muss zu dem passen, was in funde.js steht.
 //
-//   [Frage, richtige Antwort, drei falsche, Satz danach]
+//   3. Nicht mit dem Zaunpfahl winken. Keine Kommentare zur Antwort, und
+//      eine Frage soll für sich allein harmlos klingen.
+//
+//   [Frage, richtige Antwort, drei falsche]
 const ABEND = {
   kueche: [
-    ["Was gehört laut dem Zettel vom Koch in den Punsch?", "Orange, Apfel, Zimt und Nelken", ["Orange, Apfel, Zimt und Honig", "Orange, Birne, Zimt und Nelken", "Kirsche, Apfel, Zimt und Nelken"], "Mehr steht da nicht. Vier Zutaten und sonst gar nichts."],
-    ["Woran erkennt ein Koch, ob mit seinem Punsch alles in Ordnung ist?", "Er probiert ihn", ["Er redet mit ihm", "Er wiegt ihn", "Er fragt die Katze"], "Das hat gestern auch jemand getan. Da war noch alles in Ordnung."],
-    ["Der Punsch ist in der Küche in Ordnung und im Salon nicht mehr. Wo ist es passiert?", "Nach der Küche", ["In der Küche", "Beim Einkaufen", "Auf dem Obstbaum"], "Der Koch ist damit aus dem Schneider."]
+    ["Was gehört laut dem Zettel vom Koch in den Punsch?", "Orange, Apfel, Zimt und Nelken", ["Orange, Apfel, Zimt und Honig", "Orange, Birne, Zimt und Nelken", "Kirsche, Apfel, Zimt und Nelken"]],
+    ["Woran erkennt ein Koch, ob sein Punsch gelungen ist?", "Er probiert ihn", ["Er redet mit ihm", "Er wiegt ihn", "Er fragt die Katze"]],
+    ["Welche Zutat vom Punsch kommt in den Mörser?", "Zimt", ["Orange", "Apfel", "Kirsche"]]
   ],
   salon: [
-    ["Ein Stück für vier Hände. Wie viele Leute sitzen am Klavier?", "Zwei", ["Einer", "Drei", "Vier"], "Und alle anderen standen drum herum. Fast alle."],
-    ["Zwei spielen im Salon Klavier. Wohin schauen die Gäste?", "Zum Klavier", ["Zum Punsch", "Auf den Boden", "Zum Fernseher"], "Eben. Und wer schaut dann zum Punsch?"],
-    ["Eine Schale Punsch steht den ganzen Abend offen im Salon. Wer kommt an sie heran?", "Jeder", ["Nur der Barkeeper", "Nur der Koch", "Niemand"], "Wirklich jeder. Das macht die Sache nicht einfacher."]
+    ["Ein Stück für vier Hände. Wie viele Leute sitzen am Klavier?", "Zwei", ["Einer", "Drei", "Vier"]],
+    ["Wie fängt ein Kanon an?", "Eine Stimme beginnt allein", ["Alle beginnen zusammen", "Mit dem Schlussakkord", "Mit einer langen Pause"]],
+    ["In welchem Raum steht das Klavier?", "Im Salon", ["In der Küche", "Im Spielzimmer", "Im roten Zimmer"]]
   ],
   erstes: [
-    ["Der Kanon beginnt um 23 Uhr. Zehn Minuten später klirrt am Punsch ein Glas. Wann war das?", "23 Uhr 10", ["22 Uhr 50", "23 Uhr", "23 Uhr 40"], "Umgedreht hat sich niemand. Es war gerade so schön."],
-    ["Warum verschliesst man ein kleines Fläschchen mit rotem Wachs?", "Damit keiner aus Versehen trinkt", ["Damit es im Dunkeln leuchtet", "Damit es nach Erdbeere schmeckt", "Damit es besser schwimmt"], "Aus Versehen. Von Absicht war nie die Rede."],
-    ["Womit rührt man in einem fremden Punsch, wenn es niemandem auffallen soll?", "Mit dem Löffel, der schon drin ist", ["Mit einem Regenschirm", "Mit der Stehlampe", "Mit beiden Händen"], "Danach muss nur noch der Löffel verschwinden."]
+    ["Der Kanon beginnt um 23 Uhr. Zehn Minuten später fällt ein Glas um. Wann war das?", "23 Uhr 10", ["22 Uhr 50", "23 Uhr", "23 Uhr 40"]],
+    ["Was hat man früher mit rotem Wachs verschlossen?", "Briefe", ["Haustüren", "Hosentaschen", "Suppentöpfe"]],
+    ["Womit lässt sich Punsch am schlechtesten ausschenken?", "Mit einer Gabel", ["Mit einer Kelle", "Mit einer Tasse", "Mit einem Löffel"]]
   ],
   zugabe: [
-    ["Die Zugabe beginnt um halb zwölf. Zehn Minuten später klirrt es wieder. Wann war das?", "23 Uhr 40", ["23 Uhr 10", "23 Uhr 20", "0 Uhr 40"], "Dasselbe Geräusch wie vorhin. Aber andere Schritte."],
-    ["Die Gäste klatschen und wollen nicht aufhören. Was bekommen sie?", "Eine Zugabe", ["Die Rechnung", "Hausverbot", "Ein Taxi"], "Und wieder drehen alle dem Punsch den Rücken zu."],
-    ["Am Punsch klirrt es zweimal, eine halbe Stunde auseinander. Was weiss man damit sicher?", "Es klirrte zweimal", ["Es war zweimal derselbe", "Der Koch war es", "Es war der Wind"], "Mehr weiss man wirklich nicht. Aber man darf sich etwas denken."]
+    ["Die Zugabe beginnt um halb zwölf. Zehn Minuten später fällt wieder ein Glas um. Wann war das?", "23 Uhr 40", ["23 Uhr 10", "23 Uhr 20", "0 Uhr 40"]],
+    ["Die Gäste klatschen und wollen nicht aufhören. Was bekommen sie?", "Eine Zugabe", ["Die Rechnung", "Hausverbot", "Ein Taxi"]],
+    ["Wie viel Zeit liegt zwischen 23 Uhr 10 und 23 Uhr 40?", "Eine halbe Stunde", ["Eine Viertelstunde", "Zwanzig Minuten", "Eine Stunde"]]
   ],
   abmachung: [
-    ["Zwei giessen dieselbe Pflanze, weil jeder denkt, der andere lässt es. Woran geht sie ein?", "Zu viel Wasser", ["Zu wenig Wasser", "Zu viel Sonne", "Langeweile"], "Beide haben es gut gemeint. Der Pflanze ist das egal."],
-    ["Zwei salzen dieselbe Suppe und sagen einander nichts davon. Wie schmeckt sie?", "Versalzen", ["Perfekt", "Nach nichts", "Süss"], "Reden hätte geholfen. Hilft meistens."],
-    ["„Dann lass ich es eben. Ich verlasse mich darauf, dass du es auch lässt.“ Was braucht so eine Abmachung?", "Zwei, die sich daran halten", ["Einen Notar", "Eine schöne Schrift", "Einen, der sich daran hält"], "Da waren es dann leider null."]
+    ["Zwei giessen dieselbe Pflanze und wissen nichts voneinander. Woran geht sie ein?", "Zu viel Wasser", ["Zu wenig Wasser", "Zu viel Sonne", "Langeweile"]],
+    ["Zwei salzen dieselbe Suppe und sagen einander nichts davon. Wie schmeckt sie?", "Versalzen", ["Perfekt", "Nach nichts", "Süss"]],
+    ["Zwei geben einander ein Versprechen. Wer muss sich daran halten?", "Beide", ["Der Ältere", "Wer zuerst dran ist", "Keiner"]]
   ],
   wirkung: [
-    ["Was macht oft den Unterschied zwischen einem Heilmittel und einem Gift?", "Die Menge", ["Die Farbe", "Die Flasche", "Der Preis"], "Eins hätte gereicht. Das gilt für vieles."],
-    ["Herzklopfen, weiche Knie, und man redet nur noch Unsinn. Was hat man da?", "Man ist verliebt", ["Man hat Hunger", "Man hat Heimweh", "Man ist satt"], "Kann man so etwas eigentlich auch trinken?"],
-    ["Alle trinken aus derselben Schale, und in der Schale ist zu viel von etwas. Wen trifft es?", "Alle, die getrunken haben", ["Nur den Ersten", "Nur den Durstigsten", "Nur den Barkeeper"], "Auch die, die es hineingetan haben."]
+    ["Was macht oft den Unterschied zwischen einem Heilmittel und einem Gift?", "Die Menge", ["Die Farbe", "Die Flasche", "Der Preis"]],
+    ["Herzklopfen, weiche Knie, und man redet nur noch Unsinn. Was hat man da?", "Man ist verliebt", ["Man hat Hunger", "Man hat Heimweh", "Man ist satt"]],
+    ["Welches Sternbild besteht aus zwei Figuren?", "Zwillinge", ["Löwe", "Skorpion", "Stier"]]
   ],
   morgen: [
-    ["Niemand erinnert sich an die Nacht. Worauf ist jetzt noch Verlass?", "Auf die Dinge im Haus", ["Auf das eigene Gefühl", "Auf den, der am lautesten redet", "Auf den Barkeeper"], "Dinge trinken keinen Punsch."],
-    ["Was versteckt man nach einem Fest im Rohr einer Toilette?", "Was niemand finden soll", ["Was man täglich braucht", "Das Geschenk für den Koch", "Die gute Tischdecke"], "Und wer zwei Sachen loswerden muss, braucht zwei Verstecke."],
-    ["Alle wachen auf, keiner weiss etwas, und etwas ist passiert. Wer hat ein schlechtes Gewissen?", "Alle ein bisschen", ["Nur der Täter", "Nur die Katze", "Niemand"], "Bei zweien von euch sogar zu Recht."]
+    ["Womit bekommt man eine verstopfte Toilette wieder frei?", "Mit einem Pümpel", ["Mit einem Kissen", "Mit einer Kerze", "Mit gutem Zureden"]],
+    ["Was fehlt einem nach einem Filmriss?", "Die Erinnerung", ["Der Fernseher", "Die Schuhe", "Das Kleingeld"]],
+    ["Welcher Mond ist am Himmel nicht zu sehen?", "Neumond", ["Vollmond", "Halbmond", "Sichelmond"]]
   ]
 };
 // Ein auffälliger Moment pro Figur, in der Reihenfolge von FIGUREN im Haus.
@@ -66,12 +69,12 @@ const ABEND = {
 // spielen, einander nichts Widersprüchliches erzählen.
 //   a ist die gesuchte Figur, b, c und d sind drei andere.
 const GAESTE = [
-  (a, b, c, d) => [`Vor ${c} war schon jemand da. ${b} kam nach ${c}, und ${d} kam als Letztes. Wer stand als Erstes beim Punsch?`, "Allein mit dem Punsch. Wie lange, weiss niemand."],
-  (a, b, c, d) => [`Ein Glas ist noch voll. ${b} und ${c} haben ausgetrunken, ${d} holt schon Nachschub. Wem gehört das volle Glas?`, "Keinen Durst gehabt? Oder einen guten Grund?"],
-  (a, b, c, d) => [`${b} war mit ${c} auf der Terrasse, ${c} später mit ${d} im Garten. Wen hat dabei niemand gesehen?`, "Allein unterwegs heisst noch nicht schuldig."],
-  (a, b, c, d) => [`Im Flur steht ein Paar Schuhe. Für ${b} zu gross, für ${c} zu klein, und ${d} hat beide noch an. Wem gehören sie?`, "Wer schleicht denn in Socken durchs Haus?"],
-  (a, b, c, d) => [`${b} ging vor ${c} schlafen, ${c} vor ${d}. Als ${d} ging, brannte im Salon noch Licht. Wer sass noch da?`, "Und was macht man so spät noch allein im Salon?"],
-  (a, b, c, d) => [`Auf dem Gruppenbild steht ${b} links, ${c} rechts und ${d} in der Mitte. Wer hat das Bild gemacht?`, "Praktisch. Wer fotografiert, ist auf keinem Bild."]
+  (a, b, c, d) => `Vor ${c} war schon jemand da. ${b} kam nach ${c}, und ${d} kam als Letztes. Wer war als Erstes da?`,
+  (a, b, c, d) => `Ein Glas ist noch voll. ${b} und ${c} haben ausgetrunken, ${d} holt schon Nachschub. Wem gehört das volle Glas?`,
+  (a, b, c, d) => `${b} war mit ${c} auf der Terrasse, ${c} später mit ${d} im Garten. Wen hat dabei niemand gesehen?`,
+  (a, b, c, d) => `Im Flur steht ein Paar Schuhe. Für ${b} zu gross, für ${c} zu klein, und ${d} hat beide noch an. Wem gehören sie?`,
+  (a, b, c, d) => `${b} ging vor ${c} schlafen, ${c} vor ${d}. Als ${d} ging, brannte im Salon noch Licht. Wer sass noch da?`,
+  (a, b, c, d) => `Auf dem Gruppenbild steht ${b} links, ${c} rechts und ${d} in der Mitte. Wer hat das Bild gemacht?`
 ];
 // Wer mitspielt, schickt das Haus mit. Freie Plätze sind leer. Sind es
 // weniger als vier, nimmt das Quiz alle sechs.
@@ -80,7 +83,7 @@ const LISTE = (new URLSearchParams(location.search).get("gaeste") || "").split("
 const DABEI = LISTE.filter(Boolean).length >= 4 ? LISTE : ALLE;
 function gastFrage(i) {
   const andere = []; for (let k = 1; k < 6; k++) { const n = DABEI[(i + k) % 6]; if (n) andere.push(n); }
-  const [b, c, d] = andere, [f, danach] = GAESTE[i](DABEI[i], b, c, d); return [f, DABEI[i], [b, c, d], danach];
+  const [b, c, d] = andere, f = GAESTE[i](DABEI[i], b, c, d); return [f, DABEI[i], [b, c, d]];
 }
 const ABLAUF = ["kueche", "salon", "gast", "erstes", "zugabe", "gast", "abmachung", "gast", "wirkung", "morgen"];
 const GELD = ["100", "500", "1'000", "5'000", "10'000", "50'000", "100'000", "250'000", "500'000", "1 Million"], ZEIT = 90, FEHLER = 3, ABC = "ABCD";
@@ -108,7 +111,7 @@ A.starten({
   schritt(s, dt) {
     if (s.phase === "frage") { s.uhr -= dt; if (s.uhr <= 0) { s.phase = "falsch"; s.warte = 3.5; s.fehler++; s.zuspaet = true; } return; }
     s.warte -= dt; if (s.warte > 0) return;
-    if (s.phase === "log") { const ok = s.wahl[0] === richtig(s); s.phase = ok ? "richtig" : "falsch"; s.warte = 4; s.zuspaet = false; if (!ok) s.fehler++; }
+    if (s.phase === "log") { const ok = s.wahl[0] === richtig(s); s.phase = ok ? "richtig" : "falsch"; s.warte = ok ? 2.2 : 4; s.zuspaet = false; if (!ok) s.fehler++; }
     else if (s.phase === "richtig") { if (s.nr === 9) s.fertig = "gut"; else { s.nr++; stellen(s); } }
     else if (s.phase === "falsch") { if (s.fehler > FEHLER) s.fertig = "schlecht"; else stellen(s); }
   },
@@ -148,7 +151,7 @@ A.starten({
     // Frage und Antworten
     {
       const f = F(s), aus = s.phase === "richtig" || s.phase === "falsch"; sechs(c, 24, 350, 952, 66, "#11103a", "#b9b9f5", 2.5);
-      zeilen(c, s.phase === "richtig" ? f[3] : s.phase === "falsch" ? (s.zuspaet ? "Zeit um! " : "Leider falsch. ") + "Richtig wäre: " + f[1] : f[0], s.phase === "richtig" ? "#a9e6b3" : aus ? "#ffb0a4" : "#fff");
+      zeilen(c, s.phase === "richtig" ? "Richtig!" : s.phase === "falsch" ? (s.zuspaet ? "Zeit um! " : "Leider falsch. ") + "Richtig wäre: " + f[1] : f[0], s.phase === "richtig" ? "#a9e6b3" : aus ? "#ffb0a4" : "#fff");
       FELD.forEach((p, k) => {
         if (s.weg.includes(k)) { sechs(c, p.x, p.y, p.b, p.h, "#0a0a22", "#2c2c5c", 1.5); return; } const an = s.wahl.map((w, i) => (w === k ? i : -1)).filter((i) => i >= 0), r = richtig(s) === k, u = s.phase === "frage" && A.maus && drauf(p, ...A.maus);
         const blink = A.RUHIG || Math.floor(t * 5) % 2, voll = (s.phase === "richtig" || s.phase === "falsch") && r ? (blink ? "#2f8a4c" : "#1f5c34") : s.phase === "falsch" && an.length ? "#8a2f28" : (s.phase === "log" && an.length) || an.length === 2 ? "#d98a1e" : u ? "#2c2b80" : "#11103a";
