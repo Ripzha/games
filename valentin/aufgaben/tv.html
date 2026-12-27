@@ -11,53 +11,83 @@
 <script src="funde.js"></script>
 <script src="gemeinsam.js"></script>
 <script>
-// Fünf Fragen bis zur Million. Beide müssen dieselbe Antwort nehmen, erst
-// dann gilt sie. Zwei Fehler sind erlaubt, dann kommt eine andere Frage.
+// Zehn Fragen bis zur Million. Beide müssen dieselbe Antwort nehmen, erst
+// dann gilt sie. Drei Fehler sind erlaubt, dann kommt eine andere Frage.
 //
-// Der Trick: Die richtigen Antworten der fünf Stufen fangen immer mit
-// T, R, A, N und K an, egal welche Fragen drankommen. Das sieht man erst
-// am Schluss. Eine neue Frage muss also zum Buchstaben ihrer Stufe passen.
+// Die Fragen gehen der Reihe nach durch den Abend, vom Punsch in der Küche
+// bis zum Morgen danach. Jede lässt sich durch Nachdenken lösen, niemand
+// muss vorher etwas gefunden haben. Dreimal geht es um die Gäste.
 //
-// Belegt sind die Antworten in der Okkult-Lore von ATLAS, in der
-// Weltkarte und in den SimsWelt News.
+// Zwei Regeln für neue Fragen:
+//   1. Die Täter werden ausgelost. Eine Frage darf also nie sagen, WER es war.
+//   2. Es muss zu dem passen, was in funde.js steht.
+//
 //   [Frage, richtige Antwort, drei falsche, Satz danach]
-const LOESUNG = "TRANK";
-const FRAGEN = {
-  T: [
-    ["In welcher Welt kauft man seltene magische Zutaten und bezahlt zur Not mit Blut?", "Transsylvanien", ["Britechester", "San Sequoia", "Tartosa"], "Der Markt dort hat fast alles. Fragen stellt keiner."],
-    ["Wie heisst das Haus Nr. 8 im Rabenfelsviertel, in dem man sein Glas besser im Auge behält?", "Taverne Zum roten Raben", ["Herberge Zum Halbmond", "Keller Zum letzten Tropfen", "Schenke Zur alten Eiche"], "Ein paar Gassen weiter steht noch der Sündige Nachtvogel."],
-    ["In welcher Welt erlebte Jenna auf dem Nachtmarkt eine böse Überraschung?", "Tomarang", ["Sulani", "Oasis Springs", "Windenburg"], "So stand es in den SimsWelt News."],
-    ["Womit kennt sich ein Magier aus, dem man den Kessel überlassen darf?", "Trankmagie", ["Chaosmagie", "Portalmagie", "Elementarmagie"], "Alle anderen sollten wirklich die Finger davon lassen."]
+const ABEND = {
+  kueche: [
+    ["Was gehört laut dem Zettel vom Koch in den Punsch?", "Orange, Apfel, Zimt und Nelken", ["Orange, Apfel, Zimt und Honig", "Orange, Birne, Zimt und Nelken", "Kirsche, Apfel, Zimt und Nelken"], "Mehr steht da nicht. Vier Zutaten und sonst gar nichts."],
+    ["Woran erkennt ein Koch, ob mit seinem Punsch alles in Ordnung ist?", "Er probiert ihn", ["Er redet mit ihm", "Er wiegt ihn", "Er fragt die Katze"], "Das hat gestern auch jemand getan. Da war noch alles in Ordnung."],
+    ["Der Punsch ist in der Küche in Ordnung und im Salon nicht mehr. Wo ist es passiert?", "Nach der Küche", ["In der Küche", "Beim Einkaufen", "Auf dem Obstbaum"], "Der Koch ist damit aus dem Schneider."]
   ],
-  R: [
-    ["Wer überwacht die Portale und wird unruhig, wenn jemand mit Magie übertreibt?", "Rat des Gleichgewichts", ["Institut der Geheimnisse", "Bund der Zentauren", "Hof von Ondarion"], "Zu viel von etwas merkt immer jemand. Meistens zu spät."],
-    ["Welches Viertel von Harghita liegt neben dem Schattenmarktviertel?", "Rabenfelsviertel", ["Silberbachviertel", "Glockenviertel", "Nebelhafen"], "Beide gehören zur bekanntesten Stadt in Bloodmoon Valley."],
-    ["Was führt ein Alpha?", "Rudel", ["Orden", "Konzil", "Zirkel"], "Er trägt die Verantwortung, wenn zwei etwas anstellen."],
-    ["Welche Welt liegt im Nebelhochland?", "Ravenwood", ["Willow Creek", "Copperdale", "Del Sol Valley"], "Bei Nebel sieht man nicht, wer neben einem steht."]
+  salon: [
+    ["Ein Stück für vier Hände. Wie viele Leute sitzen am Klavier?", "Zwei", ["Einer", "Drei", "Vier"], "Und alle anderen standen drum herum. Fast alle."],
+    ["Zwei spielen im Salon Klavier. Wohin schauen die Gäste?", "Zum Klavier", ["Zum Punsch", "Auf den Boden", "Zum Fernseher"], "Eben. Und wer schaut dann zum Punsch?"],
+    ["Eine Schale Punsch steht den ganzen Abend offen im Salon. Wer kommt an sie heran?", "Jeder", ["Nur der Barkeeper", "Nur der Koch", "Niemand"], "Wirklich jeder. Das macht die Sache nicht einfacher."]
   ],
-  A: [
-    ["Wen verehren viele Vampire in ihren Gebeten und Schwüren?", "Alucard", ["Lucian", "Leviathan", "Ragnar"], "Ob er wirklich ein Gott war, ist bis heute offen."],
-    ["Worin bindet ein Magier seine Essenz, damit ein anderer sie später benutzen kann?", "Amulett", ["Ohrring", "Manschettenknopf", "Haarspange"], "Praktisch, wenn man es selbst nicht gewesen sein will."],
-    ["Von welcher Pflanze liess der Rat alles vernichten, samt Samen und Rezept?", "Atheris Nocturnis", ["Lupus Noctis", "Ghost Pepper", "Ariocarpus"], "Ein paar Reste vom Sud gibt es trotzdem noch."],
-    ["Wie heisst ein Magier, der sich selbst in ein Tier verwandelt?", "Animagus", ["Dhampir", "Deathdealer", "Limina"], "Angeboren. Lernen kann man es nicht."]
+  erstes: [
+    ["Der Kanon beginnt um 23 Uhr. Zehn Minuten später klirrt am Punsch ein Glas. Wann war das?", "23 Uhr 10", ["22 Uhr 50", "23 Uhr", "23 Uhr 40"], "Umgedreht hat sich niemand. Es war gerade so schön."],
+    ["Warum verschliesst man ein kleines Fläschchen mit rotem Wachs?", "Damit keiner aus Versehen trinkt", ["Damit es im Dunkeln leuchtet", "Damit es nach Erdbeere schmeckt", "Damit es besser schwimmt"], "Aus Versehen. Von Absicht war nie die Rede."],
+    ["Womit rührt man in einem fremden Punsch, wenn es niemandem auffallen soll?", "Mit dem Löffel, der schon drin ist", ["Mit einem Regenschirm", "Mit der Stehlampe", "Mit beiden Händen"], "Danach muss nur noch der Löffel verschwinden."]
   ],
-  N: [
-    ["Mit welcher Magie darf man einem Toten fünf Fragen stellen?", "Nekromantie", ["Tarnmagie", "Naturmagie", "Alltagsmagie"], "Fünf Fragen. Kommt euch das bekannt vor?"],
-    ["Wer bewacht im Zauberwald die Mondblume?", "Nymphe", ["Zentaur", "Faun", "Einhorn"], "Sie weiss immer, wer etwas mitgenommen hat."],
-    ["Wie heisst die Stadt am Fjord?", "Nordhaven", ["Brindleton Bay", "Evergreen Harbor", "Gibbi Point"], "Kalt, klar und weit weg von diesem Chateau."],
-    ["Wo planten Blaze, Dennah und Boom Boom etwas Riskantes, das am Ende eskalierte?", "Newcrest", ["Forgotten Hollow", "Henford-on-Bagley", "Magnolia Promenade"], "Es fängt immer damit an, dass einer eine gute Idee hat."]
+  zugabe: [
+    ["Die Zugabe beginnt um halb zwölf. Zehn Minuten später klirrt es wieder. Wann war das?", "23 Uhr 40", ["23 Uhr 10", "23 Uhr 20", "0 Uhr 40"], "Dasselbe Geräusch wie vorhin. Aber andere Schritte."],
+    ["Die Gäste klatschen und wollen nicht aufhören. Was bekommen sie?", "Eine Zugabe", ["Die Rechnung", "Hausverbot", "Ein Taxi"], "Und wieder drehen alle dem Punsch den Rücken zu."],
+    ["Am Punsch klirrt es zweimal, eine halbe Stunde auseinander. Was weiss man damit sicher?", "Es klirrte zweimal", ["Es war zweimal derselbe", "Der Koch war es", "Es war der Wind"], "Mehr weiss man wirklich nicht. Aber man darf sich etwas denken."]
   ],
-  K: [
-    ["Was steht im bekannten Rezept für den Sonnenwende-Trank?", "Knoblauch", ["Zimt", "Orange", "Nelken"], "Die anderen drei gehören in ein ganz anderes Getränk."],
-    ["Wie heisst die Gegenkraft, wenn jemand Magie zum Schaden anderer benutzt?", "Karma", ["Mesmerisation", "Synästhesie", "Portalriss"], "Auch gut gemeint kann zu viel sein."],
-    ["Welches Tier wurde bei einer bekannten Verwandlung zum Pferd?", "Katze", ["Hund", "Huhn", "Hamster"], "Innen drin blieb sie eine Katze."],
-    ["Was braucht es ausser einem Magier, um den Sonnenwende-Trank zu brauen?", "Kessel", ["Badewanne", "Punschschale", "Suppentopf"], "Einfach irgendwo hineinkippen reicht nicht."]
+  abmachung: [
+    ["Zwei giessen dieselbe Pflanze, weil jeder denkt, der andere lässt es. Woran geht sie ein?", "Zu viel Wasser", ["Zu wenig Wasser", "Zu viel Sonne", "Langeweile"], "Beide haben es gut gemeint. Der Pflanze ist das egal."],
+    ["Zwei salzen dieselbe Suppe und sagen einander nichts davon. Wie schmeckt sie?", "Versalzen", ["Perfekt", "Nach nichts", "Süss"], "Reden hätte geholfen. Hilft meistens."],
+    ["„Dann lass ich es eben. Ich verlasse mich darauf, dass du es auch lässt.“ Was braucht so eine Abmachung?", "Zwei, die sich daran halten", ["Einen Notar", "Eine schöne Schrift", "Einen, der sich daran hält"], "Da waren es dann leider null."]
+  ],
+  wirkung: [
+    ["Was macht oft den Unterschied zwischen einem Heilmittel und einem Gift?", "Die Menge", ["Die Farbe", "Die Flasche", "Der Preis"], "Eins hätte gereicht. Das gilt für vieles."],
+    ["Herzklopfen, weiche Knie, und man redet nur noch Unsinn. Was hat man da?", "Man ist verliebt", ["Man hat Hunger", "Man hat Heimweh", "Man ist satt"], "Kann man so etwas eigentlich auch trinken?"],
+    ["Alle trinken aus derselben Schale, und in der Schale ist zu viel von etwas. Wen trifft es?", "Alle, die getrunken haben", ["Nur den Ersten", "Nur den Durstigsten", "Nur den Barkeeper"], "Auch die, die es hineingetan haben."]
+  ],
+  morgen: [
+    ["Niemand erinnert sich an die Nacht. Worauf ist jetzt noch Verlass?", "Auf die Dinge im Haus", ["Auf das eigene Gefühl", "Auf den, der am lautesten redet", "Auf den Barkeeper"], "Dinge trinken keinen Punsch."],
+    ["Was versteckt man nach einem Fest im Rohr einer Toilette?", "Was niemand finden soll", ["Was man täglich braucht", "Das Geschenk für den Koch", "Die gute Tischdecke"], "Und wer zwei Sachen loswerden muss, braucht zwei Verstecke."],
+    ["Alle wachen auf, keiner weiss etwas, und etwas ist passiert. Wer hat ein schlechtes Gewissen?", "Alle ein bisschen", ["Nur der Täter", "Nur die Katze", "Niemand"], "Bei zweien von euch sogar zu Recht."]
   ]
 };
-const GELD = ["100", "5'000", "50'000", "250'000", "1 Million"], ZEIT = 90, FEHLER = 2, ABC = "ABCD";
-const F = (s) => FRAGEN[LOESUNG[s.nr]][s.frage];
+// Ein auffälliger Moment pro Figur, in der Reihenfolge von FIGUREN im Haus.
+// So steht jeder einmal komisch da und keiner öfter als die anderen. Der
+// Moment bleibt immer bei derselben Figur, damit zwei Paare, die das Quiz
+// spielen, einander nichts Widersprüchliches erzählen.
+//   a ist die gesuchte Figur, b, c und d sind drei andere.
+const GAESTE = [
+  (a, b, c, d) => [`Vor ${c} war schon jemand da. ${b} kam nach ${c}, und ${d} kam als Letztes. Wer stand als Erstes beim Punsch?`, "Allein mit dem Punsch. Wie lange, weiss niemand."],
+  (a, b, c, d) => [`Ein Glas ist noch voll. ${b} und ${c} haben ausgetrunken, ${d} holt schon Nachschub. Wem gehört das volle Glas?`, "Keinen Durst gehabt? Oder einen guten Grund?"],
+  (a, b, c, d) => [`${b} war mit ${c} auf der Terrasse, ${c} später mit ${d} im Garten. Wen hat dabei niemand gesehen?`, "Allein unterwegs heisst noch nicht schuldig."],
+  (a, b, c, d) => [`Im Flur steht ein Paar Schuhe. Für ${b} zu gross, für ${c} zu klein, und ${d} hat beide noch an. Wem gehören sie?`, "Wer schleicht denn in Socken durchs Haus?"],
+  (a, b, c, d) => [`${b} ging vor ${c} schlafen, ${c} vor ${d}. Als ${d} ging, brannte im Salon noch Licht. Wer sass noch da?`, "Und was macht man so spät noch allein im Salon?"],
+  (a, b, c, d) => [`Auf dem Gruppenbild steht ${b} links, ${c} rechts und ${d} in der Mitte. Wer hat das Bild gemacht?`, "Praktisch. Wer fotografiert, ist auf keinem Bild."]
+];
+// Wer mitspielt, schickt das Haus mit. Freie Plätze sind leer. Sind es
+// weniger als vier, nimmt das Quiz alle sechs.
+const ALLE = ["Delsyn", "Logan", "Gerda", "Valentin", "Maryama", "Veronika"];
+const LISTE = (new URLSearchParams(location.search).get("gaeste") || "").split(",").slice(0, 6);
+const DABEI = LISTE.filter(Boolean).length >= 4 ? LISTE : ALLE;
+function gastFrage(i) {
+  const andere = []; for (let k = 1; k < 6; k++) { const n = DABEI[(i + k) % 6]; if (n) andere.push(n); }
+  const [b, c, d] = andere, [f, danach] = GAESTE[i](DABEI[i], b, c, d); return [f, DABEI[i], [b, c, d], danach];
+}
+const ABLAUF = ["kueche", "salon", "gast", "erstes", "zugabe", "gast", "abmachung", "gast", "wirkung", "morgen"];
+const GELD = ["100", "500", "1'000", "5'000", "10'000", "50'000", "100'000", "250'000", "500'000", "1 Million"], ZEIT = 90, FEHLER = 3, ABC = "ABCD";
+const F = (s) => s.q;
 function stellen(s) {
-  const n = LOESUNG[s.nr], frei = [0, 1, 2, 3].filter((i) => !s.war.includes(n + i)); s.frage = frei[A.zufall(frei.length)]; s.war.push(n + s.frage);
+  const n = ABLAUF[s.nr], alle = n === "gast" ? [0, 1, 2, 3, 4, 5].filter((i) => DABEI[i]) : [0, 1, 2]; let frei = alle.filter((i) => !s.war.includes(n + i)); if (!frei.length) frei = alle;
+  const i = frei[A.zufall(frei.length)]; s.war.push(n + i); s.q = n === "gast" ? gastFrage(i) : ABEND[n][i];
   s.folge = A.mischen([0, 1, 2, 3]); s.wahl = [-1, -1]; s.weg = []; s.phase = "frage"; s.uhr = ZEIT; s.publikum = null; s.rat = null;
 }
 const antwort = (s, k) => (s.folge[k] ? F(s)[2][s.folge[k] - 1] : F(s)[1]), richtig = (s) => s.folge.indexOf(0);
@@ -65,17 +95,22 @@ const JOKER = [{ id: "halb", t: "50 : 50", se: 0 }, { id: "publikum", t: "Publik
 const FELD = [0, 1, 2, 3].map((k) => ({ x: k % 2 ? 508 : 40, y: k < 2 ? 424 : 488, b: 452, h: 52 }));
 const drauf = (p, x, y) => x > p.x && y > p.y && x < p.x + p.b && y < p.y + p.h;
 function sechs(c, x, y, b, h, voll, rand, dick) { const e = h / 2; c.beginPath(); c.moveTo(x, y + e); c.lineTo(x + e, y); c.lineTo(x + b - e, y); c.lineTo(x + b, y + e); c.lineTo(x + b - e, y + h); c.lineTo(x + e, y + h); c.closePath(); c.fillStyle = voll; c.fill(); c.strokeStyle = rand; c.lineWidth = dick || 2; c.stroke(); }
+// Lange Fragen gehen über zwei Zeilen, möglichst gleich lang
+function zeilen(c, t, farbe) {
+  c.font = "600 22px sans-serif"; if (c.measureText(t).width < 850) { A.text(t, 500, 384, 22, farbe, "center", true); return; }
+  const w = t.split(" "); let best = 1, d = 1e9; for (let i = 1; i < w.length; i++) { const u = Math.abs(w.slice(0, i).join(" ").length - w.slice(i).join(" ").length); if (u < d) { d = u; best = i; } }
+  A.text(w.slice(0, best).join(" "), 500, 371, 19, farbe, "center", true); A.text(w.slice(best).join(" "), 500, 396, 19, farbe, "center", true);
+}
 A.starten({
   id: "tv", titel: "Die Quizshow", chatImmer: true, chatText: "Beratet euch", bild: ["spielzimmer.jpg", 0, 0, 100, 100], dunkel: .9, geschafft: "Eine Million Simoleons!",
-  text: (s) => "<p>Der Fernseher läuft noch. Ihr seid in der Sendung. Fünf Fragen trennen euch von einer Million Simoleons.</p><p>" + (A.allein ? "Ein Klick wählt eine Antwort, ein zweiter loggt sie ein." : "Eine Antwort gilt erst, wenn ihr <b>beide dieselbe</b> anklickt. Beratet euch im Chat.") + " Zwei Fehler verzeiht die Regie.</p><p>" + (A.allein ? "Alle drei Joker gehören dir." : s ? 'Du hast den Joker <b class="warm">Barkeeper</b>, ' + A.sicher(A.er) + " hat 50 : 50. Das Publikum dürft ihr beide fragen." : 'Du hast den Joker <b class="blau">50 : 50</b>, ' + A.sicher(A.er) + " hat den Barkeeper. Das Publikum dürft ihr beide fragen.") + " Jeder Joker geht nur einmal.</p>",
-  neu() { const s = { nr: 0, fehler: 0, joker: [], war: [], gut: [], klick: 0, warte: 0 }; stellen(s); return s; },
+  text: (s) => "<p>Der Fernseher läuft noch. Ihr seid in der Sendung. Zehn Fragen über den gestrigen Abend trennen euch von einer Million Simoleons.</p><p>" + (A.allein ? "Ein Klick wählt eine Antwort, ein zweiter loggt sie ein." : "Eine Antwort gilt erst, wenn ihr <b>beide dieselbe</b> anklickt. Beratet euch im Chat.") + " Drei Fehler verzeiht die Regie.</p><p>" + (A.allein ? "Alle drei Joker gehören dir." : s ? 'Du hast den Joker <b class="warm">Barkeeper</b>, ' + A.sicher(A.er) + " hat 50 : 50. Das Publikum dürft ihr beide fragen." : 'Du hast den Joker <b class="blau">50 : 50</b>, ' + A.sicher(A.er) + " hat den Barkeeper. Das Publikum dürft ihr beide fragen.") + " Jeder Joker geht nur einmal.</p>",
+  neu() { const s = { nr: 0, fehler: 0, joker: [], war: [], klick: 0, warte: 0 }; stellen(s); return s; },
   schritt(s, dt) {
     if (s.phase === "frage") { s.uhr -= dt; if (s.uhr <= 0) { s.phase = "falsch"; s.warte = 3.5; s.fehler++; s.zuspaet = true; } return; }
     s.warte -= dt; if (s.warte > 0) return;
-    if (s.phase === "log") { const ok = s.wahl[0] === richtig(s); s.phase = ok ? "richtig" : "falsch"; s.warte = 4; s.zuspaet = false; if (ok) s.gut.push(F(s)[1]); else s.fehler++; }
-    else if (s.phase === "richtig") { if (s.nr === 4) { s.phase = "schluss"; s.warte = 7; } else { s.nr++; stellen(s); } }
+    if (s.phase === "log") { const ok = s.wahl[0] === richtig(s); s.phase = ok ? "richtig" : "falsch"; s.warte = 4; s.zuspaet = false; if (!ok) s.fehler++; }
+    else if (s.phase === "richtig") { if (s.nr === 9) s.fertig = "gut"; else { s.nr++; stellen(s); } }
     else if (s.phase === "falsch") { if (s.fehler > FEHLER) s.fertig = "schlecht"; else stellen(s); }
-    else if (s.phase === "schluss") s.fertig = "gut";
   },
   tu(s, wer, z) {
     if (s.phase !== "frage") return;
@@ -92,10 +127,10 @@ A.starten({
   },
   druck(x, y) { const j = JOKER.find((q) => drauf(q, x, y)); if (j) { A.tu({ joker: j.id }); return; } const k = FELD.findIndex((f) => drauf(f, x, y)); if (k >= 0) A.tu({ k }); },
   taste(k, an, pfeil) { const i = "1234".indexOf(k); if (an && i >= 0 && k) A.tu({ k: i }); },
-  kopf: (s) => "Frage <b>" + (s.nr + 1) + "</b> von 5 · " + (s.fehler ? s.fehler + " von " + FEHLER + " Fehlern verbraucht" : "noch kein Fehler"),
+  kopf: (s) => "Frage <b>" + (s.nr + 1) + "</b> von 10 · " + (s.fehler ? s.fehler + " von " + FEHLER + " Fehlern verbraucht" : "noch kein Fehler"),
   verloren: () => "Die Regie blendet aus. Kein Geld, kein Applaus. Beim nächsten Mal kommen andere Fragen.",
   malen(c, s, t) {
-    A.wenn("ph", s.phase + s.nr + s.fehler, () => { if (s.phase === "log") [0, 1, 2, 3, 4, 5].forEach((i) => setTimeout(() => A.ton(82 + i * 5, .3, "sawtooth", .07), i * 360)); if (s.phase === "richtig") A.klang([523, 659, 784, 1047], .09); if (s.phase === "falsch") A.ton(196, .9, "sawtooth", .09, 82); if (s.phase === "schluss") A.klang([392, 523, 659, 784, 1047, 1319], .12); });
+    A.wenn("ph", s.phase + s.nr + s.fehler, () => { if (s.phase === "log") [0, 1, 2, 3, 4, 5].forEach((i) => setTimeout(() => A.ton(82 + i * 5, .3, "sawtooth", .07), i * 360)); if (s.phase === "richtig") A.klang(s.nr === 9 ? [392, 523, 659, 784, 1047, 1319] : [523, 659, 784, 1047], s.nr === 9 ? .12 : .09); if (s.phase === "falsch") A.ton(196, .9, "sawtooth", .09, 82); });
     A.wenn("kl", s.klick, () => A.ton(440, .08, "square", .05)); A.wenn("jo", s.joker.length, (v) => v && A.klang([660, 880, 660], .08));
     // Studio
     A.kasten(8, 6, 984, 548, 26, "#0a0a1c", "#3a3428", 8); c.save(); c.beginPath(); c.roundRect(12, 10, 976, 540, 22); c.clip();
@@ -104,25 +139,21 @@ A.starten({
     c.beginPath(); c.ellipse(410, 306, 300, 16, 0, 0, 7); c.fillStyle = "rgba(120,130,255,.2)"; c.fill(); c.strokeStyle = "rgba(170,180,255,.5)"; c.lineWidth = 2; c.stroke();
     [0, 1].forEach((k) => { const x = k ? 520 : 300; A.figurMalen(A.figur[k], x, 300, 150, !k); c.beginPath(); c.moveTo(x - 52, 246); c.lineTo(x + 52, 246); c.lineTo(x + 38, 322); c.lineTo(x - 38, 322); c.closePath(); c.fillStyle = "#1c1b46"; c.fill(); c.strokeStyle = A.FARBE[k]; c.lineWidth = 3; c.stroke(); const w = s.wahl[k]; A.text(A.allein && k ? "" : w < 0 ? "?" : ABC[w], x, 280, 34, A.FARBE[k], "center", true); A.text(k === A.seite ? "Du" : A.allein ? "Übungspartner" : A.er, x, 338, 15, A.FARBE[k]); });
     // Gewinnleiter
-    A.kasten(802, 20, 178, 196, 10, "rgba(6,6,24,.8)", "#4a4a9a", 1.5); GELD.forEach((w, i) => { const y = 192 - i * 38, hier = i === s.nr, da = i < s.gut.length; if (hier) A.kasten(808, y - 17, 166, 34, 6, "#d98a1e"); A.text(i + 1, 826, y, 16, hier ? "#14100a" : da ? "#8fd49a" : "#8f8fc8"); A.text(w, 966, y, 18, hier ? "#14100a" : da ? "#8fd49a" : i === 4 ? "#fff" : "#c9c9f0", "right", true); });
+    A.kasten(802, 20, 178, 316, 10, "rgba(6,6,24,.8)", "#4a4a9a", 1.5); GELD.forEach((w, i) => { const y = 318 - i * 31, hier = i === s.nr, da = i < s.nr; if (hier) A.kasten(808, y - 14, 166, 28, 6, "#d98a1e"); A.text(i + 1, 828, y, 15, hier ? "#14100a" : da ? "#8fd49a" : "#8f8fc8"); A.text(w, 966, y, 17, hier ? "#14100a" : da ? "#8fd49a" : i === 9 ? "#fff" : "#c9c9f0", "right", true); });
     // Joker und Uhr
     JOKER.forEach((j) => { const weg = s.joker.includes(j.id), mein = A.allein || j.se < 0 || j.se === A.seite, u = mein && !weg && A.maus && drauf(j, ...A.maus); c.globalAlpha = weg ? .3 : mein ? 1 : .6; c.beginPath(); c.ellipse(j.x + 55, j.y + 22, 55, 22, 0, 0, 7); c.fillStyle = u ? "#3d3ca0" : "#17163f"; c.fill(); c.strokeStyle = j.se < 0 || A.allein ? "#b9b9f5" : A.FARBE[j.se]; c.lineWidth = 2; c.stroke(); A.text(j.t, j.x + 55, j.y + 23, 16, "#fff", "center", true); if (weg) A.strich([[j.x + 14, j.y + 38], [j.x + 96, j.y + 6]], "#e8705a", 4); c.globalAlpha = 1; });
     if (s.phase === "frage") { const u = s.uhr / ZEIT; c.beginPath(); c.arc(410, 200, 32, -Math.PI / 2, -Math.PI / 2 + u * Math.PI * 2); c.strokeStyle = u < .2 ? "#ff6a5a" : "#b9b9f5"; c.lineWidth = 6; c.stroke(); A.text(Math.ceil(s.uhr), 410, 202, 24, "#fff", "center", true); }
     if (s.publikum && s.phase === "frage") { A.kasten(612, 232, 178, 112, 8, "rgba(6,6,24,.9)", "#4a4a9a", 1.5); s.publikum.forEach((p, k) => { const x = 634 + k * 40; A.kasten(x, 318 - p * .8, 24, p * .8 + 1, 2, "#7d7df0"); A.text(ABC[k], x + 12, 331, 14, "#fff"); A.text(p, x + 12, 310 - p * .8, 13, "#c9c9f0"); }); }
     if (s.rat !== null && s.phase === "frage") { const b = A.lade("../bilder/figuren/barkeeper.webp"); A.kasten(22, 78, 200, 196, 10, "rgba(6,6,24,.88)", A.FARBE[1], 1.5); if (b) c.drawImage(b, 34, 90, 68, 118); A.text("Ich würde", 158, 118, 16, "#ded6c2"); A.text(ABC[s.rat], 158, 156, 42, "#f0c173", "center", true); A.text("nehmen.", 158, 192, 16, "#ded6c2"); A.text("Aber ich habe auch", 122, 232, 14, "#a39b8a"); A.text("vom Punsch getrunken.", 122, 250, 14, "#a39b8a"); }
     // Frage und Antworten
-    if (s.phase === "schluss") {
-      sechs(c, 24, 352, 952, 62, "#11103a", "#f0c173", 3); A.text("Eure fünf Antworten", 500, 384, 24, "#ffe2a0", "center", true);
-      const u = 7 - s.warte; s.gut.forEach((w, i) => { const x = 116 + i * 192, z = Math.max(0, Math.min(1, u - 2.2)); c.globalAlpha = 1 - z * .8; A.text(w.length > 17 ? w.split(" ").slice(0, 1) + " …" : w, x, 446, 17, "#c9c9f0"); c.globalAlpha = 1; if (z) A.text(w[0], x, 502, 26 + z * 36, "#f0c173", "center", true); });
-    } else {
-      const f = F(s); sechs(c, 24, 352, 952, 62, "#11103a", "#b9b9f5", 2.5); c.font = "600 22px sans-serif"; const lang = c.measureText(f[0]).width > 860;
-      if (s.phase === "richtig" || s.phase === "falsch") A.text(s.phase === "richtig" ? f[3] : s.zuspaet ? "Zeit um! Richtig wäre: " + f[1] : "Leider falsch. Richtig wäre: " + f[1], 500, 384, 21, s.phase === "richtig" ? "#a9e6b3" : "#ffb0a4", "center", true);
-      else A.text(f[0], 500, 384, lang ? 19 : 22, "#fff", "center", true);
+    {
+      const f = F(s), aus = s.phase === "richtig" || s.phase === "falsch"; sechs(c, 24, 350, 952, 66, "#11103a", "#b9b9f5", 2.5);
+      zeilen(c, s.phase === "richtig" ? f[3] : s.phase === "falsch" ? (s.zuspaet ? "Zeit um! " : "Leider falsch. ") + "Richtig wäre: " + f[1] : f[0], s.phase === "richtig" ? "#a9e6b3" : aus ? "#ffb0a4" : "#fff");
       FELD.forEach((p, k) => {
         if (s.weg.includes(k)) { sechs(c, p.x, p.y, p.b, p.h, "#0a0a22", "#2c2c5c", 1.5); return; } const an = s.wahl.map((w, i) => (w === k ? i : -1)).filter((i) => i >= 0), r = richtig(s) === k, u = s.phase === "frage" && A.maus && drauf(p, ...A.maus);
         const blink = A.RUHIG || Math.floor(t * 5) % 2, voll = (s.phase === "richtig" || s.phase === "falsch") && r ? (blink ? "#2f8a4c" : "#1f5c34") : s.phase === "falsch" && an.length ? "#8a2f28" : (s.phase === "log" && an.length) || an.length === 2 ? "#d98a1e" : u ? "#2c2b80" : "#11103a";
-        sechs(c, p.x, p.y, p.b, p.h, voll, an.length === 1 ? A.FARBE[A.allein ? 0 : an[0]] : "#8f8fe0", an.length ? 4 : 2); A.text(ABC[k], p.x + 48, p.y + 27, 21, "#f0c173", "center", true); A.text(antwort(s, k), p.x + 74, p.y + 27, 20, "#fff", "left", true);
-        if (s.phase === "frage" && an.length === 1) A.text(A.allein ? "Sicher?" : an[0] === A.seite ? "du" : A.er + " meint", p.x + p.b - 34, p.y + 27, 15, A.FARBE[A.allein ? 0 : an[0]], "right");
+        sechs(c, p.x, p.y, p.b, p.h, voll, an.length === 1 ? A.FARBE[A.allein ? 0 : an[0]] : "#8f8fe0", an.length ? 4 : 2); A.text(ABC[k], p.x + 48, p.y + 27, 21, "#f0c173", "center", true); { const w = antwort(s, k); c.font = "600 20px sans-serif"; const b = c.measureText(w).width; A.text(w, p.x + 74, p.y + 27, b > 270 ? Math.max(15, 20 * 270 / b) : 20, "#fff", "left", true); }
+        if (s.phase === "frage" && an.length === 1) A.text(A.allein ? "Sicher?" : an[0] === A.seite ? "du" : A.er, p.x + p.b - 34, p.y + 27, 15, A.FARBE[A.allein ? 0 : an[0]], "right");
       });
     }
     if (!A.RUHIG) { c.fillStyle = "rgba(0,0,0,.09)"; for (let y = 10; y < 550; y += 4) c.fillRect(10, y, 980, 1.5); } c.restore();

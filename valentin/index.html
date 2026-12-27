@@ -3867,7 +3867,7 @@ const AUFGABEN = {
   kissen:     ["Die Kissenschlacht", "Rauf aufs Bett, gegeneinander, bis ein Kissen aufreisst."],
   angeln:     ["Angeln in der Wanne", "In der Wanne schwimmt allerhand. Ihr hängt beide am selben Fang."],
   sauna:      ["Die Sauna", "Der Ofen ist kalt. Einer legt Holz nach, der andere giesst auf."],
-  tv:         ["Die Quizshow", "Fünf Fragen bis zur Million. Eine Antwort gilt erst, wenn ihr euch einig seid."]
+  tv:         ["Die Quizshow", "Zehn Fragen über gestern Abend, bis zur Million. Eine Antwort gilt erst, wenn ihr euch einig seid."]
 };
 var aufgabeOffen = false;       // var, weil weiter oben schon danach gefragt wird
 let aufgabeBau = null, aufgabeWelche = "";
@@ -3916,7 +3916,9 @@ function aufgabeStarten(id, mit) {
                  "&kanal=" + u(id + "-" + [netzIch, partnerId].sort().join("-")) +
                  (mit.name ? "&partnername=" + u(mit.name) : "") +
                  (mit.figur ? "&partnerfigur=" + u(mit.figur) : "") : "") +
-    namensAnhang() + ruhigAnhang() + (hatFund(id) ? "&hab=1" : "");
+    namensAnhang() + ruhigAnhang() + (hatFund(id) ? "&hab=1" : "") +
+    // Das Quiz fragt nach den Gästen. Freie Plätze bleiben leer.
+    (id === "tv" ? "&gaeste=" + u(Object.keys(FIGUREN).map((n) => (belegt[n] ? FIGUREN[n].name : "")).join(",")) : "");
   setTimeout(() => { try { aufgabeBau.rahmen.contentWindow.focus(); } catch (e) {} }, 60);
 }
 
