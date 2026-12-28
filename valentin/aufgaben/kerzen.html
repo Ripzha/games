@@ -15,19 +15,21 @@
 //   Runde 1  alle sollen brennen, jede schaltet ihre Nachbarn mit
 //   Runde 2  nur bestimmte sollen brennen, und welche von deinen das sind,
 //            sieht nur der andere
-//   Runde 3  dazu wirkt jede Kerze anders, je nach Höhe
+//   Runde 3  dazu gibt es kurze Kerzen, die nur sich selbst schalten
 // Gemischt wird vom Ziel aus rückwärts, darum geht jede Runde auf.
-const N = 10, ZUEGE = [3, 3, 4];
-const HOCH = [34, 58, 88];                           // kurz, mittel, hoch
+const N = 10, ZUEGE = [2, 2, 3];
+const HOCH = [32, 74];                               // kurz, lang
 const ort = (i) => { const w = i / N * Math.PI * 2 - Math.PI / 2; return [500 + Math.cos(w) * 330, 330 + Math.sin(w) * 135]; };
-const wirkt = (art, i) => (art[i] === 0 ? [i] : art[i] === 1 ? [i, (i + 1) % N, (i + N - 1) % N] : [i, (i + N / 2) % N]);
+const wirkt = (art, i) => (art[i] ? [i, (i + 1) % N, (i + N - 1) % N] : [i]);
 const um = (an, art, i) => wirkt(art, i).forEach((k) => (an[k] = !an[k]));
 const passt = (s) => s.an.every((a, i) => a === s.ziel[i]);
+// Käme eine Farbe allein ans Ziel? Dann wird neu gemischt, es soll beide brauchen
+const alleinLoesbar = (s) => [0, 1].some((f) => [...Array(32).keys()].some((m) => { const an = s.an.slice(); for (let k = 0; k < 5; k++) if (m >> k & 1) um(an, s.art, k * 2 + f); return an.every((a, i) => a === s.ziel[i]); }));
 function mischeKerzen(s, r) {
   s.runde = r; s.pause = 0;
-  s.art = r === 2 ? A.mischen([0, 0, 1, 1, 1, 1, 2, 2, 2, 2]) : Array(N).fill(1);
+  s.art = r === 2 ? A.mischen([0, 0, 0, 0, 1, 1, 1, 1, 1, 1]) : Array(N).fill(1);
   s.ziel = r ? A.mischen([1, 1, 1, 1, 1, 1, 0, 0, 0, 0].map(Boolean)) : Array(N).fill(true);
-  do { s.an = s.ziel.slice(); const l = A.mischen([...Array(N).keys()]).slice(0, ZUEGE[r]); s.beide = l.some((i) => i % 2) && l.some((i) => !(i % 2)); l.forEach((i) => um(s.an, s.art, i)); } while (!s.beide || s.an.filter((a, i) => a !== s.ziel[i]).length < 4);
+  do { s.an = s.ziel.slice(); const l = A.mischen([...Array(N).keys()]).slice(0, ZUEGE[r]); l.forEach((i) => um(s.an, s.art, i)); } while (alleinLoesbar(s) || s.an.filter((a, i) => a !== s.ziel[i]).length < 4);
   s.start = s.an.slice(); return s;
 }
 const nah = (x, y) => { let b = -1, d = 62; for (let i = 0; i < N; i++) { const [a, e] = ort(i), w = Math.hypot(x - a, y - e + 38); if (w < d) { d = w; b = i; } } return b; };
@@ -40,14 +42,13 @@ A.starten({
   schritt(s, dt) { if (!passt(s)) return; s.pause += dt; if (s.pause < 1.8) return; if (s.runde === 2) s.fertig = "gut"; else mischeKerzen(s, s.runde + 1); },
   tu(s, wer, z) { if (s.pause) return; if (z.neu) { s.an = s.start.slice(); s.zuege++; return; } if (!(z.i >= 0 && z.i < N)) return; if (A.allein || z.i % 2 === wer) { um(s.an, s.art, z.i); s.zuege++; } },
   druck(x, y) { if (x > RESET.x && x < RESET.x + RESET.b && y > RESET.y && y < RESET.y + RESET.h) { A.tu({ neu: 1 }); return; } const i = nah(x, y); if (i < 0) return; if (A.darf(i % 2)) A.tu({ i }); else A.ton(110, .12, "square", .04); },
-  kopf: (s) => "Runde <b>" + (s.runde + 1) + "</b> von 3 · " + ["alle sollen brennen", "nur die mit Flammenzeichen sollen brennen", "jede Kerze wirkt anders, je nach Höhe"][s.runde],
+  kopf: (s) => "Runde <b>" + (s.runde + 1) + "</b> von 3 · " + ["alle sollen brennen", "nur die mit Flammenzeichen sollen brennen", "kurze Kerzen schalten nur sich selbst"][s.runde],
   malen(c, s, t) {
     A.wenn("z", s.zuege, () => A.ton(420, .25, "sine", .1, 760)); A.wenn("ok", s.pause > 0, (v) => v && A.klang([523, 659, 784], .1));
     c.beginPath(); c.ellipse(500, 336, 330, 135, 0, 0, 7); c.strokeStyle = "#120f0b"; c.lineWidth = 24; c.stroke(); c.strokeStyle = "#8a6a30"; c.lineWidth = 14; c.stroke(); c.strokeStyle = "#d9b469"; c.lineWidth = 3; c.stroke();
     const hell = s.an.filter(Boolean).length / N, g = c.createRadialGradient(500, 330, 20, 500, 330, 420);
     g.addColorStop(0, "rgba(255,190,90," + hell * .28 + ")"); g.addColorStop(1, "rgba(255,190,90,0)"); c.fillStyle = g; c.fillRect(0, 0, A.B, A.H);
     const u = A.maus ? nah(...A.maus) : -1, mit = u >= 0 && A.darf(u % 2) ? wirkt(s.art, u) : [];
-    if (mit.length === 2) { c.setLineDash([6, 10]); A.strich(mit.map((i) => ort(i)), "rgba(255,255,255,.35)", 3); c.setLineDash([]); }
     const flamme = (x, y, m, w) => [["#ff9d3a", 1], ["#ffe9a8", .55]].forEach(([fa, n]) => { c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 15 * n * m, y - 12 * m, x + w, y - 38 * n * m); c.quadraticCurveTo(x - 15 * n * m, y - 12 * m, x, y); c.fillStyle = fa; c.fill(); });
     [...Array(N).keys()].sort((a, b) => ort(a)[1] - ort(b)[1]).forEach((i) => {
       const [x, y] = ort(i), f = A.FARBE[i % 2], h = HOCH[s.art[i]];
@@ -67,7 +68,7 @@ A.starten({
       const r = s.runde && sehe(i), gut = s.an[i] === s.ziel[i]; A.kasten(x - 27, y + 14, 54, 26, 7, "rgba(16,14,11,.92)", r ? (gut ? "#8fd49a" : "#e08a6a") : "#5a4a2c", 2); A.text(i + 1, x - 13, y + 28, 15, f, "center", true);
       if (!s.runde) flamme(x + 12, y + 36, .5, 0); else if (!r) A.text("?", x + 12, y + 28, 16, "#a39b8a", "center", true); else if (s.ziel[i]) flamme(x + 12, y + 36, .5, 0); else { A.strich([[x + 6, y + 21], [x + 18, y + 33]], "#a39b8a", 3); A.strich([[x + 18, y + 21], [x + 6, y + 33]], "#a39b8a", 3); }
     });
-    if (s.runde === 2) { A.text("kurz: nur sie selbst", 500, 290, 15, "#ded6c2"); A.text("mittel: auch beide Nachbarn", 500, 312, 15, "#ded6c2"); A.text("hoch: auch die gegenüber", 500, 334, 15, "#ded6c2"); }
+    if (s.runde === 2) { A.text("Kurze Kerzen schalten nur sich selbst.", 500, 300, 16, "#ded6c2"); A.text("Lange nehmen beide Nachbarn mit.", 500, 324, 16, "#ded6c2"); }
     else if (s.runde === 1) { A.text("Flamme heisst brennen, Kreuz heisst aus.", 500, 300, 16, "#ded6c2"); if (!A.allein) A.text("Beim Fragezeichen weiss es nur " + A.er + ".", 500, 324, 16, "#ded6c2"); }
     if (s.pause) { A.kasten(330, 268, 340, 84, 14, "rgba(16,14,11,.92)", "#c9a06a"); A.text(s.runde === 2 ? "Geschafft" : "Runde " + (s.runde + 1) + " geschafft", 500, 311, 28, "#ffe2a0", "center", true); }
     A.kasten(RESET.x, RESET.y, RESET.b, RESET.h, 8, "#3a2f12", "#5a4a1c"); A.text("Von vorn", 500, RESET.y + 20, 16, "#f0c173");
