@@ -12,40 +12,57 @@
 <script src="gemeinsam.js"></script>
 <script>
 // Jeder hat sechs Bedienteile vor sich und eine Anweisung, die meistens
-// für das Pult des anderen gilt. Also vorlesen, zuhören und drücken.
-// Ohne Telefon reicht der Chat, deshalb ist viel Zeit pro Anweisung.
-const NAMEN = A.mischen(["Mondlicht", "Nebelwerfer", "Kronleuchter", "Fledermäuse", "Weinkeller", "Wendeltreppe", "Geisterbahn", "Zugbrücke", "Orgel", "Knoblauch", "Donner", "Rosenduft", "Spinnweben", "Weckruf", "Sargdeckel", "Kaminfeuer"]);
-const ARTEN = ["schalter", "stufen", "taste", "stufen", "schalter", "taste"];
-const ZIEL = 12;
-const PLATZ = (seite, i) => ({ x: (A.allein ? (seite ? 510 : 20) : 70) + (i % 3) * (A.allein ? 158 : 292), y: 196 + ((i / 3) | 0) * 178, b: A.allein ? 150 : 276, h: 168 });
-const zeitFuer = (s) => (A.allein ? 14 : 30) - s.gut * .6;
+// für das Pult des anderen gilt. Drei Bildschirme wollen Strom:
+//   1  die Anweisung nennt das Bedienteil beim Namen
+//   2  sie umschreibt es nur noch, einer von beiden muss darauf kommen
+//   3  dazu kommen Überspannungen, da müssen beide gleichzeitig erden
+const RAETSEL = {
+  Mondlicht: "Was nachts von oben scheint", Nebelwerfer: "Was einem die Sicht nimmt", Kronleuchter: "Was an der Decke glitzert", "Fledermäuse": "Was kopfüber schläft",
+  Weinkeller: "Wo die guten Flaschen liegen", Wendeltreppe: "Was sich im Kreis nach oben windet", Geisterbahn: "Wo man fürs Erschrecken bezahlt", "Zugbrücke": "Was man bei ungebetenem Besuch hochzieht",
+  Orgel: "Was Pfeifen hat und in der Kirche steht", Knoblauch: "Was Vampire nicht riechen können", Donner: "Was nach dem Blitz kommt", Rosenduft: "Was am Valentinstag in der Luft liegt",
+  Spinnweben: "Was in alten Ecken hängt", Weckruf: "Was am Morgen keiner hören will", Sargdeckel: "Was ein Vampir abends aufklappt", Kaminfeuer: "Was im Winter knistert"
+};
+const ARTEN = ["schalter", "stufen", "taste", "stufen", "schalter", "taste"], VOLL = [6, 6, 7], BLITZ = 12, ERDEN = 1.2;
+const PLATZ = (seite, i) => ({ x: (A.allein ? (seite ? 510 : 20) : 70) + (i % 3) * (A.allein ? 158 : 292), y: 206 + ((i / 3) | 0) * 174, b: A.allein ? 150 : 276, h: 164 });
+const zeitFuer = (s) => (A.allein ? 15 : 32) + (s.stufe ? 6 : 0) - s.gut * .3;
 function befehl(s, fuer) {
   const drueben = Math.random() < .75 ? 1 - fuer : fuer, besetzt = s.b.filter(Boolean).map((b) => b.seite + "-" + b.i);
   let i; do i = A.zufall(6); while (besetzt.includes(drueben + "-" + i));
-  const t = s.pult[drueben][i]; let wert = 1, text;
-  if (t.art === "schalter") { wert = t.w ? 0 : 1; text = t.name + (wert ? " einschalten" : " ausschalten"); }
-  if (t.art === "stufen") { do wert = A.zufall(5); while (wert === t.w); text = t.name + " auf " + wert; }
-  if (t.art === "taste") text = t.name + " drücken";
-  return { seite: drueben, i, wert, text, rest: zeitFuer(s), voll: zeitFuer(s) };
+  const t = s.pult[drueben][i]; let wert = 1, was = "drücken";
+  if (t.art === "schalter") { wert = t.w ? 0 : 1; was = wert ? "einschalten" : "ausschalten"; }
+  if (t.art === "stufen") { do wert = A.zufall(5); while (wert === t.w); was = "auf " + wert + " stellen"; }
+  return { seite: drueben, i, wert, text: s.stufe ? RAETSEL[t.name] : t.name, was, rest: zeitFuer(s), voll: zeitFuer(s) };
+}
+function pultBauen(s) {
+  const n = A.mischen(Object.keys(RAETSEL)); s.pult = [0, 1].map((se) => A.mischen(ARTEN).map((art, i) => ({ art, name: n[se * 6 + i], w: art === "stufen" ? A.zufall(5) : 0 })));
+  s.b = [null, null]; s.b[0] = befehl(s, 0); s.b[1] = befehl(s, 1); s.strom = 2; s.bis = 14; s.blitz = 0; s.halt = [false, false]; s.erde = 0; return s;
 }
 const erledigt = (s, seite, i, wert) => s.b.findIndex((b) => b && b.seite === seite && b.i === i && (s.pult[seite][i].art === "taste" || b.wert === wert));
 A.starten({
-  id: "schaltpult", titel: "Das Schaltpult", chatImmer: true, chatText: "Lies deine Anweisung vor", bild: ["geheimraum.jpg", 2, 8, 50, 82], dunkel: .8, geschafft: "Strom ist da",
-  text: () => "<p>Oben steht deine Anweisung. " + (A.allein ? "Such den passenden Schalter auf einem der beiden Pulte." : "Den Schalter dazu hat aber meistens " + A.sicher(A.er) + ". Lies sie vor, und hör zu, was du drücken sollst. Am Telefon macht das am meisten Spass, mit dem Chat geht es auch.") + "</p><p>Jede Anweisung lädt den Strom auf, jede verpasste kostet etwas.</p>",
-  neu() {
-    const n = A.mischen(NAMEN), pult = [0, 1].map((se) => ARTEN.map((art, i) => ({ art, name: n[se * 6 + i], w: art === "stufen" ? A.zufall(5) : 0 })));
-    const s = { pult, strom: 4, gut: 0, falsch: 0, b: [null, null] }; s.b[0] = befehl(s, 0); s.b[1] = befehl(s, 1); return s;
-  },
+  id: "schaltpult", titel: "Das Schaltpult", chatImmer: true, chatText: "Schreib deine Anweisung hier rein", bild: ["geheimraum.jpg", 2, 8, 50, 82], dunkel: .8, geschafft: "Strom ist da",
+  text: () => "<p>Drei Bildschirme brauchen Strom. Oben steht deine Anweisung. " + (A.allein ? "Such den passenden Schalter auf einem der beiden Pulte." : "Den Schalter dazu hat aber meistens " + A.sicher(A.er) + ". Schreib sie in den Chat, und lies mit, was du drücken sollst.") + "</p><p>Ab dem zweiten Bildschirm werden die Anweisungen rätselhaft. Beim dritten schlägt der Blitz ein. Dann müsst ihr " + (A.allein ? "die <b>Leertaste halten</b>" : "<b>beide gleichzeitig die Leertaste halten</b>") + " oder auf den Blitz drücken.</p>",
+  neu: () => pultBauen({ stufe: 0, gut: 0, falsch: 0, pause: 0 }),
+  loslassen() { if (A.laeuft) A.tu({ halt: false }); },
   schritt(s, dt) {
-    [0, 1].forEach((k) => { s.b[k].rest -= dt; if (s.b[k].rest <= 0) { s.strom -= 1; s.falsch++; s.b[k] = null; s.b[k] = befehl(s, k); } });
-    if (s.strom <= 0) s.fertig = "schlecht"; else if (s.strom >= ZIEL) s.fertig = "gut";
+    if (s.pause) { s.pause += dt; if (s.pause > 2.4) { s.pause = 0; if (s.stufe === 2) s.fertig = "gut"; else { s.stufe++; pultBauen(s); } } return; }
+    if (s.blitz) {
+      s.blitz -= dt; s.erde = s.halt[A.allein ? A.seite : 0] && s.halt[A.allein ? A.seite : 1] ? s.erde + dt : 0;
+      if (s.erde > ERDEN) { s.blitz = 0; s.gut++; s.strom++; s.bis = 20; } else if (s.blitz <= 0) { s.blitz = 0; s.strom -= 2; s.falsch++; s.bis = 20; }
+    } else {
+      [0, 1].forEach((k) => { s.b[k].rest -= dt; if (s.b[k].rest <= 0) { s.strom--; s.falsch++; s.b[k] = null; s.b[k] = befehl(s, k); } });
+      if (s.stufe === 2 && (s.bis -= dt) <= 0) { s.blitz = BLITZ; s.erde = 0; s.halt = [false, false]; }
+    }
+    if (s.strom <= 0) s.fertig = "schlecht"; else if (s.strom >= VOLL[s.stufe]) s.pause = .01;
   },
   tu(s, wer, z) {
+    if (z.halt !== undefined) { s.halt[wer] = !!z.halt; return; } if (s.pause || s.blitz) return;
     const se = A.allein ? z.seite : wer, t = s.pult[se] && s.pult[se][z.i]; if (!t) return;
-    if (t.art !== "taste") t.w = Math.max(0, Math.min(4, z.w | 0)); else t.w++;
-    const k = erledigt(s, se, z.i, t.w); if (k >= 0) { s.gut++; s.strom += 1; s.b[k] = null; s.b[k] = befehl(s, k); }
+    if (t.art !== "taste") t.w = Math.max(0, Math.min(4, z.w | 0)); else t.w = (t.w + 1) % 100;
+    const k = erledigt(s, se, z.i, t.w); if (k >= 0) { s.gut++; s.strom++; s.b[k] = null; s.b[k] = befehl(s, k); }
   },
+  taste(k, an) { if (k === " ") A.tu({ halt: an }); }, los() { A.tu({ halt: false }); },
   druck(x, y) {
+    if (A.s.blitz) { A.tu({ halt: true }); return; }
     [0, 1].forEach((se) => A.darf(se) && A.s.pult[se].forEach((t, i) => {
       const p = PLATZ(se, i); if (x < p.x || y < p.y || x > p.x + p.b || y > p.y + p.h) return;
       if (t.art === "stufen") { if (y < p.y + 60) return; const w = Math.floor((x - p.x - 8) / ((p.b - 16) / 5)); A.tu({ seite: se, i, w: Math.max(0, Math.min(4, w)) }); }
@@ -53,21 +70,28 @@ A.starten({
       A.ton(t.art === "taste" ? 240 : 380, .06, "square", .05);
     }));
   },
-  kopf: (s) => "Strom <b>" + Math.max(0, s.strom) + "</b> von " + ZIEL,
-  verloren: () => "Der Strom ist weg, die Bildschirme bleiben schwarz. Lest eure Anweisung sofort vor, dann reicht die Zeit.",
+  kopf: (s) => "Bildschirm <b>" + (s.stufe + 1) + "</b> von 3 · Strom <b>" + Math.max(0, s.strom) + "</b> von " + VOLL[s.stufe],
+  verloren: () => "Der Strom ist weg, die Bildschirme bleiben schwarz. Schickt eure Anweisung sofort los, dann reicht die Zeit.",
   malen(c, s, t) {
-    A.wenn("g", s.gut, () => A.klang([660, 880], .07)); A.wenn("f", s.falsch, () => A.ton(120, .5, "sawtooth", .09, 60));
-    A.balken(300, 14, 400, 20, s.strom / ZIEL, s.strom < 3 ? "#d0554a" : "#8fd49a");
+    A.wenn("g", s.gut, () => A.klang([660, 880], .07)); A.wenn("f", s.falsch, () => A.ton(120, .5, "sawtooth", .09, 60)); A.wenn("bl", s.blitz > 0, (v) => { if (!v) return; A.ton(60, .8, "sawtooth", .12, 30); try { document.getElementById("bild").focus(); } catch (e) {} }); A.wenn("st", s.pause > 0, (v) => v && A.klang([392, 523, 659, 784], .1));
+    // Drei Bildschirme, jeder springt an, wenn er genug Strom hat
+    [0, 1, 2].forEach((k) => { const x = 398 + k * 72, an = k < s.stufe || (k === s.stufe && s.pause > 0); A.kasten(x, 6, 60, 40, 5, an ? "#17382c" : "#0b0d0c", an ? "#8fd49a" : "#4a4f55", 2); if (an) { A.text(["23:10", "23:40", "an"][k], x + 30, 26, 15, "#b8f5cf", "center", true); } else if (k === s.stufe) A.balken(x + 7, 21, 46, 10, s.strom / VOLL[k], s.strom < 2 ? "#d0554a" : "#8fd49a"); });
     (A.allein ? [0, 1] : [A.seite]).forEach((k) => {
       const b = s.b[k]; if (!b) return; const x = A.allein ? 20 + k * 490 : 150, w = A.allein ? 470 : 700, eng = b.rest / b.voll < .3;
-      A.kasten(x, 50, w, 112, 12, "#0c1512", eng ? "#d0554a" : "#4d8a68", 3); A.text(b.text, x + w / 2, 98, A.allein ? 24 : 32, "#b8f5cf", "center", true); A.balken(x + 20, 134, w - 40, 14, b.rest / b.voll, eng ? "#d0554a" : "#4d8a68");
+      A.kasten(x, 54, w, 118, 12, "#0c1512", eng ? "#d0554a" : "#4d8a68", 3); c.font = "600 30px sans-serif"; const gr = Math.min(A.allein ? 24 : 30, 30 * (w - 40) / c.measureText(b.text).width); A.text(b.text, x + w / 2, 86, gr, "#b8f5cf", "center", true); A.text(b.was, x + w / 2, 122, A.allein ? 20 : 24, "#f0c173", "center", true); A.balken(x + 20, 146, w - 40, 14, b.rest / b.voll, eng ? "#d0554a" : "#4d8a68");
     });
     [0, 1].forEach((se) => A.darf(se) && s.pult[se].forEach((q, i) => {
       const p = PLATZ(se, i), f = A.FARBE[se], mx = p.x + p.b / 2; A.kasten(p.x, p.y, p.b, p.h, 10, "#2b2d31", "#5b5f66", 2); A.kasten(p.x, p.y, p.b, 40, 10, "#1b1c1f"); A.text(q.name, mx, p.y + 21, A.allein ? 17 : 21, f, "center", true);
-      if (q.art === "schalter") { const an = q.w; A.kasten(mx - 50, p.y + 74, 100, 50, 25, an ? "#3f7a55" : "#17181a", "#777", 2); A.kreis(mx + (an ? 25 : -25), p.y + 99, 20, "#e6e0d2"); A.text(an ? "an" : "aus", mx, p.y + 146, 15, "#b9b2a2"); }
+      if (q.art === "schalter") { const an = q.w; A.kasten(mx - 50, p.y + 74, 100, 50, 25, an ? "#3f7a55" : "#17181a", "#777", 2); A.kreis(mx + (an ? 25 : -25), p.y + 99, 20, "#e6e0d2"); A.text(an ? "an" : "aus", mx, p.y + 144, 15, "#b9b2a2"); }
       if (q.art === "stufen") { const w = (p.b - 16) / 5; for (let k = 0; k < 5; k++) { A.kasten(p.x + 10 + k * w, p.y + 74, w - 4, 60, 6, k === q.w ? f : "#17181a", "#666", 1.5); A.text(k, p.x + 8 + k * w + w / 2, p.y + 105, A.allein ? 18 : 24, k === q.w ? "#1a1510" : "#b9b2a2", "center", true); } }
-      if (q.art === "taste") { const neu = q.w; A.kreis(mx, p.y + 107, 40, "#17181a", "#666", 2); A.kreis(mx, p.y + 103, 32, "#b3392f", "#e07a6a", 2); }
+      if (q.art === "taste") { A.kreis(mx, p.y + 105, 40, "#17181a", "#666", 2); A.kreis(mx, p.y + 101, 32, "#b3392f", "#e07a6a", 2); }
     }));
+    if (s.blitz) {
+      c.fillStyle = "rgba(6,8,18,.94)"; c.fillRect(0, 50, 1000, 510); const hell = A.RUHIG || Math.floor(t * 6) % 2; c.beginPath(); [[520, 150], [440, 290], [496, 290], [466, 400], [572, 246], [512, 246], [552, 150]].forEach((q, i) => (i ? c.lineTo(...q) : c.moveTo(...q))); c.closePath(); c.fillStyle = s.erde ? "#8fd49a" : hell ? "#ffe45c" : "#d9b92e"; c.fill(); c.strokeStyle = "#1a1510"; c.lineWidth = 4; c.stroke();
+      A.text("Überspannung!", 500, 104, 38, "#ffe45c", "center", true); A.text(A.allein ? "Leertaste halten oder auf den Blitz drücken" : "Beide gleichzeitig die Leertaste halten oder auf den Blitz drücken", 500, 438, 20, "#ded6c2");
+      if (!A.allein) [0, 1].forEach((k) => A.text((k === A.seite ? "Du" : A.er) + (s.halt[k] ? " hält" + (k === A.seite ? "st" : "") : " noch nicht"), k ? 760 : 240, 280, 20, s.halt[k] ? "#8fd49a" : A.FARBE[k], "center", true)); A.balken(300, 462, 400, 16, s.erde ? s.erde / ERDEN : s.blitz / BLITZ, s.erde ? "#8fd49a" : "#d0554a");
+    }
+    if (s.pause) { A.kasten(250, 230, 500, 110, 14, "rgba(16,14,11,.95)", "#8fd49a"); A.text("Bildschirm " + (s.stufe + 1) + " läuft", 500, 268, 30, "#b8f5cf", "center", true); A.text(["Jetzt wird es rätselhaft: Die Namen fehlen.", "Draussen zieht ein Gewitter auf.", "Es flimmert. Da ist jemand zu sehen."][s.stufe], 500, 308, 18, "#ded6c2"); }
   }
 });
 </script>

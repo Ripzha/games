@@ -11,66 +11,99 @@
 <script src="funde.js"></script>
 <script src="gemeinsam.js"></script>
 <script>
-// Ein Stift, zwei Leute. Blau bewegt ihn nach links und rechts, Gelb
-// nach oben und unten. Wer zu weit von der Linie abkommt, fängt beim
-// letzten Stern wieder an.
+// Drei Sternbilder, drei Arten zu zeichnen.
+//   Herz       ein Stift für beide: Blau links und rechts, Gelb hoch und
+//              runter, der Linie nach
+//   Kelch      derselbe Stift, aber keine Linie. Der nächste Stern
+//              leuchtet abwechselnd nur beim einen oder beim anderen
+//   Zwillinge  jeder hat einen eigenen Stift und zeichnet einen Zwilling.
+//              Zwischen den Stiften hängt ein Faden, der reissen kann
+const LINKER = [[290, 465], [350, 345], [410, 465], [350, 345], [350, 225], [265, 285], [350, 225], [350, 145], [350, 225], [500, 265]];
 const BILDER = [
   { name: "Das Herz", p: [[500, 455], [330, 305], [335, 200], [420, 150], [500, 225], [580, 150], [665, 200], [670, 305], [500, 455]] },
-  { name: "Der Kelch", p: [[380, 135], [410, 265], [500, 330], [500, 445], [400, 470], [600, 470], [500, 445], [500, 330], [590, 265], [620, 135], [380, 135]] },
-  { name: "Die Zwillinge", p: [[300, 460], [360, 320], [360, 150], [360, 320], [420, 450], [360, 320], [360, 225], [640, 225], [640, 150], [640, 320], [580, 450], [640, 320], [700, 460]] }
+  { name: "Der Kelch", blind: true, p: [[380, 135], [410, 265], [500, 330], [500, 440], [400, 475], [600, 475], [500, 440], [500, 330], [590, 265], [620, 135], [380, 135]],
+    falsch: [[300, 200], [500, 195], [700, 215], [310, 370], [690, 385], [455, 385], [560, 390], [700, 470], [295, 470]] },
+  { name: "Die Zwillinge", zwei: true, p: LINKER }
 ];
-const TEMPO = 115, WEIT = 34;
+const TEMPO = 125, WEIT = 32, FADEN = 95;
+const weg = (se) => (se ? LINKER.map(([x, y]) => [1000 - x, y]) : LINKER);
+const sieht = (s) => A.allein || (s.i + 1) % 2 === A.seite;         // wer den nächsten Stern sieht
 const KN = [{ x: 40, t: "◀", v: [-1, 0] }, { x: 130, t: "▶", v: [1, 0] }, { x: 790, t: "▲", v: [0, -1] }, { x: 880, t: "▼", v: [0, 1] }].map((k) => ({ ...k, y: 465, g: 80 }));
-let halt = {}, zeig = null, zuletzt = [0, 0];
+let halt = {}, zeig = null, zuletzt = "", ziehen = null;
 // Meldet nur, wenn sich die eigene Richtung wirklich geändert hat
 function senden() {
-  [0, 1].forEach((ax) => {
-    if (!A.darf(ax)) return;
-    const v = Math.sign(Object.values(halt).reduce((a, k) => a + k[ax], 0));
-    if (zuletzt[ax] !== v) { zuletzt[ax] = v; A.tu({ ax, v, als: ax }); }
-  });
+  const s = A.s; if (!A.laeuft || !s) return; let v = [0, 1].map((ax) => Math.sign(Object.values(halt).reduce((a, k) => a + k[ax], 0)));
+  if (BILDER[s.b].zwei) { if (ziehen) { const q = s.st[A.seite], dx = ziehen[0] - q.x, dy = ziehen[1] - q.y, l = Math.hypot(dx, dy); v = l < 8 ? [0, 0] : [dx / l, dy / l].map((z) => Math.round(z * 10) / 10); } }
+  else if (!A.allein) v[1 - A.seite] = 0;
+  const k = s.b + ":" + v; if (k !== zuletzt) { zuletzt = k; A.tu({ v }); }
 }
-function abstand(x, y, a, b) {
-  const dx = b[0] - a[0], dy = b[1] - a[1], u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)));
-  return Math.hypot(x - a[0] - dx * u, y - a[1] - dy * u);
+function lage(x, y, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l / l));
+  return { ab: Math.hypot(x - a[0] - dx * u, y - a[1] - dy * u), u, l };
 }
+function bildAnfangen(s, b) { Object.assign(s, { b, i: 0, pause: 0, v: [0, 0], x: BILDER[b].p[0][0], y: BILDER[b].p[0][1] }); if (BILDER[b].zwei) s.st = [0, 1].map((k) => ({ x: weg(k)[0][0], y: weg(k)[0][1], v: [0, 0], da: false })); return s; }
 A.starten({
-  id: "sterne", titel: "Die Sternkarte", chatImmer: true, bild: ["vampirzimmer.jpg", 17, 8, 24, 42], dunkel: .86, geschafft: "Die Karte ist vollständig",
-  text: (s) => "<p>Zieht die Linien von Stern zu Stern. Ihr haltet denselben Stift.</p><p>" +
+  id: "sterne", titel: "Die Sternkarte", chatImmer: true, chatText: "Sagt euch, wohin", bild: ["vampirzimmer.jpg", 17, 8, 24, 42], dunkel: .86, geschafft: "Die Karte ist vollständig",
+  text: (s) => "<p>Drei Sternbilder, und jedes zeichnet ihr anders. Am Anfang haltet ihr <b>denselben Stift</b>.</p><p>" +
     (A.allein ? "Pfeiltasten oder W A S D." : s ? 'Du bewegst ihn <b class="warm">hoch und runter</b> mit W und S oder den Pfeiltasten.' : 'Du bewegst ihn <b class="blau">nach links und rechts</b> mit A und D oder den Pfeiltasten.') + " Kommt ihr zu weit ab, geht es beim letzten Stern weiter.</p>",
-  neu: () => ({ b: 0, i: 0, x: BILDER[0].p[0][0], y: BILDER[0].p[0][1], v: [0, 0], ab: 0, pause: 0 }),
-  anfang() { halt = {}; zuletzt = [0, 0]; zeig = null; },
-  loslassen() { halt = {}; if (A.laeuft) senden(); },
+  neu: () => bildAnfangen({ ab: 0, riss: 0 }, 0),
+  anfang() { halt = {}; zuletzt = ""; zeig = null; ziehen = null; },
+  loslassen() { halt = {}; ziehen = null; senden(); },
+  bot(s, dt, se) {
+    if (!BILDER[s.b].zwei || s.pause) return; const p = weg(se), a = p[s.i], b = p[s.i + 1], m = s.st[A.seite], q = s.st[se], mp = weg(A.seite);
+    const u = m.da ? 1 : lage(m.x, m.y, mp[s.i], mp[s.i + 1]).u, zx = a[0] + (b[0] - a[0]) * u - q.x, zy = a[1] + (b[1] - a[1]) * u - q.y, l = Math.hypot(zx, zy); q.v = l < 3 ? [0, 0] : [zx / l, zy / l];
+  },
   schritt(s, dt) {
-    const p = BILDER[s.b].p;
-    if (s.pause) { s.pause += dt; if (s.pause > 2) { if (s.b === BILDER.length - 1) { s.fertig = "gut"; return; } s.b++; s.i = 0; s.pause = 0; [s.x, s.y] = BILDER[s.b].p[0]; } return; }
-    s.x += s.v[0] * TEMPO * dt; s.y += s.v[1] * TEMPO * dt;
-    const a = p[s.i], b = p[s.i + 1];
-    if (Math.hypot(s.x - b[0], s.y - b[1]) < 14) { s.i++; [s.x, s.y] = b; if (s.i === p.length - 1) s.pause = .01; }
-    else if (abstand(s.x, s.y, a, b) > WEIT) { [s.x, s.y] = a; s.ab++; }
+    const B = BILDER[s.b], p = B.p;
+    if (s.pause) { s.pause += dt; if (s.pause > 2.4) { if (s.b === 2) s.fertig = "gut"; else bildAnfangen(s, s.b + 1); } return; }
+    if (B.zwei) {
+      const u = s.st.map((q, k) => {
+        const w = weg(k), a = w[s.i], b = w[s.i + 1]; if (!q.da) { const l = Math.max(1, Math.hypot(...q.v)); q.x += q.v[0] / l * TEMPO * dt; q.y += q.v[1] / l * TEMPO * dt; }
+        const z = lage(q.x, q.y, a, b); if (!q.da && Math.hypot(q.x - b[0], q.y - b[1]) < 14) { q.da = true; [q.x, q.y] = b; } else if (z.ab > WEIT) { [q.x, q.y] = a; q.da = false; s.ab++; return 0; } return q.da ? z.l : z.u * z.l;
+      });
+      if (Math.abs(u[0] - u[1]) > FADEN) { s.riss++; s.st.forEach((q, k) => { [q.x, q.y] = weg(k)[s.i]; q.da = false; }); }
+      else if (s.st[0].da && s.st[1].da) { s.i++; s.st.forEach((q) => (q.da = false)); if (s.i === p.length - 1) s.pause = .01; }
+      s.spann = Math.abs(u[0] - u[1]) / FADEN; return;
+    }
+    s.x = Math.max(255, Math.min(745, s.x + s.v[0] * TEMPO * dt)); s.y = Math.max(105, Math.min(500, s.y + s.v[1] * TEMPO * dt));
+    const a = p[s.i], b = p[s.i + 1], an = (q) => Math.hypot(s.x - q[0], s.y - q[1]) < 14;
+    if (an(b)) { s.i++; [s.x, s.y] = b; if (s.i === p.length - 1) s.pause = .01; }
+    else if (B.blind ? p.concat(B.falsch).some((q) => (q[0] !== a[0] || q[1] !== a[1]) && an(q)) : lage(s.x, s.y, a, b).ab > WEIT) { [s.x, s.y] = a; s.ab++; }
   },
-  tu(s, wer, z) { if ((z.ax === 0 || z.ax === 1) && (A.allein || z.ax === wer)) s.v[z.ax] = Math.sign(z.v) || 0; },
-  taste(k, an, pfeil) {
-    let r = { a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] }[k]; if (!r) return;
-    if (an) halt[k] = r; else delete halt[k]; senden();
+  tu(s, wer, z) {
+    if (!Array.isArray(z.v)) return; const v = z.v.map((q) => Math.max(-1, Math.min(1, +q || 0)));
+    if (BILDER[s.b].zwei) s.st[wer].v = v; else if (A.allein) s.v = v.map(Math.sign); else s.v[wer] = Math.sign(v[wer]);
   },
-  druck(x, y) { const k = KN.find((k) => x > k.x && x < k.x + k.g && y > k.y && y < k.y + k.g); if (k) { halt.maus = k.v; senden(); } },
-  los() { if (halt.maus) { delete halt.maus; senden(); } },
-  kopf: (s) => "<b>" + BILDER[s.b].name + "</b> · Bild " + (s.b + 1) + " von " + BILDER.length + (s.ab ? " · " + s.ab + "-mal abgekommen" : ""),
+  taste(k, an) { const r = { a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] }[k]; if (!r) return; if (an) halt[k] = r; else delete halt[k]; senden(); },
+  druck(x, y) { if (BILDER[A.s.b].zwei) { ziehen = [x, y]; senden(); return; } const k = KN.find((k) => x > k.x && x < k.x + k.g && y > k.y && y < k.y + k.g); if (k) { halt.maus = k.v; senden(); } },
+  zieh(x, y) { if (ziehen) { ziehen = [x, y]; senden(); } },
+  los() { ziehen = null; delete halt.maus; senden(); },
+  kopf: (s) => "<b>" + BILDER[s.b].name + "</b> · Bild " + (s.b + 1) + " von 3" + (s.ab ? " · " + s.ab + "-mal daneben" : "") + (s.riss ? " · Faden " + s.riss + "-mal gerissen" : ""),
   malen(c, s, t) {
-    const p = BILDER[s.b].p;
-    A.wenn("i", s.b * 100 + s.i, () => A.ton(660 + s.i * 40, .4, "sine", .12)); A.wenn("ab", s.ab, () => A.ton(180, .3, "sawtooth", .05, 90));
-    if (!zeig || A.RUHIG || Math.hypot(zeig[0] - s.x, zeig[1] - s.y) > 90) zeig = [s.x, s.y];
-    zeig[0] += (s.x - zeig[0]) * .25; zeig[1] += (s.y - zeig[1]) * .25;
+    const B = BILDER[s.b], p = B.p, auf = !s.pause; if (ziehen) senden();
+    A.wenn("bild", s.b, () => { zuletzt = ""; ziehen = null; zeig = null; senden(); });
+    A.wenn("i", s.b * 100 + s.i, () => A.ton(660 + s.i * 40, .4, "sine", .12)); A.wenn("ab", s.ab, () => A.ton(180, .3, "sawtooth", .05, 90)); A.wenn("riss", s.riss, () => A.ton(900, .3, "sawtooth", .06, 120));
     A.kasten(240, 90, 520, 425, 14, "rgba(14,20,44,.92)", "#a8843f", 4); A.kasten(252, 102, 496, 401, 8, null, "rgba(217,180,105,.35)", 1);
     for (let i = 0; i < 60; i++) { c.fillStyle = "rgba(255,240,200," + (.15 + .2 * Math.abs(Math.sin(i * 7 + (A.RUHIG ? 0 : t)))) + ")"; c.fillRect(260 + Math.abs(Math.sin(i * 12.9) * 43758) % 480, 110 + Math.abs(Math.sin(i * 78.2) * 12543) % 385, 2, 2); }
-    c.setLineDash([3, 9]); A.strich(p, "rgba(217,180,105,.4)", 2); c.setLineDash([]);
-    if (!s.pause) { c.globalAlpha = .1; A.strich([p[s.i], p[s.i + 1]], "#f0c173", WEIT * 2); c.globalAlpha = 1; }
-    A.strich(p.slice(0, s.i + 1), "#ffe2a0", 4); if (!s.pause) A.strich([p[s.i], zeig], "#ffe2a0", 4);
-    p.forEach((q, i) => { const naechster = i === s.i + 1; A.kreis(q[0], q[1], naechster ? 9 + (A.RUHIG ? 0 : Math.sin(t * 5) * 2) : 6, i <= s.i ? "#fff3cf" : naechster ? "#f0c173" : "#8d7a4e"); });
-    if (!s.pause) { A.kreis(zeig[0], zeig[1], 7, "#fff", "#1a1510", 2); if (s.v[0]) A.text(s.v[0] < 0 ? "◀" : "▶", zeig[0] + s.v[0] * 24, zeig[1], 16, A.FARBE[0]); if (s.v[1]) A.text(s.v[1] < 0 ? "▲" : "▼", zeig[0], zeig[1] + s.v[1] * 24, 16, A.FARBE[1]); }
-    else A.text(BILDER[s.b].name, 500, 60, 26, "#ffe2a0");
-    KN.forEach((k) => { const ax = k.v[0] ? 0 : 1, mein = A.darf(ax), an = s.v[ax] === k.v[ax]; c.globalAlpha = mein ? 1 : .35; A.kasten(k.x, k.y, k.g, k.g, 12, an ? A.FARBE[ax] : "#1b1813", A.FARBE[ax], 2); A.text(k.t, k.x + 40, k.y + 42, 28, an ? "#1a1510" : A.FARBE[ax]); c.globalAlpha = 1; });
+    const stern = (q, art) => A.kreis(q[0], q[1], art === 2 ? 9 + (A.RUHIG ? 0 : Math.sin(t * 5) * 2) : 6, ["#8d7a4e", "#fff3cf", "#f0c173"][art]);
+    A.text(auf ? (B.zwei ? "Jeder zeichnet einen Zwilling. Bleibt auf gleicher Höhe, sonst reisst der Faden." : B.blind ? (sieht(s) ? "Du siehst den nächsten Stern. Sag, wohin es geht." : "Nur " + A.er + " sieht den nächsten Stern. Frag nach.") : "Folgt der Linie bis zum nächsten Stern.") : B.name, 500, 62, auf ? 18 : 26, "#ffe2a0");
+    if (B.zwei) {
+      [0, 1].forEach((k) => { const w = weg(k), f = A.FARBE[k]; c.setLineDash([3, 9]); A.strich(w, f + "66", 2); c.setLineDash([]); if (auf) { c.globalAlpha = .12; A.strich([w[s.i], w[s.i + 1]], f, WEIT * 2); c.globalAlpha = 1; } A.strich(w.slice(0, s.i + 1), f, 4); w.forEach((q, i) => stern(q, i <= s.i ? 1 : i === s.i + 1 && auf ? 2 : 0)); });
+      if (!zeig || !zeig.zwei) zeig = Object.assign(s.st.map((q) => [q.x, q.y]), { zwei: true });
+      s.st.forEach((q, k) => { const z = zeig[k]; if (A.RUHIG || Math.hypot(z[0] - q.x, z[1] - q.y) > 90) { z[0] = q.x; z[1] = q.y; } z[0] += (q.x - z[0]) * .25; z[1] += (q.y - z[1]) * .25; });
+      if (auf) { const sp = Math.min(1, s.spann || 0), mx = 500, my = (zeig[0][1] + zeig[1][1]) / 2 + 60 * (1 - sp); c.beginPath(); c.moveTo(...zeig[0]); c.quadraticCurveTo(mx, my, ...zeig[1]); c.strokeStyle = sp > .65 ? "#ff7a6a" : "#f3c3d6"; c.lineWidth = 2.5 - sp; c.stroke();
+        [0, 1].forEach((k) => { A.strich([weg(k)[s.i], zeig[k]], A.FARBE[k], 4); A.kreis(...zeig[k], 9, s.st[k].da ? "#8fd49a" : "#fff", A.FARBE[k], 3); if (k === A.seite) A.text("du", zeig[k][0], zeig[k][1] - 22, 15, A.FARBE[k], "center", true); }); }
+      return;
+    }
+    if (!zeig || zeig.zwei || A.RUHIG || Math.hypot(zeig[0] - s.x, zeig[1] - s.y) > 90) zeig = [s.x, s.y];
+    zeig[0] += (s.x - zeig[0]) * .25; zeig[1] += (s.y - zeig[1]) * .25;
+    if (!B.blind) { c.setLineDash([3, 9]); A.strich(p, "rgba(217,180,105,.4)", 2); c.setLineDash([]); if (auf) { c.globalAlpha = .1; A.strich([p[s.i], p[s.i + 1]], "#f0c173", WEIT * 2); c.globalAlpha = 1; } }
+    A.strich(p.slice(0, s.i + 1), "#ffe2a0", 4); if (auf) A.strich([p[s.i], zeig], "#ffe2a0", 4);
+    (B.falsch || []).forEach((q) => auf && stern(q, 0));
+    p.forEach((q, i) => { const war = p.slice(0, s.i + 1).some((w) => w[0] === q[0] && w[1] === q[1]); stern(q, war ? 1 : 0); });
+    if (auf && (!B.blind || sieht(s))) { const q = p[s.i + 1]; stern(q, 2); if (B.blind) A.kreis(q[0], q[1], 17, null, "#f0c173", 2); }
+    if (auf) { A.kreis(zeig[0], zeig[1], 7, "#fff", "#1a1510", 2); if (s.v[0]) A.text(s.v[0] < 0 ? "◀" : "▶", zeig[0] + s.v[0] * 24, zeig[1], 16, A.FARBE[0]); if (s.v[1]) A.text(s.v[1] < 0 ? "▲" : "▼", zeig[0], zeig[1] + s.v[1] * 24, 16, A.FARBE[1]); }
+    KN.forEach((k) => { const ax = k.v[0] ? 0 : 1, an = s.v[ax] === k.v[ax]; c.globalAlpha = A.darf(ax) ? 1 : .35; A.kasten(k.x, k.y, k.g, k.g, 12, an ? A.FARBE[ax] : "#1b1813", A.FARBE[ax], 2); A.text(k.t, k.x + 40, k.y + 42, 28, an ? "#1a1510" : A.FARBE[ax]); c.globalAlpha = 1; });
   }
 });
 </script>
