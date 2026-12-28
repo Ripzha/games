@@ -3201,13 +3201,15 @@ function netzAndereImRaum(raum) {
 //
 //    Zwischen zwei Räumen liegt ein Stück Wand, und die Böden sind auf den
 //    Bildern nicht gleich hoch. Damit niemand springt, läuft jeder das Stück
-//    sichtbar hinüber und gleicht dabei die Höhe aus. Auf Treppen und
-//    Leitern verschwindet er unten und taucht oben wieder auf.
+//    sichtbar hinüber. Liegt der nächste Boden deutlich höher oder tiefer,
+//    verblasst er dabei und ist auf der neuen Höhe wieder da, so wie auf
+//    Treppen und Leitern.
 //
 //    Währenddessen gehört er zu keinem Raum und wird am Schluss über das
 //    ganze Haus gemalt. Merken muss man sich nur, wo er zuletzt stand.
 // ----------------------------------------------------------------------
 const GANG_TEMPO = 0.55;                // Bildhöhen pro Sekunde
+const GANG_STUFE = 0.015;               // ab diesem Unterschied wird verblasst
 andereBereit = true;
 
 function andereVorbereiten() {
@@ -3238,7 +3240,11 @@ function uebergaengeMalen() {
     const u = Math.min(1, (performance.now() - w.seit) / w.dauer);
     stift.save();
     if (w.eben) {
-      const hoehe = 1 - u * u * (3 - 2 * u);              // sanft an und sanft aus
+      // Fast gleich hohe Böden: sanft angleichen. Sonst läuft er weiter und
+      // verblasst dabei, unten weg und auf der neuen Höhe wieder da.
+      const stufe = Math.abs(w.dy) > GANG_STUFE;
+      const hoehe = stufe ? (u < .5 ? 1 : 0) : 1 - u * u * (3 - 2 * u);
+      if (stufe) stift.globalAlpha = Math.abs(2 * u - 1);
       stift.translate(L.x[a.raum] + w.dx * H * (1 - u), weltY(a.raum) + w.dy * H * hoehe);
       a.liefZuletzt = performance.now();
       netzFigurMalen(a, RAEUME[a.raum], u * w.dauer / 60);
