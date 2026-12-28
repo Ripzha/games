@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Die Kaminuhr</title>
+<link rel="stylesheet" href="gemeinsam.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="funde.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+// Die Uhr auf dem Kamin steht. Blau hat den kleinen Zeiger, Gelb den
+// grossen. Die Hinweise sind verteilt, jeder hat vor allem die, die der
+// andere braucht. Runde 2 hat keine Ziffern mehr, Runde 3 sieht man im
+// Spiegel.
+const RUNDEN = 3, zahl = (v) => v || 12, ALLES = []; for (let h = 0; h < 12; h++) for (let m = 0; m < 12; m++) ALLES.push([h, m]);
+const winkel = ([h, m]) => { const d = Math.abs(h * 30 + m * 2.5 - m * 30) % 360; return Math.min(d, 360 - d); };
+// w sagt, wem der Satz am meisten hilft: 0 kleiner Zeiger, 1 grosser, 2 beiden
+const SAETZE = (l) => { const [h, m] = l, H = zahl(h), M = zahl(m), S = H + M, kand = [
+  [0, H % 2 ? "Die Stunde ist eine ungerade Zahl." : "Die Stunde ist eine gerade Zahl.", ([a]) => zahl(a) % 2 === H % 2],
+  [0, H > 6 ? "Die Stunde ist grösser als sechs." : "Die Stunde ist höchstens sechs.", ([a]) => (zahl(a) > 6) === (H > 6)],
+  [0, H % 3 ? "Die Stunde lässt sich nicht durch drei teilen." : "Die Stunde lässt sich durch drei teilen.", ([a]) => !(zahl(a) % 3) === !(H % 3)],
+  [0, H % 4 ? "Die Stunde lässt sich nicht durch vier teilen." : "Die Stunde lässt sich durch vier teilen.", ([a]) => !(zahl(a) % 4) === !(H % 4)],
+  [1, M % 2 ? "Der grosse Zeiger steht auf einer ungeraden Zahl." : "Der grosse Zeiger steht auf einer geraden Zahl.", ([, b]) => zahl(b) % 2 === M % 2],
+  [1, M % 3 ? "Der grosse Zeiger steht auf keiner Viertelstunde." : "Der grosse Zeiger steht auf einer Viertelstunde.", ([, b]) => !(zahl(b) % 3) === !(M % 3)],
+  [1, m >= 4 && m <= 8 ? "Der grosse Zeiger ist in der unteren Hälfte." : "Der grosse Zeiger ist nicht in der unteren Hälfte.", ([, b]) => (b >= 4 && b <= 8) === (m >= 4 && m <= 8)],
+  [2, winkel(l) < 90 ? "Zwischen den Zeigern ist weniger Platz als eine Viertelstunde." : "Zwischen den Zeigern liegt mehr als eine Viertelstunde.", (q) => (winkel(q) < 90) === (winkel(l) < 90)],
+  [2, "Stunde und Zahl unter dem grossen Zeiger geben zusammen " + S + ".", ([a, b]) => zahl(a) + zahl(b) === S]];
+  if (H !== M) kand.push([2, H > M ? "Die Stunde ist die grössere der beiden Zahlen." : "Der grosse Zeiger steht auf der grösseren Zahl.", ([a, b]) => (zahl(a) > zahl(b)) === (H > M) && a !== b]);
+  if (H === 2 * M || M === 2 * H) kand.push([2, "Eine der beiden Zahlen ist doppelt so gross wie die andere.", ([a, b]) => zahl(a) === 2 * zahl(b) || zahl(b) === 2 * zahl(a)]); return kand; };
+function stelle(s, r) {
+  for (;;) {
+    const l = [A.zufall(12), A.zufall(12)]; if (winkel(l) === 90) continue; const hin = []; let rest = ALLES;
+    for (const k of A.mischen(SAETZE(l))) { const n = rest.filter(k[2]); if (n.length < rest.length) { hin.push(k); rest = n; } if (rest.length === 1) break; }
+    if (rest.length > 1 || hin.length < 5) continue; const halb = [[], []]; hin.forEach((k) => { let w = k[0] === 2 ? (halb[0].length <= halb[1].length ? 0 : 1) : 1 - k[0]; halb[w].push(k); });
+    if (halb.some((h) => h.length < 2 || ALLES.filter((q) => h.every((k) => k[2](q))).length < 6)) continue;
+    return Object.assign(s, { runde: r, l, z: [A.zufall(12), A.zufall(12)], hin: halb.map((h) => h.map((k) => k[1])), ja: [false, false], pause: 0, falsch: 0 });
+  }
+}
+const KN = [[{ x: 60, y: 480, b: 90, h: 50 }, { x: 160, y: 480, b: 90, h: 50 }], [{ x: 290, y: 480, b: 90, h: 50 }, { x: 390, y: 480, b: 90, h: 50 }]], FERTIG = { x: 640, y: 480, b: 240, h: 50 };
+let seh = null;
+A.starten({
+  id: "uhr", titel: "Die Kaminuhr", chatImmer: true, chatText: "Lies deine Hinweise vor", bild: ["spielzimmer.jpg", 63, 26, 18, 46], dunkel: .74, geschafft: "Sie tickt wieder",
+  text: (s) => "<p>Die Uhr auf dem Kamin ist stehen geblieben. Findet heraus, wann, und stellt sie. Die grossen Striche zählen, dazwischen gibt es nichts.</p><p>" + (A.allein ? "Pfeiltasten links und rechts für den kleinen Zeiger, hoch und runter für den grossen." : "Dir gehört der " + (s ? '<b class="warm">grosse</b>' : '<b class="blau">kleine</b>') + " Zeiger. Die Hinweise dazu hat vor allem " + A.sicher(A.er) + ". Steht alles, stosst ihr <b>beide</b> das Pendel an.") + "</p>",
+  neu: () => stelle({ zug: 0 }, 0), anfang() { seh = null; },
+  schritt(s, dt) { if (s.falsch) s.falsch = Math.max(0, s.falsch - dt); if (!s.pause) return; s.pause += dt; if (s.pause > 3) { if (s.runde === RUNDEN - 1) s.fertig = "gut"; else stelle(s, s.runde + 1); } },
+  tu(s, wer, z) {
+    if (s.pause) return; if (z.d && (A.allein || z.k === wer) && s.z[z.k] !== undefined) { s.z[z.k] = (s.z[z.k] + Math.sign(z.d) + 12) % 12; s.ja = [false, false]; s.zug++; }
+    if (z.ja) { s.ja[wer] = !s.ja[wer]; if (A.allein ? s.ja[wer] : s.ja[0] && s.ja[1]) { if (s.z[0] === s.l[0] && s.z[1] === s.l[1]) s.pause = .01; else { s.falsch = 3; s.ja = [false, false]; } } }
+  },
+  taste(k, an) { if (!an) return; if (k === " ") { A.tu({ ja: 1 }); return; } const d = { a: -1, d: 1, w: 1, s: -1 }[k]; if (d) A.tu({ k: A.allein ? (k === "a" || k === "d" ? 0 : 1) : A.seite, d }); },
+  druck(x, y) { KN.forEach((p, k) => p.forEach((q, i) => { if (A.drin(q, x, y) && A.darf(k)) A.tu({ k, d: i ? 1 : -1 }); })); if (A.drin(FERTIG, x, y)) A.tu({ ja: 1 }); },
+  kopf: (s) => "Runde <b>" + (s.runde + 1) + "</b> von " + RUNDEN + ["", " · die Ziffern sind abgeblättert", " · ihr seht die Uhr im Spiegel"][s.runde],
+  malen(c, s, t) {
+    A.wenn("zug", s.zug, () => A.ton(900, .04, "square", .04)); A.wenn("f", s.falsch > 0, (v) => v && A.ton(140, .4, "triangle", .08, 80)); A.wenn("p", s.pause > 0, (v) => v && A.klang([392, 330, 262, 196], .25));
+    const X = 270, Y = 250; A.kasten(56, 24, 428, 440, 40, "#3b2a1c", "#7d5a31", 6); A.kreis(X, Y, 196, "#7d5a31", "#22160b", 4); A.kreis(X, Y, 180, "#f2ead6", "#4a3520", 4);
+    c.save(); c.translate(X, Y); if (s.runde === 2) c.scale(-1, 1);
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 - Math.PI / 2, x = Math.cos(a), y = Math.sin(a); A.strich([[x * 172, y * 172], [x * (i % 3 ? 158 : 150), y * (i % 3 ? 158 : 150)]], "#2a1e12", i % 3 ? 4 : 7); if (!s.runde || (s.runde === 2 && i === 0)) A.text(i || 12, x * 130, y * 130, 26, "#2a1e12", "center", true); }
+    const zi = [s.z[0] * 30 + s.z[1] * 2.5, s.z[1] * 30]; if (!seh || A.RUHIG) seh = zi.slice(); seh = seh.map((v, i) => { const d = ((zi[i] - v + 540) % 360) - 180; return v + d * .25; });
+    [[92, 13, 0], [146, 8, 1]].forEach(([l, d, k]) => { const a = (seh[k] - 90) * Math.PI / 180; A.strich([[-Math.cos(a) * 20, -Math.sin(a) * 20], [Math.cos(a) * l, Math.sin(a) * l]], "#1a1510", d + 4); A.strich([[-Math.cos(a) * 20, -Math.sin(a) * 20], [Math.cos(a) * l, Math.sin(a) * l]], k ? "#c98a2c" : "#3a7ba6", d); }); c.restore(); A.kreis(X, Y, 11, "#22160b");
+    if (s.runde === 2) { c.globalAlpha = .13; c.beginPath(); c.moveTo(120, 60); c.lineTo(220, 60); c.lineTo(420, 440); c.lineTo(330, 440); c.fillStyle = "#fff"; c.fill(); c.globalAlpha = 1; }
+    KN.forEach((p, k) => { c.globalAlpha = A.darf(k) ? 1 : .3; p.forEach((q, i) => A.knopf(q, (i ? "▶" : "◀"), false, 20)); c.globalAlpha = 1; A.text(k ? "grosser Zeiger" : "kleiner Zeiger", p[0].x + 95, 545, 14, A.FARBE[k]); });
+    let y = 66; A.text(A.allein ? "Hinweise" : "Deine Hinweise", 530, y, 20, "#f0c173", "left", true); y += 40; (A.allein ? [0, 1] : [A.seite]).forEach((k) => s.hin[k].forEach((h) => { A.kreis(536, y, 4, "#f0c173"); y = A.absatz(h, 552, y, 410, 18, "#ded6c2") + (A.allein ? 8 : 14); }));
+    if (!A.allein) A.absatz("Die anderen hat " + A.er + ".", 530, y + 6, 420, 15, "#a39b8a"); if (s.runde === 2) A.absatz("Die Hinweise meinen die echte Uhr. Im Spiegel ist links und rechts vertauscht.", 530, 400, 430, 16, "#f0c173");
+    A.knopf(FERTIG, "Pendel anstossen", s.ja[A.seite]); if (!A.allein && s.ja[1 - A.seite]) A.text(A.er + " ist sicher. Du auch?", 760, 462, 16, "#8fd49a"); if (s.falsch) A.text("Sie macht einmal tick und bleibt wieder stehen.", 760, 545, 16, "#ef9a86");
+    if (s.pause) A.meldung("Tick, tack. " + zahl(s.l[0]) + " Uhr " + (s.l[1] ? s.l[1] * 5 : ""), s.runde === RUNDEN - 1 ? "" : ["Weiter. Jetzt fehlen die Ziffern.", "Und nun von hinten, im Spiegel."][s.runde]);
+  }
+});
+</script>
+</body>
+</html>

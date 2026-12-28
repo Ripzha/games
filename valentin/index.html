@@ -280,6 +280,15 @@ const RAEUME = [
     ],
     "punkte": [
       {
+        "von": 39,
+        "bis": 47,
+        "taste": "w",
+        "zeichen": "❦",
+        "titel": "Der Pfau",
+        "text": "Er mustert dich von oben bis unten und findet dich nicht ausreichend.",
+        "aufgabe": "pfau"
+      },
+      {
         "x": 12.4,
         "taste": "s",
         "zeichen": "♪",
@@ -521,6 +530,15 @@ const RAEUME = [
     "vorne": [],
     "punkte": [
       {
+        "von": 66,
+        "bis": 76.5,
+        "taste": "w",
+        "zeichen": "◷",
+        "titel": "Die Kaminuhr",
+        "text": "Sie steht. Die Zeiger sind beim Sturz verrutscht.",
+        "aufgabe": "uhr"
+      },
+      {
         "x": 17.2,
         "taste": "w",
         "zeichen": "●",
@@ -571,7 +589,8 @@ const RAEUME = [
         "taste": "s",
         "zeichen": "♦",
         "titel": "Der Nachttisch",
-        "text": "Zwei Kerzen, heruntergebrannt bis auf den Halter. Daneben ein Glas, das nach dem Punsch riecht.<br><br><i>Platzhalter für einen Hinweis.</i>"
+        "text": "Parfümflaschen ohne Etikett, dicht an dicht. Bei einer fehlt der Deckel.",
+        "aufgabe": "duft"
       },
       {
         "von": 19,
@@ -797,7 +816,8 @@ const RAEUME = [
         "taste": "s",
         "zeichen": "♦",
         "titel": "Der Hocker",
-        "text": "Drei Becher stehen darauf, alle drei leer.<br><br><i>Platzhalter für einen Hinweis.</i>"
+        "text": "Drei Becher stehen darauf, umgedreht. Einer hat sich gerade bewegt.",
+        "aufgabe": "becher"
       }
     ]
   },
@@ -938,6 +958,15 @@ const RAEUME = [
     ],
     "punkte": [
       {
+        "von": 10.8,
+        "bis": 16,
+        "taste": "w",
+        "zeichen": "◈",
+        "titel": "Das bunte Fenster",
+        "text": "Das Blei hängt noch, aber die Scheiben liegen in einer Kiste darunter.",
+        "aufgabe": "fenster"
+      },
+      {
         "von": 30,
         "bis": 48,
         "taste": "w",
@@ -960,12 +989,22 @@ const RAEUME = [
     "vorne": [],
     "punkte": [
       {
+        "von": 8,
+        "bis": 12.5,
+        "taste": "w",
+        "zeichen": "▤",
+        "titel": "Das Bücherregal",
+        "text": "Ein Buch steht weiter vor als die anderen, als läge etwas dahinter.",
+        "aufgabe": "buecher"
+      },
+      {
         "von": 46,
         "bis": 66.1,
         "taste": "w",
         "zeichen": "♥",
         "titel": "Das Himmelbett",
-        "text": "Die Decke ist glatt, aber die Kissen liegen auf dem Boden.<br><br><i>Platzhalter für einen Hinweis.</i>"
+        "text": "Die Decke ist glatt, aber unter dem Bett glitzert etwas. Und es schnarcht.",
+        "aufgabe": "bett"
       },
       {
         "von": 13,
@@ -989,6 +1028,24 @@ const RAEUME = [
     "rechts": 89.1,
     "vorne": [],
     "punkte": [
+      {
+        "von": 8,
+        "bis": 16,
+        "taste": "w",
+        "zeichen": "⌁",
+        "titel": "Die Maschine",
+        "text": "Sie summt leise. Auf dem kleinen Schirm laufen Zeichen durch, die niemand lesen kann.",
+        "aufgabe": "funk"
+      },
+      {
+        "von": 17.5,
+        "bis": 28,
+        "taste": "w",
+        "zeichen": "▣",
+        "titel": "Die Pinnwand",
+        "text": "Fotos vom ganzen Abend. Jemand hat sie abgenommen und irgendwie wieder angesteckt.",
+        "aufgabe": "pinnwand"
+      },
       {
         "von": 29.9,
         "bis": 44.1,
@@ -1020,12 +1077,22 @@ const RAEUME = [
     "vorne": [],
     "punkte": [
       {
+        "von": 24,
+        "bis": 33,
+        "taste": "s",
+        "zeichen": "◍",
+        "titel": "Der goldene Globus",
+        "text": "Lauter Ringe, die ineinander laufen. Dahinter brennt eine Kerze.",
+        "aufgabe": "globus"
+      },
+      {
         "von": 36,
         "bis": 56,
         "taste": "w",
         "zeichen": "✦",
         "titel": "Die Truhe",
-        "text": "Zu lang für eine Truhe und zu schmal für einen Tisch. Der Deckel ist angelehnt.<br><br><i>Platzhalter für einen Hinweis.</i>",
+        "text": "Der Deckel steht offen. Drin liegen eine Decke, ein Kissen und noch etwas anderes.",
+        "aufgabe": "truhe",
         "gibt": "headset"
       },
       {
@@ -1365,7 +1432,9 @@ function punktOeffnen(p) {
     letzteBewegung = Date.now();
     return;
   }
-  if (p.aufgabe) {                       // alles aus dem Ordner aufgaben/
+  // Alles aus dem Ordner aufgaben/. Liegt in dem Ding noch ein Gegenstand,
+  // geht es nach dem Lösen einmal offen, bis man ihn herausgenommen hat.
+  if (p.aufgabe && !(p.gibt && hatFund(p.aufgabe) && !hat(p.gibt))) {
     offenerPunkt = p;
     aufgabeLobby(p.aufgabe);
     letzteBewegung = Date.now();
@@ -3915,6 +3984,17 @@ const AUFGABEN = {
   angeln:     ["Angeln in der Wanne", "In der Wanne schwimmt allerhand. Ihr hängt beide am selben Fang."],
   sauna:      ["Die Sauna", "Der Ofen ist kalt. Einer legt Holz nach, der andere giesst auf."],
   raetsel:    ["Die Rätselseite", "Kaffee, eine zerrissene Zeitung und drei Rätsel. Jeder hat nur die Hälfte der Hinweise."],
+  pinnwand:   ["Die Pinnwand", "Fotos vom ganzen Abend, völlig durcheinander. Jeder hat nur die Hälfte davon."],
+  truhe:      ["Die Truhe", "Ein altes Zahlenschloss. Einer dreht am Rad, der andere hat das Ohr am Holz."],
+  uhr:        ["Die Kaminuhr", "Jeder hat einen Zeiger, und der andere hat die Hinweise dazu."],
+  buecher:    ["Das Bücherregal", "Einer sieht die Farben, der andere die Titel. Bringt Ordnung hinein."],
+  funk:       ["Die Maschine", "Einer sieht seltsame Zeichen, der andere hat die Tabelle dazu."],
+  fenster:    ["Das bunte Fenster", "Zwei Scheiben hintereinander ergeben eine Farbe. Jeder legt eine davon ein."],
+  globus:     ["Der goldene Globus", "Dreht die Ringe, bis der Schatten ein Bild ergibt. Jeder sieht nur die Ringe des anderen."],
+  pfau:       ["Der Pfau", "Er schlägt kurz sein Rad. Merkt es euch und legt es nach."],
+  duft:       ["Der Nachttisch", "Einer riecht und umschreibt, der andere sucht die Flasche. Ein paar Wörter sind verboten."],
+  bett:       ["Unter dem Himmelbett", "Einer leuchtet, einer greift. Und weckt die Katze nicht."],
+  becher:     ["Die drei Becher", "Die Becher tauschen die Plätze, aber es dampft, und nur einer von euch sieht etwas."],
   tv:         ["Die Quizshow", "Zehn Fragen über gestern Abend, bis zur Million. Eine Antwort gilt erst, wenn ihr euch einig seid."]
 };
 var aufgabeOffen = false;       // var, weil weiter oben schon danach gefragt wird

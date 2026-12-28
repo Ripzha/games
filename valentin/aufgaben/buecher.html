@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Das Bücherregal</title>
+<link rel="stylesheet" href="gemeinsam.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="funde.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+// Bücher in die richtige Reihenfolge stellen. Blau sieht nur die Farben,
+// Gelb nur die Titel. Blaus Regeln reden aber von Titeln und Gelbs Regeln
+// von Farben. Erst zusammen weiss man, welches Buch gemeint ist.
+const WIEVIEL = [5, 7], TITEL = ["Nebel", "Der Kuss", "Gift", "Der Garten", "Mitternacht", "Briefe", "Wein"], FARBEN = [["rot", "#a8322d"], ["blau", "#2f62a3"], ["grün", "#3c7a48"], ["gelb", "#d1a02c"], ["schwarz", "#2b2a2e"], ["weiss", "#e9e2d0"], ["violett", "#7a4a96"]];
+const beug = (f) => (f === 6 ? "violette" : f === 5 ? "weisse" : f === 0 ? "rote" : FARBEN[f][0] + "e"), wer1 = (art, i) => (art ? "Das " + beug(i) + " Buch" : "„" + TITEL[i] + "“"), wem = (art, i) => (art ? "dem " + beug(i) + "n Buch" : "„" + TITEL[i] + "“");
+const permut = (n) => { const l = []; (function r(a, u) { if (a.length === n) { l.push(a); return; } for (let i = 0; i < n; i++) if (!(u >> i & 1)) r([...a, i], u | 1 << i); })([], 0); return l; }, MERK = {};
+function regal(s, runde) {
+  const n = WIEVIEL[runde], alle = MERK[n] || (MERK[n] = permut(n));                       // eine Lösung sagt, auf welchem Platz Buch i steht
+  for (;;) {
+    const titel = A.mischen([...TITEL.keys()]).slice(0, n), farbe = A.mischen([...FARBEN.keys()]).slice(0, n), l = alle[A.zufall(alle.length)], hin = [[], []]; let rest = alle;
+    for (let v = 0; v < 90 && rest.length > 1 && hin[0].length + hin[1].length < (n > 5 ? 9 : 6); v++) {
+      const art = hin[0].length <= hin[1].length ? 0 : 1, nm = art ? farbe : titel, a = A.zufall(n), b = (a + 1 + A.zufall(n - 1)) % n, d = l[a] - l[b], X = wer1(art, nm[a]), Y = wem(art, nm[b]);
+      const moeg = [[X + " steht irgendwo " + (d < 0 ? "links" : "rechts") + " von " + Y + ".", (p) => p[a] < p[b] === d < 0]];
+      moeg.push(Math.abs(d) === 1 ? [X + " steht direkt neben " + Y + ".", (p) => Math.abs(p[a] - p[b]) === 1] : [X + " steht nicht neben " + Y + ".", (p) => Math.abs(p[a] - p[b]) !== 1]);
+      if (Math.abs(d) === 2) moeg.push(["Zwischen " + (art ? "dem " + beug(nm[a]) + "n" : wer1(0, nm[a])) + " und " + Y + " steht ein einziges Buch.", (p) => Math.abs(p[a] - p[b]) === 2]);
+      moeg.push(l[a] % (n - 1) === 0 ? [X + " steht am Rand.", (p) => p[a] % (n - 1) === 0] : [X + " steht nicht am Rand.", (p) => p[a] % (n - 1) !== 0]);
+      const k = moeg[A.zufall(moeg.length)], neu = rest.filter(k[1]); if (neu.length < rest.length * .72) { hin[art].push(k); rest = neu; }
+    }
+    if (rest.length !== 1 || hin.some((h) => h.length < 2)) continue; let steht; do steht = A.mischen([...Array(n).keys()]); while (steht.filter((b, i) => l[b] === i).length > 1);
+    return Object.assign(s, { runde, n, titel, farbe, l, steht, hin: hin.map((h) => h.map((k) => k[0])), pause: 0 });
+  }
+}
+const BUCH = (s, i) => { const b = Math.min(84, 540 / s.n); return { x: 40 + (560 - s.n * b) / 2 + i * b, y: 120, b: b - 6, h: 300 }; };
+let wahl = -1;
+A.starten({
+  id: "buecher", titel: "Das Bücherregal", chatImmer: true, chatText: "Welche Farbe hat welcher Titel?", bild: ["rotes-zimmer.jpg", 3, 26, 14, 50], dunkel: .76, geschafft: "Es klickt hinter dem Regal",
+  text: (s) => "<p>Die Bücher stehen falsch. Bringt sie in die Ordnung, die auf den Zetteln steht. Klick zwei Bücher an, dann tauschen sie den Platz.</p><p>" + (A.allein ? "Du siehst Farben und Titel." : "Du siehst nur die <b>" + (s ? "Titel" : "Farben") + "</b>, " + A.sicher(A.er) + " sieht die " + (s ? "Farben" : "Titel") + ". Auf deinem Zettel ist aber von " + (s ? "Farben" : "Titeln") + " die Rede.") + "</p>",
+  neu: () => regal({ zug: 0 }, 0), anfang() { wahl = -1; },
+  schritt(s, dt) { if (!s.pause) return; s.pause += dt; if (s.pause > 3) { if (s.runde === WIEVIEL.length - 1) s.fertig = "gut"; else regal(s, s.runde + 1); } },
+  tu(s, wer, z) { if (s.pause || !(z.a >= 0 && z.a < s.n && z.b >= 0 && z.b < s.n)) return; [s.steht[z.a], s.steht[z.b]] = [s.steht[z.b], s.steht[z.a]]; s.zug++; if (s.steht.every((b, i) => s.l[b] === i)) s.pause = .01; },
+  druck(x, y) { const s = A.s; if (s.pause) return; for (let i = 0; i < s.n; i++) if (A.drin(BUCH(s, i), x, y)) { if (wahl < 0) wahl = i; else { if (wahl !== i) A.tu({ a: wahl, b: i }); wahl = -1; } return; } wahl = -1; },
+  kopf: (s) => "Regal <b>" + (s.runde + 1) + "</b> von " + WIEVIEL.length + " · " + s.n + " Bücher",
+  malen(c, s, t) {
+    A.wenn("zug", s.zug, () => { wahl = -1; A.ton(200, .1, "triangle", .1, 120); }); A.wenn("p", s.pause > 0, (v) => v && A.klang([392, 494, 587], .1));
+    A.kasten(24, 60, 592, 440, 8, "#4a2f1b", "#6e4727", 10); A.kasten(40, 420, 560, 18, 2, "#7d5230", "#3a2413", 2); A.text("links", 48, 462, 15, "#cdb48a", "left"); A.text("rechts", 592, 462, 15, "#cdb48a", "right");
+    s.steht.forEach((b, i) => {
+      const k = BUCH(s, i), hoch = 236 + (b * 37 % 52), y = 420 - hoch - (i === wahl ? 22 : 0), fa = A.allein || !A.seite || s.pause, ti = A.allein || A.seite || s.pause, f = fa ? FARBEN[s.farbe[b]] : ["", "#8d8475"], dunkel = fa && s.farbe[b] !== 5 && s.farbe[b] !== 3;
+      A.kasten(k.x, y, k.b, hoch, 5, f[1], i === wahl ? "#ffe2a0" : "#15100a", i === wahl ? 4 : 2); [[22, 4], [hoch - 26, 4]].forEach(([q, h]) => A.kasten(k.x + 5, y + q, k.b - 10, h, 1, dunkel ? "rgba(240,210,140,.75)" : "rgba(60,40,10,.5)"));
+      if (ti) { c.save(); c.translate(k.x + k.b / 2, y + hoch / 2); c.rotate(-Math.PI / 2); A.text(TITEL[s.titel[b]], 0, 0, 23, dunkel ? "#f6ead0" : "#231a0e", "center", true); c.restore(); } else A.text("?", k.x + k.b / 2, y + hoch / 2, 24, dunkel ? "rgba(255,240,210,.5)" : "rgba(30,20,10,.5)", "center", true); A.text(i + 1, k.x + k.b / 2, 478, 16, "#cdb48a");
+    });
+    A.kasten(640, 60, 336, 440, 4, "#efe6d0", "#8d8067", 2); let y = 90; A.text(A.allein ? "Die Zettel" : "Dein Zettel", 660, y, 20, "#3a2d18", "left", true); y += 36; const g = A.allein && s.n > 5 ? 15 : 17; (A.allein ? [0, 1] : [A.seite]).forEach((k) => s.hin[k].forEach((h) => { A.kreis(665, y, 3.5, "#3a2d18"); y = A.absatz(h, 678, y, 284, g, "#3a2d18") + (g > 15 ? 12 : 5); }));
+    if (!A.allein) A.absatz(A.seite ? "Du siehst keine Farben. Frag " + A.er + "." : "Du siehst keine Titel. Frag " + A.er + ".", 660, Math.max(y + 8, 440), 300, 15, "#7a6b50"); if (s.pause) A.meldung(s.runde ? "Alles steht richtig" : "Das erste Brett stimmt", s.runde ? "" : "Darunter ist noch eines, mit sieben Büchern.");
+  }
+});
+</script>
+</body>
+</html>

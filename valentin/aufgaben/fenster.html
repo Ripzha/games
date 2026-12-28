@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Das bunte Fenster</title>
+<link rel="stylesheet" href="gemeinsam.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="funde.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+// Das Glas ist zweilagig. Blau legt die hintere Scheibe ein, Gelb die
+// vordere, zusammen ergibt das die Farbe. Jeder hat nur bestimmte
+// Scheiben übrig, und nur er selbst weiss, welche. Alle werden gebraucht.
+const GLAS = [["Rot", "#c8302a"], ["Gelb", "#e8b92c"], ["Blau", "#2a5fb8"]], MISCH = { 0: ["Rot", "#b3201c"], 4: ["Gelb", "#e8b020"], 8: ["Blau", "#1f4aa0"], 1: ["Orange", "#e27320"], 2: ["Violett", "#74309a"], 5: ["Grün", "#2f8a45"] };
+const misch = (a, b) => MISCH[Math.min(a, b) * 3 + Math.max(a, b)], RUNDEN = [[3, 2], [3, 3], [4, 3]];
+function fenster(s, r) {
+  const [sp, ze] = RUNDEN[r], n = sp * ze; for (;;) {
+    const l = [0, 1].map(() => [...Array(n)].map(() => A.zufall(3))), bunt = l[0].filter((v, i) => v !== l[1][i]).length; if (bunt < n * .6) continue; const vorrat = l.map((q) => [0, 1, 2].map((f) => q.filter((v) => v === f).length));
+    // Ungleiche Vorräte, sonst muss man nicht reden
+    if (vorrat[0].join() === vorrat[1].join() || new Set([...Array(n).keys()].map((i) => Math.min(l[0][i], l[1][i]) * 3 + Math.max(l[0][i], l[1][i]))).size < (r ? 4 : 3)) continue;
+    return Object.assign(s, { runde: r, sp, n, soll: l[0].map((v, i) => [Math.min(v, l[1][i]), Math.max(v, l[1][i])]), vorrat, liegt: [Array(n).fill(-1), Array(n).fill(-1)], pause: 0 });
+  }
+}
+const uebrig = (s, k, f) => s.vorrat[k][f] - s.liegt[k].filter((v) => v === f).length;
+const G = (s, i) => { const h = 440 / (s.n / s.sp), b = Math.min(400 / s.sp, h * 1.1); return { x: 300 - b * s.sp / 2 + (i % s.sp) * b, y: 80 + ((i / s.sp) | 0) * h, b, h }; };
+const FACH = (k, f) => ({ x: 640 + f * 106, y: A.allein ? 330 + k * 108 : 380, b: 98, h: 84 });
+let hand = [0, 0];
+A.starten({
+  id: "fenster", titel: "Das bunte Fenster", chatImmer: true, chatText: "Wer nimmt welche Farbe?", bild: ["kueche.jpg", 4, 24, 12, 46], dunkel: .78, geschafft: "Das Licht fällt hinein",
+  text: (s) => "<p>Das Küchenfenster hat keine Scheiben mehr. Oben rechts seht ihr, wie es war.</p><p>Jedes Feld besteht aus <b>zwei Scheiben hintereinander</b>. Rot und Gelb ergibt Orange, Gelb und Blau Grün, Rot und Blau Violett. Für reines Rot braucht es zweimal Rot.</p><p>" + (A.allein ? "Du legst beide Schichten ein." : "Du legst die " + (s ? "vordere" : "hintere") + " Scheibe ein, " + A.sicher(A.er) + " die andere. Jeder hat nur wenige Scheiben, und ihr seht nicht, was der andere übrig hat. Teilt euch auf, wer welche Farbe nimmt.") + "</p>",
+  neu: () => fenster({ zug: 0 }, 0), anfang() { hand = [0, 0]; },
+  schritt(s, dt) { if (!s.pause) return; s.pause += dt; if (s.pause > 3) { if (s.runde === 2) s.fertig = "gut"; else fenster(s, s.runde + 1); } },
+  tu(s, wer, z) {
+    const k = A.allein ? z.k : wer, l = s.liegt[k]; if (s.pause || !l || !(z.i >= 0 && z.i < s.n) || !(z.f >= 0 && z.f < 3)) return; if (l[z.i] === z.f) l[z.i] = -1; else if (uebrig(s, k, z.f) > 0) l[z.i] = z.f; else return; s.zug++;
+    if (s.soll.every(([a, b], i) => { const p = s.liegt[0][i], q = s.liegt[1][i]; return p >= 0 && q >= 0 && Math.min(p, q) === a && Math.max(p, q) === b; })) s.pause = .01;
+  },
+  druck(x, y) {
+    const s = A.s; [0, 1].forEach((k) => A.darf(k) && [0, 1, 2].forEach((f) => { if (A.drin(FACH(k, f), x, y)) { hand[k] = f; this.lage = k; } }));
+    for (let i = 0; i < s.n; i++) if (A.drin(G(s, i), x, y)) { const k = A.allein ? this.lage || 0 : A.seite; if (s.liegt[k][i] !== hand[k] && !uebrig(s, k, hand[k])) A.ton(110, .12, "square", .04); else A.tu({ k, i, f: hand[k] }); }
+  },
+  taste(k, an) { const f = "123".indexOf(k); if (an && f >= 0) hand[A.allein ? this.lage || 0 : A.seite] = f; },
+  kopf: (s) => "Fenster <b>" + (s.runde + 1) + "</b> von 3 · <b>" + s.soll.filter(([a, b], i) => { const p = s.liegt[0][i], q = s.liegt[1][i]; return p >= 0 && q >= 0 && Math.min(p, q) === a && Math.max(p, q) === b; }).length + "</b> von " + s.n + " Feldern stimmen",
+  malen(c, s, t) {
+    A.wenn("zug", s.zug, () => A.ton(1200, .12, "sine", .06, 1500)); A.wenn("p", s.pause > 0, (v) => v && A.klang([523, 659, 784, 1047], .1));
+    const erst = G(s, 0), hoch = 440; c.save(); c.beginPath(); c.moveTo(erst.x - 16, 536); c.lineTo(erst.x - 16, 90); c.quadraticCurveTo(300, 0, 616 - erst.x, 90); c.lineTo(616 - erst.x, 536); c.closePath(); c.fillStyle = "#17130f"; c.fill(); c.strokeStyle = "#4c3c28"; c.lineWidth = 6; c.stroke(); c.restore();
+    s.soll.forEach((q, i) => {
+      const k = G(s, i), a = s.liegt[0][i], b = s.liegt[1][i], u = A.maus && A.drin(k, ...A.maus); let f = "#d7dee2", tx = ""; if (a >= 0 && b >= 0) { [tx, f] = misch(a, b); } else if (a >= 0 || b >= 0) { f = GLAS[Math.max(a, b)][1]; tx = GLAS[Math.max(a, b)][0]; }
+      const halb = (a < 0) !== (b < 0); c.globalAlpha = a < 0 && b < 0 ? .16 : halb ? .5 : .95; A.kasten(k.x + 3, k.y + 3, k.b - 6, k.h - 6, 3, f); c.globalAlpha = 1; A.kasten(k.x + 3, k.y + 3, k.b - 6, k.h - 6, 3, null, u ? "#ffe2a0" : "#0d0a07", 4); c.globalAlpha = .22; A.strich([[k.x + 14, k.y + k.h - 16], [k.x + k.b * .5, k.y + 14]], "#fff", 5); c.globalAlpha = 1;
+      if (tx) A.text(tx, k.x + k.b / 2, k.y + k.h / 2, 16, "#fff", "center", true); if (halb) A.text(a >= 0 ? "vorne fehlt" : "hinten fehlt", k.x + k.b / 2, k.y + k.h / 2 + 20, 13, "#fff");
+    });
+    A.text("So war es", 800, 40, 18, "#f0c173", "center", true); const g = Math.min(230 / s.sp, 220 / (s.n / s.sp)), x0 = 800 - g * s.sp / 2; s.soll.forEach(([a, b], i) => { const x = x0 + (i % s.sp) * g, y = 62 + ((i / s.sp) | 0) * g; A.kasten(x + 2, y + 2, g - 4, g - 4, 3, misch(a, b)[1], "#0d0a07", 3); A.text(misch(a, b)[0], x + g / 2, y + g / 2, Math.min(15, g * .22), "#fff", "center", true); });
+    [0, 1].forEach((k) => { if (!A.darf(k)) return; const y = FACH(k, 0).y - 16; A.text(A.allein ? (k ? "Vordere Scheiben" : "Hintere Scheiben") : "Deine Scheiben", 640, y, 16, A.FARBE[k], "left", true); [0, 1, 2].forEach((f) => { const p = FACH(k, f), n = uebrig(s, k, f), an = hand[k] === f && (!A.allein || (this.lage || 0) === k); c.globalAlpha = n ? 1 : .35; A.kasten(p.x, p.y, p.b, p.h, 8, GLAS[f][1], an ? "#fff" : "#0d0a07", an ? 5 : 2); c.globalAlpha = 1; A.text(GLAS[f][0], p.x + p.b / 2, p.y + 28, 17, "#fff", "center", true); A.text("noch " + n, p.x + p.b / 2, p.y + 58, 17, "#fff", "center", true); }); });
+    if (!A.allein) { A.text("Wähl eine Farbe, dann klick ins Fenster.", 640, 490, 15, "#ded6c2", "left"); A.text("Nochmal klicken nimmt sie wieder heraus.", 640, 512, 15, "#a39b8a", "left"); }
+    if (s.pause) A.meldung(["Das kleine stimmt", "Das mittlere auch", "Alle Scheiben sitzen"][s.runde], s.runde < 2 ? "Das nächste ist grösser." : "");
+  }
+});
+</script>
+</body>
+</html>

@@ -252,6 +252,18 @@ var A = (function () {
     const w = Math.max(0, Math.min(1, anteil)) * (b - 4);
     if (w > 2) A.kasten(x + 2, y + 2, w, h - 4, (h - 4) / 2, farbe);
   };
+  // Knopf auf der Zeichenfläche, k ist { x, y, b, h }
+  A.drin = (k, x, y) => x > k.x && y > k.y && x < k.x + k.b && y < k.y + k.h;
+  A.knopf = function (k, t, an, gr) {
+    const u = A.maus && A.drin(k, ...A.maus);
+    A.kasten(k.x, k.y, k.b, k.h, 8, an ? "#c9a06a" : u ? "#54441a" : "#3a2f12", "#7a6230", 2);
+    A.text(t, k.x + k.b / 2, k.y + k.h / 2 + 1, gr || 17, an ? "#1a1510" : "#f0c173", "center", true);
+  };
+  // Meldung in der Mitte, zum Beispiel zwischen zwei Runden
+  A.meldung = function (t, klein, y) {
+    y = y || 280; A.kasten(230, y - 50, 540, 100, 14, "rgba(16,14,11,.95)", "#c9a06a", 2);
+    A.text(t, 500, klein ? y - 16 : y, 27, "#ffe2a0", "center", true); if (klein) A.text(klein, 500, y + 22, 17, "#ded6c2");
+  };
   const bilder = {};
   A.lade = function (pfad) {
     if (!bilder[pfad]) { const b = new Image(); b.src = pfad; bilder[pfad] = b; }

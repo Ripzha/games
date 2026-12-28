@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Der Nachttisch</title>
+<link rel="stylesheet" href="gemeinsam.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="funde.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+// Auf dem Nachttisch stehen Parfümflaschen ohne Etikett. Einer riecht
+// daran und umschreibt den Duft, der andere sucht die richtige Flasche.
+// Das Wort selbst und zwei naheliegende sind verboten. Der Rechner des
+// Führenden liest im Chat mit und merkt, wenn eines fällt.
+//   [Duft, verbotene Wortstämme, drei Umschreibungen für das Alleinspielen]
+const DUFT = [
+  [["Regen auf heissem Asphalt", "regen,asphalt,strasse", "Ein Gewitter an einem Augusttag|Es dampft ein bisschen|Draussen, mitten in der Stadt"], ["Nasser Hund", "hund,nass,fell", "Niemand will ihn auf dem Sofa|Er schüttelt sich gleich|Er war im See"], ["Nasse Erde", "erde,nass,boden", "Gärtner mögen das|Würmer auch|Man kann etwas hineinpflanzen"]],
+  [["Frischer Kaffee", "kaffee,morgen,bohne", "Ohne ihn geht vor acht Uhr nichts|Er ist schwarz und heiss|Man mahlt ihn"], ["Heisse Schokolade", "schokolade,kakao,süss", "Kinder trinken sie im Winter|Obendrauf passt Rahm|Danach hat man einen braunen Schnauz"], ["Verbrannter Toast", "toast,brot,verbrannt", "Da hat jemand nicht aufgepasst|Man kratzt das Schwarze ab|Er sprang zu spät aus dem Gerät"]],
+  [["Das Meer", "meer,salz,wasser", "Man hört dabei Möwen|Es kommt und geht zweimal am Tag|Danach klebt die Haut"], ["Fischmarkt", "fisch,markt,verkauf", "Katzen wären begeistert|Es liegt alles auf Eis|Früh am Morgen am Hafen"], ["Sonnencreme", "sonne,creme,strand", "Man reibt sich damit den Rücken ein|Ohne sie wird man rot|Riecht nach Ferien und Kokos"]],
+  [["Gemähtes Gras", "gras,rasen,mäh", "Samstagnachmittag beim Nachbarn|Grün an den Schuhen|Es war vorher höher"], ["Heu", "heu,stroh,pferd", "Es piekst, wenn man darin schläft|Kühe fressen es im Winter|Man sucht Nadeln darin"], ["Tannenwald", "wald,tanne,baum", "Harzig und kühl|Man hört einen Specht|Im Dezember steht ein Stück davon im Wohnzimmer"]],
+  [["Ausgeblasene Kerze", "kerze,docht,wachs", "Eben war es noch hell|Man darf sich dabei etwas wünschen|Ein dünner Faden steigt auf"], ["Lagerfeuer", "feuer,rauch,holz", "Am nächsten Tag riecht der Pullover noch danach|Jemand hat eine Gitarre dabei|Man hält Würste hinein"], ["Streichholz", "streich,holz,zünd", "Ein kurzes Zischen|Es passt in eine kleine Schachtel|Nach zehn Sekunden verbrennt man sich die Finger"]],
+  [["Altes Buch", "buch,seite,papier", "Ein Antiquariat ist voll davon|Gelb am Rand, und es knistert|Jemand hat vor fünfzig Jahren eine Widmung hineingeschrieben"], ["Dachboden", "dach,boden,estrich", "Unter einer schrägen Decke|Staub, Kisten und Weihnachtsschmuck|Man steigt eine Leiter hoch"], ["Neue Schuhe", "schuh,leder,neu", "Sie drücken noch|Sie kommen in einem Karton|Man wagt sich damit nicht in die Pfütze"]],
+  [["Zimtstern", "zimt,stern,weihnacht", "Er hat Zacken und einen weissen Guss|Gibt es im Dezember|Er klebt beim Ausstechen"], ["Vanillepudding", "vanille,pudding,gelb", "Er wackelt|Obendrauf bildet sich eine Haut|Man rührt, damit er nicht anbrennt"], ["Apfelkuchen", "apfel,kuchen,back", "Bei Grossmutter auf dem Fensterbrett|Dazu gibt es Rahm|Etwas aus dem Garten, warm und mit Teig"]],
+  [["Seife", "seife,hand,wasch", "Sie rutscht einem weg|Sie macht Blasen|Sie liegt neben dem Becken und wird immer kleiner"], ["Frische Wäsche", "wäsche,wasch,leine", "Sie flattert im Wind|Man legt sie zusammen|Darin schläft man die erste Nacht am besten"], ["Schwimmbad", "schwimm,bad,chlor", "Man bekommt davon rote Augen|Jemand springt vom Dreimeterbrett|Danach gibt es Pommes"]],
+  [["Rosenstrauss", "rose,strauss,blume", "Jemand hat etwas gutzumachen|Mit Dornen, im Papier|Am vierzehnten Februar ist er teurer"], ["Omas Parfüm", "oma,parfüm,gross", "Beim Umarmen bleibt es an einem hängen|Es riecht nach Sonntag und Puder|Man bekommt dazu einen Schein zugesteckt"], ["Haarspray", "haar,spray,frisur", "Augen zu und Luft anhalten|Danach bewegt sich nichts mehr|Es kommt aus einer Dose"]]
+];
+const LISTE = DUFT.flat(), KARTEN = 6, NOETIG = 5, DAUER = 80, glatt = (w) => w.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z]/g, "");
+const riecht = (s) => (A.allein ? 1 - A.seite : s.nr % 2);
+function flasche(s, nr) {
+  const g = A.mischen([...DUFT.keys()].filter((q) => !(s.war || []).includes(q))), haupt = g[0], ziel = haupt * 3 + A.zufall(3), aus = [0, 1, 2].map((i) => haupt * 3 + i), andere = A.mischen([...LISTE.keys()].filter((i) => !aus.includes(i))).slice(0, 6);
+  return Object.assign(s, { nr, ziel, war: (s.war || []).concat(haupt), wahl: A.mischen(aus.concat(andere)), weg: [], zeit: DAUER, pause: 0, meld: "" });
+}
+const FL = (i) => ({ x: 48 + (i % 3) * 306, y: 122 + ((i / 3) | 0) * 126, b: 292, h: 114 }), GLASF = ["#d77fa1", "#8f7fd0", "#6fb0c9", "#d0a55a", "#7fbf8c", "#c96f5e", "#b58fd0", "#5f8fd0", "#c9b86f"];
+function flakon(x, y, i, m) { const c = A.c; c.save(); c.translate(x, y); c.scale(m, m); A.kasten(-9, -44, 18, 14, 3, "#d9b469", "#5a431a", 1.5); A.kasten(-5, -31, 10, 9, 1, "#e9dcc0"); if (i % 3 === 0) A.kasten(-24, -22, 48, 56, 10, GLASF[i], "#2a2018", 2); if (i % 3 === 1) A.kreis(0, 6, 28, GLASF[i], "#2a2018", 2); if (i % 3 === 2) { c.beginPath(); c.moveTo(0, -24); c.lineTo(28, 34); c.lineTo(-28, 34); c.closePath(); c.fillStyle = GLASF[i]; c.fill(); c.strokeStyle = "#2a2018"; c.lineWidth = 2; c.stroke(); } A.strich([[-10, 0], [-10, 16]], "rgba(255,255,255,.55)", 4); c.restore(); }
+A.starten({
+  id: "duft", titel: "Der Nachttisch", chatImmer: true, chatText: "Umschreib den Duft", bild: ["schlafzimmer.jpg", 34, 58, 12, 22], dunkel: .8, geschafft: "Eine feine Nase",
+  text: () => "<p>Auf dem Nachttisch stehen Parfüms ohne Etikett, und eines riecht seltsamer als das andere.</p><p>" + (A.allein ? "Dein Übungspartner riecht daran und umschreibt den Duft. Klick auf die passende Flasche." : "Einer <b>riecht</b> und umschreibt den Duft im Chat, ohne die verbotenen Wörter. Der andere klickt auf die passende <b>Flasche</b>. Danach tauscht ihr.") + "</p><p>Von sechs Düften braucht ihr <b>fünf</b>. Eine falsche Flasche kostet fünfzehn Sekunden.</p>",
+  neu: () => flasche({ gut: 0, schlecht: 0 }, 0),
+  schritt(s, dt) {
+    if (s.pause) { s.pause += dt; if (s.pause > 3) { if (s.gut >= NOETIG) s.fertig = "gut"; else if (s.schlecht > KARTEN - NOETIG) s.fertig = "schlecht"; else flasche(s, s.nr + 1); } return; }
+    s.zeit -= dt; if (s.zeit <= 0) { s.zeit = 0; s.schlecht++; s.pause = .01; s.meld = "Verduftet"; }
+  },
+  tu(s, wer, z) { if (s.pause || (!A.allein && riecht(s) === wer) || !s.wahl.includes(z.i) || s.weg.includes(z.i)) return; if (z.i === s.ziel) { s.gut++; s.pause = .01; s.meld = "Richtig"; } else { s.weg.push(z.i); s.zeit = Math.max(.1, s.zeit - 15); } },
+  sagt(s, wer, t) { if (s.pause || A.allein || wer !== riecht(s)) return; if (LISTE[s.ziel][1].split(",").some((w) => glatt(t).includes(glatt(w)))) { s.schlecht++; s.pause = .01; s.meld = "Das Wort war verboten"; } },
+  druck(x, y) { const s = A.s; if (!A.allein && riecht(s) === A.seite) return; const i = s.wahl.findIndex((q, k) => A.drin(FL(k), x, y)); if (i >= 0) A.tu({ i: s.wahl[i] }); },
+  kopf: (s) => "Duft <b>" + (s.nr + 1) + "</b> von " + KARTEN + " · erkannt <b>" + s.gut + "</b> · noch " + Math.ceil(s.zeit) + " Sekunden",
+  verloren: () => "Zu viele daneben. Lüftet einmal durch und versucht es noch einmal.",
+  malen(c, s, t) {
+    A.wenn("gut", s.gut, () => A.klang([659, 784, 988], .09)); A.wenn("sch", s.schlecht, () => A.ton(180, .5, "sawtooth", .06, 90)); A.wenn("weg", s.weg.length, (v) => v && A.ton(220, .2, "triangle", .08, 140));
+    const ichRieche = !A.allein && riecht(s) === A.seite, d = LISTE[s.ziel]; A.balken(300, 16, 400, 14, s.zeit / DAUER, s.zeit < 20 ? "#d0554a" : "#c9a06a");
+    if (ichRieche) {
+      A.kasten(180, 60, 640, 400, 16, "rgba(24,18,16,.94)", "#c9a06a", 3); flakon(300, 250, s.ziel % 9, 3); if (!A.RUHIG) for (let i = 0; i < 5; i++) { const q = (t * .35 + i / 5) % 1; A.kreis(300 + Math.sin(q * 7 + i) * 24, 110 - q * 60 + 8, 8 + q * 12, "rgba(230,200,220," + .22 * (1 - q) + ")"); }
+      A.text("Du riechst", 600, 120, 18, "#a39b8a"); const w = d[0].split(" "); if (w.length > 2) { A.text(w.slice(0, 2).join(" "), 600, 160, 30, "#ffe2a0", "center", true); A.text(w.slice(2).join(" "), 600, 196, 30, "#ffe2a0", "center", true); } else A.text(d[0], 600, 172, 32, "#ffe2a0", "center", true);
+      A.text("Verboten sind alle Wörter mit", 600, 262, 17, "#ef9a86"); d[1].split(",").forEach((q, i) => { A.kasten(500, 284 + i * 48, 200, 40, 8, "#4a1f1a", "#8d3b30", 2); A.text(q, 600, 305 + i * 48, 20, "#ffd2c6", "center", true); }); A.text("Umschreib ihn " + A.er + " im Chat.", 500, 500, 19, "#f0c173", "center", true);
+    } else {
+      A.text(A.allein ? "Dein Übungspartner sagt" : A.er + " riecht gerade. Welche Flasche ist gemeint?", 500, 56, 19, "#f0c173", "center", true); if (A.allein) { const h = d[2].split("|"), n = Math.min(3, 1 + ((DAUER - s.zeit) / 12 | 0)); A.text("„" + h.slice(0, n)[n - 1] + "“", 500, 88, 19, "#ded6c2"); }
+      s.wahl.forEach((q, i) => { const k = FL(i), weg = s.weg.includes(q), u = !weg && A.maus && A.drin(k, ...A.maus), ja = s.pause && q === s.ziel; c.globalAlpha = weg ? .3 : 1; A.kasten(k.x, k.y, k.b, k.h, 10, u ? "rgba(76,60,34,.96)" : "rgba(30,24,20,.93)", ja ? "#8fd49a" : "#6a5630", ja ? 5 : 2); flakon(k.x + 46, k.y + 66, i, 1); const w = LISTE[q][0].split(" "), z = w.length > 2 ? [w.slice(0, 2).join(" "), w.slice(2).join(" ")] : [LISTE[q][0]]; z.forEach((r, n) => A.text(r, k.x + 184, k.y + 58 + (n - (z.length - 1) / 2) * 26, 19, "#f3ead6", "center", true)); c.globalAlpha = 1; });
+    }
+    if (s.pause) A.meldung(s.meld, "Es war: " + d[0], 280);
+  }
+});
+</script>
+</body>
+</html>

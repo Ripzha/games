@@ -98,6 +98,72 @@ var FUNDE = {
     bar: "Da sassen gestern also zwei am selben Tisch, mit demselben Einfall. Und jeder hat sich auf den anderen verlassen.",
     ort: "Im Garten liegt die Zeitung von gestern. Setzt euch hin, trinkt einen Kaffee und löst die Rätsel."
   },
+  pinnwand: {
+    titel: "Der Punsch auf den Fotos",
+    text: "In der richtigen Reihenfolge fällt es auf. Bis elf Uhr ist der Punsch orange. Auf einem Foto kurz danach ist er einen Ton rosafarbener, und eine halbe Stunde später noch einmal. Dabei hat niemand nachgefüllt.",
+    bar: "Ich dachte, das liegt am Licht. Man denkt ja immer, es liegt am Licht.",
+    ort: "Im geheimen Raum hängt eine Pinnwand. Die Fotos vom Abend sind durcheinander."
+  },
+  truhe: {
+    titel: "Das Nachtlager",
+    text: "In der Truhe liegen eine Decke, ein Kissen und ein Zettel. <i>Falls ich hier aufwache: Ich weiss auch nicht, warum.</i> Jemand hat gespürt, dass die Erinnerung ging, und es sich noch rasch aufgeschrieben.",
+    bar: "Sehr umsichtig. Ich bin einfach hinter der Bar eingeschlafen, irgendwann nach Mitternacht.",
+    ort: "Die lange Truhe im Vampirzimmer hat ein Schloss. Einer dreht, einer horcht."
+  },
+  uhr: {
+    titel: "Zehn vor zwölf",
+    text: "Die Uhr war um zehn vor zwölf stehen geblieben. Am Sockel fehlt ein Stück, und auf dem Boden davor liegt es. Jemand ist dagegen gefallen. Eine Viertelstunde davor lief noch die Zugabe, und alle standen gerade. So schnell ging es.",
+    bar: "Um zehn vor zwölf hat es im Spielzimmer gerumst. Ich dachte, jemand tanzt.",
+    ort: "Die Uhr auf dem Kamin im Spielzimmer steht. Bringt sie wieder zum Ticken."
+  },
+  buecher: {
+    titel: "Zwei Lesezeichen",
+    text: "Hinter dem Regal liegt ein dünnes Buch über Liebestränke. Zwei Lesezeichen stecken darin, ein Band und ein abgerissener Kinoschein, beide auf derselben Seite. Zwei Leute haben dasselbe gelesen, und keiner hat das andere Lesezeichen erwähnt.",
+    bar: "Zwei Leser auf einer Seite. In einem Buchklub wäre das ein Erfolg.",
+    ort: "Im roten Zimmer stehen die Bücher falsch. Irgendetwas klemmt dahinter."
+  },
+  funk: {
+    titel: "Das Tonband",
+    text: "Das Band läuft. Man hört das Klavier, dann ein leises Plopp wie von einem Korken, dann rührt jemand um. Danach ist lange nichts. Beim zweiten Stück kommt alles noch einmal, Plopp und Rühren, nur klingen die Schritte anders.",
+    bar: "Zweimal Plopp. Und beide Male spielte Musik, damit es keiner hört.",
+    ort: "Im geheimen Raum steht eine Maschine, die gestern mitgelaufen ist. Man muss sie nur verstehen."
+  },
+  fenster: {
+    titel: "Die Blüte auf dem Sims",
+    text: "Im bunten Licht sieht man auf dem Sims einen rosa Tropfen, längst trocken. Die Knospe daneben ist aufgegangen, als Einzige im ganzen Topf. Ein Tropfen reicht also schon, damit sich etwas öffnet.",
+    bar: "Hübsch. Ein Tropfen für eine Blume, eine Portion für eine ganze Schale. Und wir hatten zwei.",
+    ort: "Das Küchenfenster braucht neue Scheiben. Zu zweit geht es, allein fehlen einem die Farben."
+  },
+  globus: {
+    titel: "Die Kerbe",
+    text: "Als das Bild stimmt, fällt der Schatten auf eine Kerbe am Sockel. <i>Neumond.</i> Daneben hat jemand das Datum von gestern eingeritzt und eine kleine Eins dahinter. Gestern war die Nacht dafür, und eine hätte genügt.",
+    bar: "Es war also geplant. Von einem. Und dann eben noch von einem.",
+    ort: "Im Vampirzimmer steht ein goldener Globus. Im Kerzenlicht wirft er einen seltsamen Schatten."
+  },
+  pfau: {
+    titel: "Zwei Spuren",
+    text: "Der Pfau macht einen Schritt zur Seite. Auf dem Podest hinter ihm sind Abdrücke von zwei verschiedenen Schuhen. Die einen liegen unter einem getrockneten Spritzer Punsch, die anderen mitten darauf. Sie standen also nacheinander hier, und jeder hielt sich für allein.",
+    bar: "Hinter dem Pfau sieht einen niemand. Das wusste offenbar nicht nur einer.",
+    ort: "Der Pfau im Salon steht nicht zufällig neben der Bar. Seid nett zu ihm, er prüft euch."
+  },
+  duft: {
+    titel: "Das falsche Parfüm",
+    text: "Eine der Flaschen riecht nach Rosen und darunter nach Punsch. Jemand hat sich damit die Hände eingerieben, um einen anderen Geruch loszuwerden. Ganz geklappt hat es nicht.",
+    bar: "Rosen und Schuldgefühle. Eine schwere Mischung.",
+    ort: "Auf dem Nachttisch im Schlafzimmer stehen Parfüms. Einer riecht, einer rät."
+  },
+  bett: {
+    titel: "Der angefangene Brief",
+    text: "Der Handschuh hat rosa Fingerspitzen, die Kette ist gerissen. Auf dem Papier steht ein Brief, der nach zwei Sätzen aufhört. <i>Morgen magst du mich vielleicht. Dann möchte ich dir sagen, dass ich ein wenig nachgeholfen habe.</i> Kein Name, keine Anrede.",
+    bar: "Ich lese keine fremde Post. Was stand drin?",
+    ort: "Unter dem Himmelbett im roten Zimmer liegt etwas. Und jemand schläft dort, der kein Licht mag."
+  },
+  becher: {
+    titel: "Bis auf den letzten Tropfen",
+    text: "Alle Becher sind leer getrunken, und am Boden klebt rosa Zucker. Der Trank hat den Punsch süsser gemacht. Darum haben alle noch einmal nachgeschenkt.",
+    bar: "Sie haben mich gelobt! So gut sei der Punsch noch nie gewesen. Ich hätte misstrauisch werden sollen.",
+    ort: "Im Bambusbad stehen Becher auf dem Hocker. Schaut gut hin, sie bleiben nicht, wo sie sind."
+  },
   tv: {
     titel: "Der Zettel aus der Sofaritze",
     text: "In der Sofaritze steckt ein Zettel. Gestern hat hier schon einmal jemand mitgeraten. <i>23 Uhr 45, Frage 1, gewusst. 23 Uhr 50, Frage 2, gewusst. 23 Uhr 55, Frage 3, wie heisse ich noch mal?</i> Danach kommt nur noch ein Strich quer übers Blatt.",

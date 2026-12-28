@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unter dem Himmelbett</title>
+<link rel="stylesheet" href="gemeinsam.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="funde.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+// Unter dem Bett liegt etwas, aber es ist stockdunkel. Einer führt die
+// Lampe, der andere den Greifarm. Dazwischen stehen Flaschen, die
+// scheppern, und eine schlafende Katze, die kein Licht mag.
+//   wach  0 bis 1, bei 1 schlägt sie zu und der Fund rollt weg
+const RUNDEN = 3, LICHT = [112, 100, 90], RAND = 480, NAMEN = ["den Handschuh", "die Kette", "das Papier"], LTEMPO = 330, ATEMPO = 175, KRADIUS = 46;
+const leuchtet = (s) => s.runde % 2, weit = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function unter(s, r) {
+  const auf = (x0, x1, y0, y1) => ({ x: x0 + Math.random() * (x1 - x0), y: y0 + Math.random() * (y1 - y0) }), katze = [auf(320, 680, 210, 270)]; if (r === 2) katze.push(auf(120, 260, 180, 330)); let ding; do ding = auf(90, 910, 120, 190); while (katze.some((k) => weit(k, ding) < 170) || Math.abs(ding.x - 500) < 90);
+  const kram = []; for (let n = 0; kram.length < 7 + r * 2 && n < 900; n++) { const q = { ...auf(80, 920, 130, 420), a: A.zufall(3) }; if (weit(q, ding) > 78 && katze.every((k) => weit(q, k) > 84) && kram.every((k) => weit(q, k) > 92)) kram.push(q); }
+  return Object.assign(s, { runde: r, katze, ding, kram, lampe: { x: 500, y: 400 }, arm: { x: 500, y: 520 }, zl: null, za: null, wach: 0, hat: false, stoss: 0, pause: 0, hieb: 0, zug: s.zug || 0 });
+}
+const zu = (p, z, v) => { if (!z) return; const d = Math.hypot(z.x - p.x, z.y - p.y); if (d < 1) return; const q = Math.min(1, v / d); p.x += (z.x - p.x) * q; p.y += (z.y - p.y) * q; };
+let gesendet = 0, sehL = null, sehA = null, tasten = {}, letzte = 0;
+A.starten({
+  id: "bett", titel: "Unter dem Himmelbett", chatImmer: true, chatText: "Weiter links, Vorsicht", bild: ["rotes-zimmer.jpg", 46, 50, 36, 44], dunkel: .9, geschafft: "Alles hervorgeholt",
+  text: (s) => "<p>Unter dem Bett liegen drei Dinge, und es ist stockdunkel. " + (A.allein ? "Führ den Greifarm mit der Maus, die Lampe folgt dir." : "Einer führt die <b>Lampe</b>, der andere den <b>Greifarm</b>, beides mit der Maus. Danach tauscht ihr. " + (s ? "Du fängst mit dem Greifarm an." : "Du fängst mit der Lampe an.")) + "</p><p>Holt das Ding mit dem Glitzern bis ganz nach vorne an den Rand. Flaschen scheppern, wenn man sie berührt, und <b>die Katze mag kein Licht</b>. Wacht sie auf, schlägt sie es euch weg.</p>",
+  neu: () => unter({ geweckt: 0 }, 0), anfang() { sehL = sehA = null; tasten = {}; },
+  schritt(s, dt) {
+    if (s.pause) { s.pause += dt; if (s.pause > 2.4) { if (s.runde === RUNDEN - 1) s.fertig = "gut"; else unter(s, s.runde + 1); } return; }
+    if (s.hieb) { s.hieb = Math.max(0, s.hieb - dt); return; } if (s.stoss) s.stoss = Math.max(0, s.stoss - dt);
+    if (A.allein) { const a = s.arm, k = s.katze.slice().sort((p, q) => weit(p, a) - weit(q, a))[0]; let x = a.x, y = a.y - 34; const d = Math.hypot(x - k.x, y - k.y), r = LICHT[s.runde] + KRADIUS * .3; if (d < r) { x = k.x + (x - k.x) / (d || 1) * r; y = k.y + (y - k.y) / (d || 1) * r; } s.zl = { x, y }; }
+    zu(s.lampe, s.zl, LTEMPO * dt); const vor = { ...s.arm }; zu(s.arm, s.za, (s.hat ? .8 : 1) * ATEMPO * dt); s.arm.y = Math.max(96, s.arm.y);
+    // Flaschen halten den Arm auf und scheppern
+    s.kram.forEach((q) => { const d = weit(q, s.arm); if (d < 34) { const w = d || 1; s.arm.x = q.x + (s.arm.x - q.x) / w * 34; s.arm.y = q.y + (s.arm.y - q.y) / w * 34; if (!s.stoss && Math.hypot(s.arm.x - vor.x, s.arm.y - vor.y) > .3) { s.stoss = .8; s.zug++; s.wach += .2; } } });
+    if (!s.hat && weit(s.arm, s.ding) < 26) s.hat = true; if (s.hat) { s.ding = { x: s.arm.x, y: s.arm.y - 10 }; if (s.arm.y > RAND) { s.pause = .01; return; } }
+    if (s.runde) s.katze.forEach((k, i) => { k.w = (k.w || 0) + dt; k.x += Math.sin(k.w * .5 + i * 2) * 9 * dt * s.runde; });
+    const hell = s.katze.some((k) => weit(k, s.lampe) < LICHT[s.runde] + 8), nah = s.katze.some((k) => weit(k, s.arm) < KRADIUS + 8); s.wach = Math.max(0, s.wach + (hell ? .42 : -.09) * dt + (nah ? .9 * dt : 0));
+    if (s.wach >= 1) { s.geweckt++; s.hieb = 1.8; s.wach = 0; s.hat = false; let p; do p = { x: 90 + Math.random() * 820, y: 120 + Math.random() * 80 }; while (s.katze.some((k) => weit(k, p) < 160) || s.kram.some((k) => weit(k, p) < 74)); s.ding = p; s.arm = { x: s.arm.x, y: 520 }; }
+  },
+  tu(s, wer, z) { if (!z.p || !isFinite(z.p.x) || !isFinite(z.p.y)) return; const p = { x: Math.max(40, Math.min(960, z.p.x)), y: Math.max(90, Math.min(525, z.p.y)) }; if (A.allein || leuchtet(s) !== wer) s.za = p; else s.zl = p; },
+  zieh(x, y) { const t = performance.now(); if (t - gesendet < 70) { this.nach = [x, y]; return; } gesendet = t; this.nach = null; A.tu({ p: { x: Math.round(x), y: Math.round(y) } }); }, druck(x, y) { gesendet = 0; this.zieh(x, y); },
+  kopf: (s) => "Fund <b>" + (s.runde + 1) + "</b> von " + RUNDEN + " · holt <b>" + NAMEN[s.runde] + "</b>" + (s.geweckt ? " · Katze " + s.geweckt + "-mal geweckt" : ""),
+  malen(c, s, t) {
+    if (this.nach && performance.now() - gesendet > 70) this.zieh(...this.nach);
+    A.wenn("zug", s.zug, () => { A.ton(1300, .12, "square", .04, 900); A.ton(1900, .2, "triangle", .04, 1500); }); A.wenn("hat", s.hat, (v) => v && A.klang([660, 880], .07)); A.wenn("gew", s.geweckt, () => A.ton(700, .5, "sawtooth", .08, 260)); A.wenn("p", s.pause > 0, (v) => v && A.klang([523, 659, 784], .09)); A.wenn("ru", s.runde, () => { sehL = sehA = null; });
+    if (!sehL || A.RUHIG) { sehL = { ...s.lampe }; sehA = { ...s.arm }; } [[sehL, s.lampe], [sehA, s.arm]].forEach(([a, b]) => { a.x += (b.x - a.x) * .3; a.y += (b.y - a.y) * .3; });
+    // Boden unter dem Bett, dann alles darauf, dann die Dunkelheit mit einem Loch
+    c.save(); c.beginPath(); c.rect(30, 70, 940, 440); c.clip(); const g = c.createLinearGradient(0, 70, 0, 510); g.addColorStop(0, "#3a2416"); g.addColorStop(1, "#6e4527"); c.fillStyle = g; c.fillRect(30, 70, 940, 440); for (let i = 0; i < 9; i++) A.strich([[30, 100 + i * 50], [970, 100 + i * 50]], "rgba(20,10,4,.45)", 2); for (let i = 0; i < 26; i++) A.kreis(50 + (i * 211) % 900, 90 + (i * 97) % 400, 3 + i % 4, "rgba(190,175,150,.25)");
+    s.kram.forEach((q) => { if (q.a === 0) { A.kasten(q.x - 11, q.y - 18, 22, 40, 8, "#3f7a55", "#14301f", 2); A.kasten(q.x - 5, q.y - 32, 10, 16, 2, "#3f7a55", "#14301f", 2); } if (q.a === 1) { c.beginPath(); c.ellipse(q.x, q.y, 27, 14, -.4, 0, 7); c.fillStyle = "#6b2f2f"; c.fill(); c.strokeStyle = "#250d0d"; c.lineWidth = 2; c.stroke(); A.kreis(q.x - 11, q.y + 3, 8, "#2a1010"); } if (q.a === 2) { A.kasten(q.x - 20, q.y - 16, 40, 34, 4, "#7a6a8f", "#2a2236", 2); A.strich([[q.x - 20, q.y - 6], [q.x + 20, q.y - 6]], "#2a2236", 2); } });
+    s.katze.forEach((k) => { const auf = s.hieb > 0 || s.wach > .75, a = A.RUHIG ? 0 : Math.sin(t * 1.6) * 1.5; c.beginPath(); c.moveTo(k.x + 38, k.y + 16); c.quadraticCurveTo(k.x + 74, k.y + 34, k.x + 30, k.y + 36); c.strokeStyle = "#4a4350"; c.lineWidth = 11; c.lineCap = "round"; c.stroke(); c.beginPath(); c.ellipse(k.x + 6, k.y + 6, 44, 28 + a, 0, 0, 7); c.fillStyle = "#4a4350"; c.fill(); c.strokeStyle = "#1c1820"; c.lineWidth = 2.5; c.stroke(); [[-44, -18, -40, -42, -24, -26], [-20, -26, -8, -44, -2, -20]].forEach((e) => { c.beginPath(); c.moveTo(k.x + e[0], k.y + e[1]); c.lineTo(k.x + e[2], k.y + e[3]); c.lineTo(k.x + e[4], k.y + e[5]); c.closePath(); c.fillStyle = "#4a4350"; c.fill(); c.stroke(); }); A.kreis(k.x - 24, k.y - 8, 23, "#544c5c", "#1c1820", 2.5); [-33, -16].forEach((d) => (auf ? (A.kreis(k.x + d, k.y - 10, 5, "#e6e05a"), A.kasten(k.x + d - 1, k.y - 14, 2, 8, 1, "#111")) : A.strich([[k.x + d - 5, k.y - 9], [k.x + d, k.y - 6], [k.x + d + 5, k.y - 9]], "#1c1820", 2))); });
+    const D = s.ding; if (s.runde === 0) { A.kasten(D.x - 11, D.y - 4, 22, 20, 5, "#d8cfe8", "#3b3150", 2); [-9, -3, 3, 9].forEach((q, i) => A.kasten(D.x + q - 3, D.y - 18 + (i === 0 || i === 3 ? 4 : 0), 6, 18, 3, "#d8cfe8", "#3b3150", 1.5)); } if (s.runde === 1) for (let i = 0; i < 9; i++) A.kreis(D.x + Math.cos(i * .75) * 17, D.y + Math.sin(i * .75) * 12, 4, "#f0c94a", "#6a4d10", 1.5); if (s.runde === 2) { c.save(); c.translate(D.x, D.y); c.rotate(.2); A.kasten(-16, -12, 32, 24, 2, "#f3ead0", "#6a5a38", 2); [-5, 1, 7].forEach((y) => A.strich([[-11, y], [9, y]], "#6a5a38", 1.5)); c.restore(); }
+    { const q = A.RUHIG ? .7 : .4 + .6 * Math.abs(Math.sin(t * 3)); c.globalAlpha = q; A.strich([[D.x + 14, D.y - 26], [D.x + 14, D.y - 14]], "#fff", 2.5); A.strich([[D.x + 8, D.y - 20], [D.x + 20, D.y - 20]], "#fff", 2.5); c.globalAlpha = 1; }
+    const R = LICHT[s.runde]; c.beginPath(); c.rect(30, 70, 940, 440); c.moveTo(sehL.x + R, sehL.y); c.arc(sehL.x, sehL.y, R, 0, Math.PI * 2); c.closePath(); c.fillStyle = "rgba(5,4,8,.965)"; c.fill("evenodd"); const li = c.createRadialGradient(sehL.x, sehL.y, R * .3, sehL.x, sehL.y, R); li.addColorStop(0, "rgba(255,225,150,.16)"); li.addColorStop(1, "rgba(5,4,8,.62)"); c.beginPath(); c.arc(sehL.x, sehL.y, R + 1, 0, 7); c.fillStyle = li; c.fill();
+    if (s.wach > .75 || s.hieb) s.katze.forEach((k) => [-33, -16].forEach((d) => A.kreis(k.x + d, k.y - 10, 4, "#e6e05a")));
+    // Der Arm bleibt immer schwach sichtbar
+    A.strich([[500 + (sehA.x - 500) * .55, 512], [sehA.x, sehA.y]], "#15110d", 13); A.strich([[500 + (sehA.x - 500) * .55, 512], [sehA.x, sehA.y]], "#9a8a6a", 7); const o = s.hat ? 5 : 11; [-1, 1].forEach((q) => A.strich([[sehA.x, sehA.y], [sehA.x + q * o, sehA.y - 10], [sehA.x + q * o * .6, sehA.y - 20]], "#d9c9a0", 5)); c.restore();
+    A.kasten(16, 56, 968, 22, 4, "#5a1d22", "#2a0c0f", 2); A.kasten(16, 506, 968, 14, 4, "#8a6a34", "#3b2b12", 2);
+    const ich = A.allein ? "Führ den Greifarm mit der Maus." : leuchtet(s) === A.seite ? "Du hast die Lampe. Leuchte " + A.er + " den Weg." : "Du hast den Greifarm. " + A.er + " leuchtet."; A.text(ich, 40, 28, 18, "#f0c173", "left", true); A.text("Katze", 690, 28, 16, "#ded6c2", "right"); A.balken(700, 18, 260, 18, s.wach, s.wach > .7 ? "#d0554a" : "#c9a06a"); if (s.hat && !s.pause) A.text("Und jetzt vorsichtig nach vorne an den Rand.", 500, 540, 17, "#8fd49a", "center", true);
+    if (s.hieb) A.meldung("Miau!", "Sie hat zugeschlagen, das Ding rollt davon."); if (s.pause) A.meldung(["Ein Handschuh", "Eine Kette", "Ein Blatt Papier"][s.runde], s.runde === RUNDEN - 1 ? "Das war alles." : A.allein ? "Es liegt noch mehr da." : "Es liegt noch mehr da. Jetzt wird getauscht.");
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Der goldene Globus</title>
+<link rel="stylesheet" href="gemeinsam.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="funde.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+// Hinter dem Globus brennt eine Kerze, an der Wand steht ein Schatten,
+// zerlegt in Ringe. Jeder dreht seine Ringe, sieht aber nur den Schatten
+// von denen des anderen. Die Mitte und der Rand stehen fest und sind für
+// beide zu sehen. In Runde 3 nimmt jeder Ring den nächsten äusseren mit.
+const RINGE = [4, 5, 6], SCHRITT = 12, R0 = 34, R1 = 196, MX = 330, MY = 278;
+const NAMEN = ["Das Herz", "Die Flasche", "Der Schlüssel", "Der Kelch", "Der Mond", "Die Rose"], bilder = {};
+// Zeichnet auf 400 x 400, Mitte 200/200. Viel Schwarz bis an den Rand, damit jeder Ring etwas zeigt
+function motiv(n) {
+  if (bilder[n]) return bilder[n]; const e = document.createElement("canvas"); e.width = e.height = 800; const c = e.getContext("2d"); c.scale(2, 2); c.fillStyle = c.strokeStyle = "#1c1206"; c.lineCap = c.lineJoin = "round"; const p = (d) => { c.fill(new Path2D(d)); }, l = (d, w) => { c.lineWidth = w; c.stroke(new Path2D(d)); }, weg = (f) => { c.globalCompositeOperation = "destination-out"; f(); c.globalCompositeOperation = "source-over"; };
+  if (n === 0) { p("M200 372 C60 260 12 190 40 104 C66 34 160 34 200 112 C240 34 334 34 360 104 C388 190 340 260 200 372Z"); weg(() => { l("M96 100 C70 130 74 170 96 200", 14); l("M30 300 L370 90", 13); }); l("M4 316 L60 281", 13); l("M340 109 L396 74", 13); p("M396 74 l-34 -4 l14 30z"); }
+  if (n === 1) { p("M166 10 h68 v26 h-68z"); p("M174 40 h52 v86 c70 26 96 74 96 130 c0 78 -54 124 -122 124 c-68 0 -122 -46 -122 -124 c0 -56 26 -104 96 -130z"); weg(() => { p("M112 236 h176 v70 h-176z"); l("M120 196 C128 176 142 162 158 154", 12); }); p("M200 300 c-34 -22 -42 -42 -26 -54 c12 -8 22 0 26 10 c4 -10 14 -18 26 -10 c16 12 8 32 -26 54z"); [[40, 90], [360, 120], [350, 60], [52, 330]].forEach(([x, y]) => l(`M${x - 13} ${y} h26 M${x} ${y - 13} v26`, 7)); }
+  if (n === 2) { l("M200 14 a62 62 0 1 1 -.1 0z", 34); p("M183 130 h34 v256 h-34z"); p("M217 300 h70 v26 h-26 v22 h-44z M217 348 h92 v34 h-92z"); p("M150 150 h100 v20 h-100z"); l("M40 210 q40 -40 80 0 t-10 70", 12); l("M300 60 l50 -30 M316 100 l60 0", 12); }
+  if (n === 3) { p("M70 40 h260 c0 110 -40 176 -112 192 v92 c50 4 84 18 92 48 h-220 c8 -30 42 -44 92 -48 v-92 c-72 -16 -112 -82 -112 -192z"); weg(() => { l("M96 84 h208", 12); l("M112 118 c12 40 28 62 52 74", 12); }); l("M66 70 c-70 0 -50 100 30 104", 16); [[330, 260], [352, 220], [310, 212]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 12, 0, 7); c.fill(); }); }
+  if (n === 4) { p("M250 14 A190 190 0 1 0 376 270 A150 150 0 0 1 250 14Z"); const st = (x, y, r) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .42 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.fill(); }; st(300, 130, 44); st(230, 215, 26); st(352, 215, 20); weg(() => { c.beginPath(); c.arc(92, 226, 20, 0, 7); c.arc(150, 316, 15, 0, 7); c.fill(); }); }
+  if (n === 5) { p("M200 24 c80 0 124 50 116 112 c-8 60 -60 90 -116 90 c-56 0 -108 -30 -116 -90 c-8 -62 36 -112 116 -112z"); weg(() => { l("M200 126 c30 -20 52 6 36 30 c-20 30 -80 22 -88 -18 c-8 -46 50 -76 98 -56", 11); l("M116 110 c10 70 60 96 110 88", 10); }); l("M200 226 C196 290 214 330 204 390", 16); p("M204 306 c40 -56 100 -50 130 -20 c-30 40 -90 50 -130 20z"); p("M198 350 c-40 -40 -90 -40 -126 -4 c36 36 90 36 126 4z"); l("M206 262 l26 -12", 9); }
+  return (bilder[n] = e);
+}
+const wem = (i) => i % 2, rad = (s, i) => R0 + (R1 - R0) * i / (s.n + 1);         // Ring i liegt zwischen rad(i) und rad(i+1), der letzte ist der feste Rand
+function lampe(s, r) { const n = RINGE[r], frei = [...NAMEN.keys()].filter((m) => !(s.war || []).includes(m)), m = frei[A.zufall(frei.length)]; let w; do w = [...Array(n)].map(() => 1 + A.zufall(SCHRITT - 1)); while (new Set(w).size < n - 1); return Object.assign(s, { runde: r, n, bild: m, kerbe: w.map(() => A.zufall(SCHRITT)), war: (s.war || []).concat(m), w, pause: 0 }); }
+const KN = (s, i) => { const h = Math.min(74, 400 / s.n), y = 96 + i * h; return [{ x: 730, y, b: 84, h: h - 12 }, { x: 890, y, b: 84, h: h - 12 }]; };
+let seh = [];
+A.starten({
+  id: "globus", titel: "Der goldene Globus", chatImmer: true, chatText: "Welcher Ring muss wohin?", bild: ["vampirzimmer.jpg", 18, 26, 16, 40], dunkel: .84, geschafft: "Ein Schatten mit Sinn",
+  text: () => "<p>Hinter dem Globus brennt eine Kerze. Dreht die goldenen Ringe, bis der Schatten an der Wand ein Bild ergibt.</p><p>" + (A.allein ? "Du drehst alle Ringe. Die Mitte und der Rand stehen schon richtig." : "Jeder dreht seine eigenen Ringe, <b>sieht aber nur den Schatten von denen des anderen</b>. Die Mitte und der Rand stehen schon richtig, die seht ihr beide. Sagt euch, wie weit und in welche Richtung.") + "</p>",
+  neu: () => lampe({ zug: 0 }, 0), anfang() { seh = []; },
+  schritt(s, dt) { if (!s.pause) return; s.pause += dt; if (s.pause > 3.4) { if (s.runde === 2) s.fertig = "gut"; else lampe(s, s.runde + 1); } },
+  tu(s, wer, z) { if (s.pause || !(z.i >= 0 && z.i < s.n) || !(A.allein || wem(z.i) === wer)) return; const d = Math.sign(z.d) || 0; s.w[z.i] = (s.w[z.i] + d + SCHRITT) % SCHRITT; if (s.runde === 2 && z.i + 1 < s.n) s.w[z.i + 1] = (s.w[z.i + 1] + d + SCHRITT) % SCHRITT; s.zug++; if (s.w.every((v) => !v)) s.pause = .01; },
+  druck(x, y) { const s = A.s; for (let i = 0; i < s.n; i++) if (A.darf(wem(i))) KN(s, i).forEach((k, q) => { if (A.drin(k, x, y)) A.tu({ i, d: q ? 1 : -1 }); }); },
+  kopf: (s) => "Schatten <b>" + (s.runde + 1) + "</b> von 3 · " + s.n + " Ringe" + (s.runde === 2 ? " · jeder nimmt den nächsten äusseren mit" : ""),
+  malen(c, s, t) {
+    A.wenn("zug", s.zug, () => A.ton(420, .12, "triangle", .07, 330)); A.wenn("p", s.pause > 0, (v) => v && A.klang([440, 554, 659, 880], .12)); A.wenn("ru", s.runde, () => { seh = []; });
+    const fl = A.RUHIG ? 1 : 1 + Math.sin(t * 7) * .012, g = c.createRadialGradient(MX, MY, 20, MX, MY, 262 * fl); g.addColorStop(0, "#ffe9b0"); g.addColorStop(.72, "#e9b765"); g.addColorStop(1, "rgba(120,70,20,0)"); c.fillStyle = g; c.beginPath(); c.arc(MX, MY, 262, 0, 7); c.fill();
+    const m = motiv(s.bild); for (let i = -1; i <= s.n; i++) {
+      const fest = i < 0 || i === s.n, r0 = i < 0 ? 0 : rad(s, i), r1 = i < 0 ? R0 : rad(s, i + 1), sicht = fest || s.pause || A.allein || !A.darf(wem(i)); let w = 0; if (!fest) { if (seh[i] === undefined || A.RUHIG) seh[i] = s.w[i]; seh[i] += (((s.w[i] - seh[i] + SCHRITT * 1.5) % SCHRITT) - SCHRITT / 2) * .22; w = seh[i] * Math.PI * 2 / SCHRITT; }
+      c.save(); c.beginPath(); c.arc(MX, MY, r1, 0, Math.PI * 2); c.closePath(); c.moveTo(MX + r0, MY); c.arc(MX, MY, r0, 0, Math.PI * 2); c.closePath(); c.clip("evenodd"); if (sicht) { c.translate(MX, MY); c.rotate(w); c.drawImage(m, -200, -200, 400, 400); } else { c.fillStyle = "rgba(90,52,16,.55)"; c.fillRect(MX - 200, MY - 200, 400, 400); } c.restore();
+      if (!s.pause) A.kreis(MX, MY, r1, null, "rgba(150,96,30,.75)", 2); if (!sicht) { const a = (seh[i] + s.kerbe[i]) * Math.PI * 2 / SCHRITT, q = (r0 + r1) / 2; A.kreis(MX + Math.cos(a) * q, MY + Math.sin(a) * q, 5, "#f3d48a", "#5a3a10", 1.5); }
+      if (!fest && !s.pause) A.text(i + 1, MX + (r0 + r1) / 2 * Math.cos(-Math.PI / 4), MY + (r0 + r1) / 2 * Math.sin(-Math.PI / 4), 15, "#8a2f10", "center", true);
+    }
+    A.text(A.allein ? "Die Ringe" : "Deine Ringe", 852, 60, 20, "#f0c173", "center", true); for (let i = 0; i < s.n; i++) { const k = KN(s, i), y = k[0].y + k[0].h / 2; if (A.darf(wem(i))) { A.knopf(k[0], "↺", false, 24); A.knopf(k[1], "↻", false, 24); A.text(i + 1, 852, y, 24, "#ffe2a0", "center", true); } else { A.text(i + 1, 852, y, 18, "#7a705c", "center"); A.text(A.er, 935, y, 14, "#7a705c", "center"); } }
+    A.text("1 ist der innerste Ring", 852, 512, 15, "#a39b8a"); if (!A.allein && !s.pause) A.text("Deine eigenen Ringe siehst du nur als braune Fläche. Der helle Punkt dreht nur mit, er sagt nichts über die Lösung.", 500, 548, 15, "#ded6c2");
+    if (s.pause) A.meldung(NAMEN[s.bild], s.runde === 2 ? "" : ["Fünf Ringe beim nächsten.", "Beim letzten hängen die Ringe aneinander."][s.runde], 505);
+  }
+});
+</script>
+</body>
+</html>

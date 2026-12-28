@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Die Truhe</title>
+<link rel="stylesheet" href="gemeinsam.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="funde.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+// Ein altes Zahlenschloss. Einer dreht und sieht das Rad mit den
+// Kratzspuren, der andere hat das Ohr am Holz und hört, welche davon die
+// richtige ist. Nach jeder Zahl wird getauscht. Das Rad läuft nach.
+const N = 60, ZAHLEN = 4, DAUER = 2;
+const ab = (a, b) => { const d = ((a - b) % N + N) % N; return Math.min(d, N - d); };
+const hoert = (s) => s.nr % 2 === 0 ? 1 : 0;           // Blau dreht zuerst
+function rad(s, nr) {
+  const m = []; while (m.length < 3 + nr) { const z = A.zufall(N); if (m.every((q) => ab(q, z) > 6)) m.push(z); }
+  // m[0] ist richtig, die ersten "falschen" klingen fast gleich
+  Object.assign(s, { nr, m, ziel: m[0], falsch: m.slice(1), spuren: A.mischen(m), x: (m[0] + 30) % N, v: 0, dir: 0, taub: 0, offen: 0 }); return s;
+}
+// Was man am Holz hört: 0 nichts, 1 volles Klacken. Falsche Stellen
+// klingen hohl, mit zwei kleinen Schlägen statt einem grossen.
+const klang = (s) => { const d = ab(s.x, s.ziel), f = Math.min(...s.falsch.map((q) => ab(s.x, q))); return d < 5 ? { a: 1 - d / 5, echt: true } : f < 5 ? { a: (1 - f / 5) * .8, echt: false } : { a: 0, echt: false }; };
+const HOER = { x: 610, y: 470, b: 300, h: 54 }, DREH = [{ x: 70, y: 470, b: 130, h: 54 }, { x: 270, y: 470, b: 130, h: 54 }];
+let maus = 0, tasten = {}, spur = [], schlag = 0, letzte = 0;
+const drehen = () => { const d = Math.sign(maus + (tasten.d ? 1 : 0) - (tasten.a ? 1 : 0)); if (d !== drehen.war) { drehen.war = d; A.tu({ dir: d }); } };
+A.starten({
+  id: "truhe", titel: "Die Truhe", chatImmer: true, chatText: "Was hörst du?", bild: ["vampirzimmer.jpg", 34, 46, 30, 32], dunkel: .72, geschafft: "Der Deckel geht auf",
+  text: (s) => "<p>Vor der Truhe hängt ein Schloss mit vier Zahlen. Auf dem Rad sind Kratzspuren, aber nur eine davon ist jeweils die richtige.</p><p>" + (A.allein ? "Dreh mit <b>A</b> und <b>D</b> und hör hin. Ein <b>einzelner</b> kräftiger Schlag ist richtig, ein doppelter klingt hohl. Dann <b>Leertaste</b>." :
+    "Einer <b>dreht</b> und sieht die Spuren. Der andere <b>horcht</b> und hört, ob die Stelle stimmt. Ein einzelner kräftiger Schlag ist richtig, ein doppelter klingt hohl. Wer horcht, drückt ab. Nach jeder Zahl tauscht ihr, " + (s ? "du horchst zuerst." : "du drehst zuerst.")) + "</p>",
+  neu: () => rad({ zahlen: [], fehl: 0, geht: 0 }, 0), anfang() { maus = 0; tasten = {}; spur = []; drehen.war = 0; }, loslassen() { maus = 0; tasten = {}; if (A.laeuft) drehen(); },
+  schritt(s, dt) {
+    if (s.taub) s.taub = Math.max(0, s.taub - dt);
+    if (s.offen) { s.offen += dt; if (s.offen > DAUER) { if (s.nr === ZAHLEN - 1) s.fertig = "gut"; else rad(s, s.nr + 1); } return; }
+    s.v += s.dir * 26 * dt; s.v *= Math.pow(s.dir ? .35 : .08, dt); if (Math.abs(s.v) < .15 && !s.dir) s.v = 0; s.v = Math.max(-13, Math.min(13, s.v)); s.x = ((s.x + s.v * dt) % N + N) % N;
+  },
+  tu(s, wer, z) {
+    if (s.offen) return; if (z.dir !== undefined && (A.allein || wer !== hoert(s))) s.dir = Math.sign(z.dir) || 0;
+    if (z.jetzt && !s.taub && (A.allein || wer === hoert(s))) { if (ab(s.x, s.ziel) <= 1.6) { s.offen = .01; s.zahlen.push(Math.round(s.x) % N); s.geht++; s.dir = s.v = 0; } else { s.fehl++; s.taub = 2.5; } }
+  },
+  taste(k, an) { if (k === " ") { if (an) A.tu({ jetzt: 1 }); } else if (k === "a" || k === "d") { tasten[k] = an; drehen(); } },
+  druck(x, y) { const i = DREH.findIndex((k) => A.drin(k, x, y)); if (i >= 0) { maus = i ? 1 : -1; drehen(); } if (A.drin(HOER, x, y)) A.tu({ jetzt: 1 }); }, los() { if (maus) { maus = 0; drehen(); } },
+  kopf: (s) => "Zahl <b>" + (s.nr + 1) + "</b> von " + ZAHLEN + " · gefunden " + (s.zahlen.length ? "<b>" + s.zahlen.join(" ") + "</b>" : "noch keine") + (s.fehl ? " · " + s.fehl + "-mal daneben" : ""),
+  malen(c, s, t) {
+    const dt = Math.min(.05, t - letzte); letzte = t; const ichHoere = A.allein || hoert(s) === A.seite, ichDrehe = A.allein || hoert(s) !== A.seite, k = klang(s);
+    A.wenn("geht", s.geht, () => A.klang([196, 262, 392], .08)); A.wenn("fehl", s.fehl, () => A.ton(90, .4, "sawtooth", .08, 50)); A.wenn("nr", s.nr, () => { spur = []; maus = 0; tasten = {}; drehen.war = 0; });
+    // Rad
+    const X = A.allein ? 235 : 235, Y = 260; if (ichDrehe) {
+      A.kreis(X, Y, 190, "#2a2118", "#6b5330", 6); A.kreis(X, Y, 172, "#c49a4a", "#5a431a", 4); c.save(); c.translate(X, Y); c.rotate(-s.x / N * Math.PI * 2);
+      for (let i = 0; i < N; i++) { c.save(); c.rotate(i / N * Math.PI * 2); A.strich([[0, -168], [0, i % 5 ? -158 : -148]], "#2a1e0c", i % 5 ? 2 : 4); if (i % 5 === 0) A.text(i, 0, -132, 18, "#2a1e0c", "center", true); if (s.spuren.includes(i)) { [-5, 0, 6].forEach((q) => A.strich([[q, -112], [q + 5, -92]], "#6e1f14", 3)); } c.restore(); }
+      A.kreis(0, 0, 66, "#8f6a2a", "#5a431a", 4); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; A.strich([[Math.cos(a) * 52, Math.sin(a) * 52], [Math.cos(a) * 64, Math.sin(a) * 64]], "#5a431a", 4); } c.restore();
+      c.beginPath(); c.moveTo(X, Y - 166); c.lineTo(X - 13, Y - 198); c.lineTo(X + 13, Y - 198); c.closePath(); c.fillStyle = "#f3e3bd"; c.fill(); A.text(Math.round(s.x) % N, X, Y, 42, "#1f1608", "center", true);
+      DREH.forEach((q, i) => A.knopf(q, i ? "D  ▶" : "◀  A", s.dir === (i ? 1 : -1))); if (!A.allein) A.text("Du drehst. " + A.er + " hört, was das Schloss sagt.", 700, 220, 19, "#f0c173", "center", true); if (!A.allein) { A.text("Die roten Kratzer sind Stellen, an denen schon oft", 700, 262, 17); A.text("jemand angehalten hat. Eine davon stimmt.", 700, 286, 17); A.text("Das Rad läuft nach, brems früh genug.", 700, 326, 17, "#a39b8a"); }
+    }
+    if (ichHoere) {
+      // Ein Schlag alle 0,7 Sekunden, je näher, desto lauter
+      schlag += dt; if (schlag > .7) { schlag = 0; if (!s.taub && !s.offen && k.a > .08) { if (k.echt) A.ton(110, .16, "square", .05 + k.a * .1, 60); else { A.ton(180, .07, "triangle", .04 + k.a * .08, 120); setTimeout(() => A.ton(180, .07, "triangle", .04 + k.a * .08, 120), 150); } } }
+      const hub = k.a * (k.echt ? (schlag < .16 ? Math.sin(schlag / .16 * Math.PI) : 0) : (schlag < .1 ? Math.sin(schlag / .1 * Math.PI) * .75 : schlag > .16 && schlag < .26 ? Math.sin((schlag - .16) / .1 * Math.PI) * .75 : 0));
+      spur.push(s.taub ? (Math.random() - .5) * 1.2 : hub + (Math.random() - .5) * .05); if (spur.length > 190) spur.shift();
+      const L = A.allein ? 530 : 230, br = A.allein ? 440 : 540, hy = 96; A.kasten(L, hy, br, 300, 14, "#101a16", "#4d6a58", 3); A.text("Am Holz", L + 20, hy + 24, 16, "#8fd49a", "left"); [0, 1, 2].forEach((i) => A.strich([[L + 10, hy + 80 + i * 80], [L + br - 10, hy + 80 + i * 80]], "rgba(143,212,154,.12)", 1));
+      A.strich(spur.map((v, i) => [L + 14 + i * (br - 28) / 190, hy + 230 - v * 160]), s.taub ? "#d0554a" : "#8fd49a", 3); A.text(s.taub ? "Daneben. Es knirscht, wartet kurz." : k.a < .08 ? "Stille" : k.a < .45 ? "Da ist etwas, ganz schwach" : k.a < .75 ? "Lauter" : "Sehr laut", L + br / 2, hy + 276, 18, s.taub ? "#ef9a86" : "#b8f5cf");
+      const kn = A.allein ? HOER : { ...HOER }; A.knopf(kn, "Jetzt einrasten (Leertaste)", false); if (!A.allein) { A.text("Du horchst. " + A.er + " dreht das Rad.", 350, 440, 19, "#f0c173", "center", true); A.text("Ein einzelner Schlag ist richtig. Zwei kurze klingen hohl.", 350, 470, 16); A.text("Sag, ob es lauter oder leiser wird.", 350, 494, 16, "#a39b8a"); }
+    }
+    if (s.offen) A.meldung("Klack. Die " + s.zahlen[s.nr] + " stimmt.", s.nr === ZAHLEN - 1 ? "Das war die letzte." : A.allein ? "Weiter mit der nächsten Zahl." : "Jetzt wird getauscht.");
+  }
+});
+</script>
+</body>
+</html>

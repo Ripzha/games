@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Die Maschine</title>
+<link rel="stylesheet" href="gemeinsam.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="funde.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+// Die Maschine empfängt Zeichen, aber keine Buchstaben. Einer sieht die
+// Zeichen, der andere hat die Tabelle dazu. Die Zeichen sehen einander
+// sehr ähnlich, man muss sie gut beschreiben. In Runde 3 hat jeder die
+// halbe Tabelle und nur jedes zweite Zeichen.
+const WORTE = [["MOND", "GIFT", "ROSE", "WEIN", "GLAS"], ["NACHT", "KERZE", "LIEBE", "KANON", "FLECK"], ["PUNSCH", "GARTEN", "KORKEN", "MORGEN", "TROPFEN"]], GROSS = 12;
+const sender = (s, i) => (s.runde === 0 ? 0 : s.runde === 1 ? 1 : i % 2);             // wer sieht Zeichen i
+const hatTab = (s, j) => (s.runde === 0 ? 1 : s.runde === 1 ? 0 : s.halb[j]);         // wer hat Zeile j der Tabelle
+function empfang(s, r) {
+  const wort = WORTE[r][A.zufall(WORTE[r].length)], b = [...new Set(wort)], rest = A.mischen([..."ABCDEFGHIKLMNOPRSTUWZ"].filter((x) => !b.includes(x))), bs = b.concat(rest.slice(0, GROSS - b.length)).sort();
+  // Zeichen: Form, Inneres, Lage des Strichs. Nur zwei Formen je Runde, das macht sie verwechselbar
+  const f = A.mischen([0, 1, 2]).slice(0, 2), z = A.mischen(f.flatMap((x) => [0, 1, 2].flatMap((y) => [0, 1, 2, 3].map((q) => [x, y, q])))).slice(0, GROSS);
+  return Object.assign(s, { runde: r, wort, bs, z, halb: A.mischen(bs.map((q, i) => i % 2)), ein: Array(wort.length).fill(-1), cur: 0, pause: 0, falsch: 0, zug: s.zug || 0 });
+}
+function zeichen(c, [f, i, a], x, y, r, farbe) {
+  c.save(); c.translate(x, y); c.scale(r / 30, r / 30); c.strokeStyle = c.fillStyle = farbe; c.lineWidth = 5; c.lineJoin = c.lineCap = "round"; c.beginPath();
+  if (f === 0) c.arc(0, 0, 24, 0, 7); if (f === 1) { c.moveTo(0, -27); c.lineTo(27, 20); c.lineTo(-27, 20); c.closePath(); } if (f === 2) c.rect(-22, -22, 44, 44); c.stroke();
+  const m = f === 1 ? 5 : 0; if (i === 0) { c.beginPath(); c.arc(0, m, 6, 0, 7); c.fill(); } if (i === 1) { c.beginPath(); c.moveTo(-9, m); c.lineTo(9, m); c.stroke(); } if (i === 2) { c.beginPath(); c.moveTo(-7, m - 7); c.lineTo(7, m + 7); c.moveTo(7, m - 7); c.lineTo(-7, m + 7); c.stroke(); }
+  const aus = f === 1 ? [[0, -27], [18, 0], [0, 20], [-18, 0]][a] : f === 2 ? [[0, -22], [22, 0], [0, 22], [-22, 0]][a] : [[0, -24], [24, 0], [0, 24], [-24, 0]][a], d = [[0, -1], [1, 0], [0, 1], [-1, 0]][a]; c.beginPath(); c.moveTo(...aus); c.lineTo(aus[0] + d[0] * 16, aus[1] + d[1] * 16); c.stroke(); c.restore();
+}
+const EIN = (s, i) => ({ x: 500 - s.wort.length * 37 + i * 74, y: 56, b: 66, h: 66 }), TAB = (j, solo) => ({ x: (solo ? 520 : 200) + (j % 4) * (solo ? 116 : 152), y: 190 + ((j / 4) | 0) * 112, b: solo ? 108 : 144, h: 104 });
+const tabLinks = (s) => !A.allein && s.runde < 2;
+const PLATZ = (s, j) => TAB(j, !tabLinks(s));
+A.starten({
+  id: "funk", titel: "Die Maschine", chatImmer: true, chatText: "Beschreib das Zeichen", bild: ["geheimraum.jpg", 3, 14, 16, 64], dunkel: .78, geschafft: "Empfang",
+  text: () => "<p>Die Maschine hat gestern Abend etwas aufgezeichnet. Sie zeigt aber nur Zeichen.</p><p>" + (A.allein ? "Such jedes Zeichen in der Tabelle und klick es an, der Reihe nach." : "Einer sieht die <b>Zeichen</b>, der andere hat die <b>Tabelle</b> und klickt an, was gemeint ist. Schaut gut hin, sie sehen einander ähnlich. Danach wird getauscht, und in der dritten Runde hat jeder von beidem nur die Hälfte.") + "</p><p>Falsch? Klick oben auf den Buchstaben, dann ist er wieder weg.</p>",
+  neu: () => empfang({}, 0),
+  schritt(s, dt) { if (s.falsch) { s.falsch -= dt; if (s.falsch <= 0) s.falsch = 0; } if (!s.pause) return; s.pause += dt; if (s.pause > 3) { if (s.runde === 2) s.fertig = "gut"; else empfang(s, s.runde + 1); } },
+  tu(s, wer, z) {
+    if (s.pause) return; if (z.weg >= 0 && z.weg < s.ein.length) { s.ein[z.weg] = -1; s.cur = z.weg; s.zug++; return; }
+    if (!(z.j >= 0 && z.j < GROSS) || !(A.allein || hatTab(s, z.j) === wer)) return; const i = s.ein[s.cur] < 0 ? s.cur : s.ein.indexOf(-1); if (i < 0) return; s.ein[i] = z.j; s.zug++; const n = s.ein.indexOf(-1, i); s.cur = n >= 0 ? n : Math.max(0, s.ein.indexOf(-1));
+    if (!s.ein.includes(-1)) { if (s.ein.map((q) => s.bs[q]).join("") === s.wort) s.pause = .01; else s.falsch = 3; }
+  },
+  druck(x, y) { const s = A.s; for (let i = 0; i < s.ein.length; i++) if (A.drin(EIN(s, i), x, y)) { A.tu({ weg: i }); return; } for (let j = 0; j < GROSS; j++) if (A.darf(hatTab(s, j)) && A.drin(PLATZ(s, j), x, y)) A.tu({ j }); },
+  kopf: (s) => "Meldung <b>" + (s.runde + 1) + "</b> von 3" + (s.runde === 2 && !A.allein ? " · jeder hat die halbe Tabelle und jedes zweite Zeichen" : ""),
+  malen(c, s, t) {
+    A.wenn("zug", s.zug, () => A.ton(520, .07, "square", .05)); A.wenn("f", s.falsch > 0, (v) => v && A.ton(130, .5, "sawtooth", .07, 70)); A.wenn("p", s.pause > 0, (v) => v && A.klang([523, 659, 880], .1));
+    A.kasten(10, 10, 980, 540, 16, "rgba(46,52,56,.93)", "#79838a", 4); [[28, 28], [972, 28], [28, 532], [972, 532]].forEach((q) => A.kreis(q[0], q[1], 6, "#9aa4aa", "#444", 1.5));
+    s.ein.forEach((q, i) => { const k = EIN(s, i), an = i === s.cur && !s.pause && q < 0; A.kasten(k.x, k.y, k.b, k.h, 8, "#0c1512", s.falsch ? "#d0554a" : s.pause ? "#8fd49a" : an ? "#f0c173" : "#4d6a58", 3); if (q >= 0) A.text(s.bs[q], k.x + 33, k.y + 36, 38, s.falsch ? "#ef9a86" : "#b8f5cf", "center", true); else if (an) A.text("_", k.x + 33, k.y + 32, 32, "#f0c173"); });
+    A.text(s.falsch ? "Das ergibt keinen Sinn. Prüft jedes Zeichen noch einmal." : A.allein ? "Such die Zeichen in der Tabelle, von links nach rechts." : s.runde === 2 ? "Seht nach, wer das nächste Zeichen hat und wer die Tabelle dazu." : sender(s, 0) === A.seite ? "Beschreib " + A.er + " die Zeichen, von links nach rechts." : A.er + " beschreibt die Zeichen. Such sie in deiner Tabelle.", 500, 150, 18, s.falsch ? "#ef9a86" : "#ded6c2");
+    // Schirm mit den Zeichen
+    const seheich = [...s.wort].map((q, i) => A.darf(sender(s, i))), schirm = seheich.some(Boolean); if (schirm) {
+      const nur = tabLinks(s), X = nur ? 90 : 34, Bx = nur ? 820 : 464, n = s.wort.length, je = nur ? n : 3, w = Bx / je; A.kasten(X, 186, Bx, 336, 14, "#07140f", "#4d8a68", 3); if (!A.RUHIG) { c.fillStyle = "rgba(143,212,154,.05)"; c.fillRect(X, 186 + (t * 60) % 330, Bx, 6); }
+      [...s.wort].forEach((q, i) => { const x = X + w * (i % je + .5), y = nur ? 346 : 186 + 84 + ((i / 3) | 0) * 160, r = nur ? 46 : 38; A.text(i + 1, x, y - r * 1.75, 16, i === s.cur ? "#f0c173" : "#6f9a80", "center", true); if (seheich[i]) zeichen(c, s.z[s.bs.indexOf(q)], x, y, r, i === s.cur ? "#eafff0" : "#8fd49a"); else { A.text("bei", x, y - 12, 15, "#5f7a6a"); A.text(A.er, x, y + 10, 17, "#7f9a8a"); } });
+    }
+    // Tabelle
+    if (s.bs.some((q, j) => A.darf(hatTab(s, j)))) s.bs.forEach((q, j) => { const k = PLATZ(s, j), da = A.darf(hatTab(s, j)), u = da && A.maus && A.drin(k, ...A.maus); A.kasten(k.x, k.y, k.b, k.h, 6, da ? (u ? "#fff8e4" : "#e9dfc6") : "#3a4044", da ? "#8d8067" : "#555c61", 1.5); A.text(q, k.x + 18, k.y + 20, 20, da ? "#3a2d18" : "#6f787e", "center", true); if (da) zeichen(c, s.z[j], k.x + k.b / 2 + 8, k.y + 56, 26, "#2b2318"); else A.text("bei " + A.er, k.x + k.b / 2, k.y + 60, 13, "#7d878d"); });
+    if (s.pause) A.meldung(s.wort, s.runde === 2 ? "Jetzt läuft das Band." : ["Weiter, diesmal andersherum.", "Die nächste kommt zerstückelt."][s.runde], 330);
+  }
+});
+</script>
+</body>
+</html>
