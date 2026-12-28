@@ -16,14 +16,43 @@ const PHASE_NAME = { akt1: "Akt 1", akt2: "Akt 2", wahl1: "Erste Abstimmung", ak
 const WEITER = { akt1: "Akt 2 öffnen", akt2: "Erste Abstimmung öffnen", wahl1: "Abstimmung schliessen und Akt 3 öffnen", akt3: "Schlussabstimmung öffnen", wahl2: "Schlussabstimmung auszählen", stich: "Stichwahl auszählen" };
 
 const ANFANG = [
-  ["Der Morgen danach", ["<p>Als du die Augen öffnest, liegst du im Salon des Château Le Baux. Auf den Tischen stehen leere Gläser, einige der anderen Gäste liegen auf den Sofas. Hinter der Bar räumt jemand das Geschirr zusammen.</p>", "<p>Gestern war Valentinsfeier. Das weisst du noch. Nur an die Feier selbst kannst du dich beim besten Willen nicht erinnern. Und offenbar geht es den anderen genauso.</p>", "<p>Irgendetwas ist gestern passiert. Findet gemeinsam heraus, was es war. Aber überleg dir dabei gut, was du den anderen erzählst. Vielleicht hast du selbst etwas getan, das du lieber für dich behalten würdest.</p>"]],
-  ["So funktioniert das Spiel", ["<p class=\"ziel\"><b>Finde heraus, was gestern passiert ist. Sorge dafür, dass am Ende nicht du beschuldigt wirst.</b></p>", "<ol><li><b>Suche dir einen Partner.</b> Alle Rätsel werden zu zweit gelöst. Ihr habt oft unterschiedliche Aufgaben oder Informationen und müsst euch deshalb absprechen. Für die nächste Aufgabe kannst du dir einen anderen Partner suchen.</li><li><b>Sammle Hinweise.</b> Nach einem gelösten Rätsel bekommt ihr beide denselben Fund. Zusätzlich kannst du zwei private Hinweise erhalten: eine Erinnerung an etwas, das dein eigener Charakter erlebt hat, und eine Beobachtung über einen anderen Gast. Die beiden privaten Hinweise deines Partners sind nicht automatisch dieselben wie deine.</li><li><b>Entscheide, wem du vertraust.</b> Deine persönlichen Hinweise kann niemand ausser dir sehen. Du entscheidest selbst, welche Informationen du jemandem erzählen möchtest und welche du für dich behältst.</li><li><b>Bilde dir einen Verdacht.</b> In drei Akten erfährst du mehr über die Feier und über dich selbst. Nach dem zweiten Akt gibt es eine erste Abstimmung, bei der sich noch nichts entscheidet.</li><li><b>Vermeide die Beschuldigung.</b> Am Ende des dritten Aktes stimmt ihr über zwei verdächtige Figuren ab. Die zwei Figuren mit den meisten Stimmen werden beschuldigt. Dein persönliches Ziel ist erreicht, wenn dein Charakter nicht darunter ist – egal, was du gestern getan hast. Versucht gleichzeitig als Gruppe, die richtigen Verantwortlichen zu finden.</li></ol>", "<p>Du musst niemandem etwas vorspielen oder dich vor den anderen rechtfertigen. Du kannst schweigen, Fragen stellen, Hinweise vergleichen oder deinen Verdacht äussern. Auch nach einer ersten Beschuldigung darfst du weiterspielen.</p>"]]
+  ["Was ist gestern passiert?", () => "<p>Gestern war Valentinsfeier im Château Le Baux. Du bist heute Morgen im Salon aufgewacht. Auf den Tischen stehen leere Gläser, der Barkeeper räumt bereits auf. Du weisst, wer du bist, aber an die Feier selbst kannst du dich nicht erinnern. Den anderen Gästen geht es offenbar genauso.</p>" +
+    "<p>Irgendetwas ist gestern schiefgelaufen. Findet gemeinsam heraus, was es war. Überleg dir aber gut, was du den anderen erzählst. Vielleicht hast du selbst etwas angestellt, von dem du lieber nichts mehr wissen würdest.</p>"],
+  ["Dein Ziel", () => '<p class="ziel"><b>Findet heraus, was gestern passiert ist. Und sorge dafür, dass am Ende nicht du beschuldigt wirst.</b></p>' +
+    "<p>Ihr sucht gemeinsam nach Spuren im Haus. Wer ein Rätsel zu zweit löst, erhält einen Fund über die Feier. Ausserdem erfährst du nach und nach, was du und andere Gäste gestern getan haben.</p>" +
+    "<p>Was du über dich oder die anderen erfährst, musst du nicht preisgeben. Du darfst Fragen stellen, Hinweise austauschen, etwas für dich behalten oder deinen Verdacht äussern. Du musst dafür keine Rolle ausspielen.</p>" +
+    "<p>Am Ende werden zwei Figuren beschuldigt. Du erreichst dein persönliches Spielziel, wenn du nicht unter ihnen bist – egal, was du gestern getan hast.</p>"],
+  ["So spielst du mit anderen", () => "<ul><li>Stell dich im Haus zu einem Gegenstand mit einem Zeichen und drück <kbd>W</kbd>. Er zeigt dir, was du dort machen kannst.</li>" +
+    "<li>Lade einen anderen echten Spieler ein. Sobald ihr beide bereit seid, beginnt das Rätsel. Ihr bekommt unterschiedliche Aufgaben oder Hinweise. Sprecht euch im Chat ab.</li>" +
+    "<li>Ihr müsst keine festen Teams bilden. Für jede neue Aufgabe kannst du dir einen anderen Partner suchen.</li>" +
+    "<li>Seid ihr zu dritt, spielen immer zwei zusammen. Die dritte Person kann weiter durchs Haus gehen, Hinweise lesen, den Barkeeper fragen oder sich nachher mit einem von euch zusammentun.</li>" +
+    "<li>Figuren, die gerade von niemandem gespielt werden, laufen trotzdem im Haus herum. Sie gehören zur Geschichte, können aber keine Rätsel mit dir lösen.</li></ul>" +
+    '<p class="tasten"><kbd>A</kbd> <kbd>D</kbd> laufen, auch in den nächsten Raum · <kbd>W</kbd> <kbd>S</kbd> am Zeichen: öffnen, Treppe hinauf und hinunter · <kbd>Leertaste</kbd> hüpfen · <kbd>Enter</kbd> schreiben · <kbd>N</kbd> Notizbuch · <kbd>F</kbd> Figur</p>' + rundeSpaeter()]
 ];
+// Wer erst nach Akt 1 dazukommt
+function rundeSpaeter() {
+  if (!RUNDE || RUNDE.phase === "akt1" || RUNDE.phase === "ende") return "";
+  return '<p class="spaeter">Du bist mitten in einer laufenden Runde eingestiegen. Die anderen suchen bereits nach Hinweisen. Du kannst jederzeit mit ihnen spielen und die eigenen Erinnerungen von Anfang an nachholen. Frag den Barkeeper, wenn du nicht weisst, wo du beginnen sollst.<br><span class="leise">' +
+    "Akt " + RUNDE.akt + " von 3 · Deine Erinnerungen: " + RUNDE.akte.length + "/9 · " + rundeNaechste() + "</span></p>";
+}
+function rundeNaechste() {
+  const r = RUNDE;
+  return r.wahl ? "Abstimmung ist offen" : r.phase === "akt3" ? "Schlussabstimmung nach diesem Akt, die Spielleitung kündigt sie an"
+    : r.phase === "ende" ? "Die Runde ist zu Ende" : "Erste Abstimmung nach Akt 2, die Spielleitung kündigt sie an";
+}
+function rundeFortschritt() {
+  const r = RUNDE;
+  if (!r) return "";
+  return "Eigene Erinnerungen " + r.akte.length + "/9 · Private Beobachtungen " + r.beob.length + "/9 · Akt " + r.akt + ": " + Math.max(0, Math.min(3, r.akte.length - 3 * (r.akt - 1))) + "/3";
+}
 
+let rundeErstmals = false;
 let rundeBau = null, rundeWahl = [], rundeSagt = "", rundeSicher = "", rundeSeite = -1, rundeMerk = null;
 let rundeLohn = null, lohnWarte = [];      // was gerade neu dazukam, und was noch gezeigt werden will
 let rundeZiel = null, zielHolt = false;    // das persönliche Ergebnis am Ende
-const LOHN_HINWEIS = "Pro Akt kannst du drei eigene Erinnerungen und drei private Beobachtungen freispielen. Weitere erstmals gelöste Rätsel zählen bereits für den nächsten Akt. Deine privaten Hinweise sind nur für dich sichtbar.";
+const LOHN_HINWEIS = "<h3>Dein Notizbuch</h3><p>Hier findest du die Dinge, die du im Haus entdeckt hast, und Erinnerungen an den gestrigen Abend. Es gibt drei Arten von Hinweisen:</p><ul><li><b>Funde</b> habt ihr bei gemeinsam gelösten Rätseln entdeckt. Ihr beide bekommt denselben.</li><li><b>Deine Erinnerungen</b> sind, was dein eigener Charakter gestern erlebt hat. Nur du siehst sie.</li><li><b>Beobachtungen</b> verraten etwas über einen anderen Gast. Zunächst siehst nur du sie.</li></ul>" +
+  "<p>Die Erinnerungen und Beobachtungen deines Partners sind nicht dieselben wie deine. Du kannst selbst entscheiden, was du jemandem erzählst. Ein verdächtiger Fleck oder eine merkwürdige Erinnerung ist noch kein Beweis.</p>" +
+  "<p>Pro Akt kannst du drei eigene Erinnerungen und drei Beobachtungen freispielen. Insgesamt sind es neun von jeder Art. Dafür genügen neun verschiedene Rätsel; du musst nicht alle 28 lösen.</p>";
 
 function rundeStil() {
   const s = document.createElement("style");
@@ -45,6 +74,10 @@ function rundeStil() {
   #runde-karte .balken i { display: block; height: 10px; border-radius: 5px; background: #c9a06a; min-width: 2px; }
   #runde-karte .leitung { margin-top: 16px; padding-top: 12px; border-top: 1px solid #332f24; }
   #runde-karte .ziel { font-size: 17px; color: #f3e3bd; } #runde-karte ol { margin: 0 0 12px; padding-left: 22px; font-size: 15px; line-height: 1.5; }
+  #runde-karte ul { margin: 0 0 12px; padding-left: 20px; font-size: 15px; line-height: 1.5; } #runde-karte h3 { margin: 16px 0 4px; font-size: 16px; font-weight: 500; color: #f0c173; }
+  #runde-karte kbd { display: inline-block; padding: 0 7px; border: 1px solid #5a4a1c; border-radius: 5px; background: #0c0b09; color: #f0c173; font: 13px/20px sans-serif; }
+  #runde-karte .tasten { font-size: 13px; line-height: 2; color: #b9b09c; } #runde-karte .spaeter { padding: 10px 14px; border: 1px solid #5a4a1c; border-radius: 8px; font-size: 14px; }
+  #runde-karte table { width: 100%; margin: 4px 0 12px; border-collapse: collapse; font-size: 13px; line-height: 1.4; color: #a39b8a; } #runde-karte td { padding: 6px 8px; border-top: 1px solid #332f24; vertical-align: top; } #runde-karte tr.jetzt td { color: #ded6c2; } #runde-karte td:first-child { color: #f0c173; white-space: nowrap; }
   #runde-karte li { margin-bottom: 7px; } #runde-karte li b { color: #f0c173; font-weight: 500; }
   #runde-karte .lohn { margin: 0 0 12px; padding: 8px 14px; border-left: 3px solid #c9a06a; background: #131210; border-radius: 0 8px 8px 0; }
   #runde-karte .lohn.privat { border-color: #b0566a; } #runde-karte .lohn p { margin: 0 0 4px; }
@@ -95,6 +128,9 @@ function rundeBekommen(d) {
       if (rundeOffen() && rundeSeite < 0) rundeMalen();
     });
   }
+  // Wer wiederkommt, sieht, dass noch alles da ist
+  if (!vorher && !film && !rundeErstmals && d.phase !== "ende" && d.sachen.some((g) => g.startsWith("fund-")))
+    hinweisZeigen("<b>Willkommen zurück.</b> Deine bisherigen Funde und Erinnerungen sind noch da. " + rundeFortschritt() + ".", 15);
   // Im Notizbuch melden, wenn etwas dazugekommen ist
   if (typeof notizNeu === "function") notizNeu(vorher, d);
   if (rundeOffen() && rundeSeite < 0) { if (filmFaellig()) rundeAuf(); else rundeMalen(); }
@@ -148,8 +184,13 @@ function rundeNachschlagen() {
 }
 function rundeNachNotiz() { if (notizDannWahl) { notizDannWahl = false; rundeAuf(); } }
 
-// Der Einstieg: aufwachen, dann die Erklärung. Danach geht das Notizbuch auf.
-function rundeAnfang() { filmAufwachen(() => { rundeSeite = 0; rundeAuf(); }); }
+// Der Einstieg: aufwachen, dann die Erklärung. Danach steht man im Salon.
+function rundeAnfang() { filmAufwachen(() => { rundeErstmals = true; rundeSeite = 0; rundeAuf(); }); }
+function rundeAnleitung() { rundeErstmals = false; rundeLohn = null; rundeSeite = 0; rundeAuf(); }
+function rundeErsterSchritt() {
+  rundeErstmals = false;
+  hinweisZeigen("Sprich den <b>Barkeeper</b> an, wenn du Hilfe brauchst. Oder geh zum <b>Pfau</b> neben der Bar, drück W und lade jemanden zu einem Rätsel ein. Unten links liegt dein Notizbuch.", 40);
+}
 
 function rundeKnoepfe(l) {
   const d = document.createElement("div");
@@ -162,8 +203,10 @@ function rundeMalen() {
   const k = rundeBau.karte, r = RUNDE;
   if (rundeSeite >= 0) {
     const [t, a] = ANFANG[rundeSeite], letzte = rundeSeite === ANFANG.length - 1;
-    k.innerHTML = "<h2>" + t + "</h2>" + a.join("");
-    rundeKnoepfe([letzte ? ["Notizbuch aufschlagen", () => { rundeZu(); if (typeof notizAuf === "function") notizAuf(); }] : ["Weiter", () => { rundeSeite++; rundeMalen(); rundeBau.wurzel.scrollTop = 0; }]]);
+    k.innerHTML = "<h2>" + t + "</h2>" + a();
+const blaettern = (n) => () => { rundeSeite += n; rundeMalen(); rundeBau.wurzel.scrollTop = 0; };
+    rundeKnoepfe([letzte ? [rundeErstmals ? "Ins Château" : "Fertig", () => { const neu = rundeErstmals; rundeZu(); if (neu) rundeErsterSchritt(); }] : ["Weiter", blaettern(1)],
+      rundeSeite > 0 && ["Zurück", blaettern(-1), true]]);
     return;
   }
   if (rundeLohn) {
@@ -173,30 +216,34 @@ function rundeMalen() {
       kasten("Gemeinsamer Fund", false, l.funde.map((id) => "<b>" + FUNDE[id].titel + "</b>"), "Dein Partner hat denselben Fund.") +
       kasten("Deine Erinnerung", true, l.akte.map(rSicher), "Nur du siehst sie.") +
       kasten("Private Beobachtung", true, l.beob.map(rSicher), "Nur du siehst sie. Im Notizbuch kannst du sie mit der Gruppe teilen.") +
-      (l.erste ? "<p>" + LOHN_HINWEIS + "</p>" : "") +
-      (l.voll ? '<p class="leise">Deine drei Erinnerungen für diesen Akt hast du schon. Dieses Rätsel zählt für den nächsten Akt.</p>' : "");
+      (l.erste ? LOHN_HINWEIS : "") + "<p class='leise'>" + rundeFortschritt() + "</p>" +
+      (l.voll ? '<p class="leise">Du hast deine drei Erinnerungen und Beobachtungen für diesen Akt bereits erhalten. Du kannst weiter Rätsel lösen und Funde sammeln. Rätsel vorgemerkt: ' + r.wartet + ". Sobald der nächste Akt beginnt, werden daraus deine nächsten persönlichen Hinweise.</p>"
+        : r.akte.length >= 9 ? '<p class="leise">Du hast alle neun Erinnerungen und neun Beobachtungen erhalten. Weitere Rätsel bringen dir weiterhin Funde und können anderen helfen.</p>' : "");
     rundeKnoepfe([["Weiter", rundeZu], ["Notizbuch aufschlagen", () => { rundeZu(); if (typeof notizAuf === "function") notizAuf(); }, true]]);
     return;
   }
   let h = "<h2>" + PHASE_NAME[r.phase] + "</h2>";
   if (r.phase.startsWith("akt")) {
-    const imAkt = Math.max(0, r.akte.length - 3 * (r.akt - 1));
-    h += "<p>" + AKT_FRAGE[r.akt] + "</p><p class='leise'>" +
-      (r.akte.length < 3 * (r.akt - 1) ? "Du holst noch frühere Hinweise nach. Bisher hast du " + r.akte.length + " von " + 3 * r.akt + "."
-        : "In diesem Akt hast du " + imAkt + " von 3 eigenen Hinweisen.") +
-      (r.wartet > 0 ? " " + (r.wartet === 1 ? "Ein gelöstes Rätsel ist" : r.wartet + " gelöste Rätsel sind") + " für den nächsten Akt vorgemerkt." : "") + "</p>";
+    h += "<p>" + AKT_FRAGE[r.akt] + "</p><p>" + rundeFortschritt() + "</p>" +
+      (r.akte.length < 3 * (r.akt - 1) ? "<p class='leise'>Du hast noch nicht alle Erinnerungen aus dem vorherigen Akt. Kein Problem: Löse weitere unterschiedliche Rätsel, um sie nachzuholen.</p>" : "") +
+      (r.wartet > 0 ? "<p class='leise'>Rätsel vorgemerkt: " + r.wartet + ". Sobald der nächste Akt beginnt, werden daraus deine nächsten persönlichen Hinweise.</p>" : "") +
+      "<table>" + [["Akt 1", "Erkunde die Räume, löse Rätsel, sammle erste Erinnerungen und Funde.", "Danach wird der nächste Akt freigeschaltet."],
+        ["Akt 2", "Finde weitere Hinweise und vergleiche, was du und andere erlebt haben.", "Danach erste, unverbindliche Abstimmung."],
+        ["Akt 3", "Setze die Funde zusammen, kläre deinen Verdacht und entscheide, was du preisgeben willst.", "Danach letzte Abstimmung. Zwei Figuren werden beschuldigt."]]
+        .map((z, i) => "<tr" + (i + 1 === r.akt ? " class='jetzt'" : "") + ">" + z.map((t) => "<td>" + t + "</td>").join("") + "</tr>").join("") + "</table>" +
+      "<p class='leise'>" + rundeNaechste() + ". Niemand scheidet vor dem Ende aus.</p>";
     if (r.akt === 3 && r.stimmung && Object.keys(r.stimmung).length) {
       const m = Math.max(...Object.values(r.stimmung));
       h += "<p>So sah euer erster Verdacht aus:</p><div class='balken'>" + Object.keys(FIGUREN).map((f) => { const n = r.stimmung[f] || 0; return "<span>" + nameVon(f) + "</span><i style='width:" + n / m * 100 + "%'></i><span>" + n + "</span>"; }).join("") + "</div>";
     }
   }
   if (r.wahl) {
-    const w = r.wahl, wort = w.plaetze === 1 ? "eine Person" : "zwei verschiedene Personen";
-    h += "<p>" + (r.phase === "wahl1" ? "Wen verdächtigst du bisher? Du kannst jetzt zwei Figuren auswählen. Die erste Abstimmung ist unverbindlich. Auch wenn andere dich verdächtigen, spielst du weiter und kannst noch neue Hinweise finden."
-      : r.phase === "wahl2" ? "Jetzt entscheidet ihr, wer beschuldigt wird. Wähle zwei verschiedene Figuren aus. Die beiden mit den meisten Stimmen werden beschuldigt. Du kannst vorher mit anderen sprechen und Hinweise vergleichen, musst aber nichts aus deiner eigenen Akte verraten. Versuch, selbst nicht unter den zwei Beschuldigten zu sein."
+    const w = r.wahl;
+    h += "<p>" + (r.phase === "wahl1" ? "Wen verdächtigst du bisher? Du kannst jetzt zwei andere Figuren auswählen. Die erste Abstimmung ist unverbindlich. Auch wenn andere dich verdächtigen, spielst du weiter und kannst noch neue Hinweise finden."
+      : r.phase === "wahl2" ? "Jetzt entscheidet ihr, wer beschuldigt wird. Wähle zwei verschiedene andere Figuren aus. Die beiden mit den meisten Stimmen werden beschuldigt. Du kannst vorher mit anderen sprechen und Hinweise vergleichen, musst aber nichts aus deiner eigenen Akte verraten. Versuch, selbst nicht unter den zwei Beschuldigten zu sein."
       : "Einige lagen gleichauf." + (w.sicher.length ? " " + w.sicher.map(nameVon).join(" und ") + " steht schon fest." : "") + " Stimmt noch einmal ab, nur zwischen diesen.") + "</p>" +
       (r.phase === "wahl1" ? "" : "<p class='leise'>" + (r.phase === "wahl2" ? "Bei Gleichstand gibt es eine Stichwahl. Steht es danach wieder gleich, entscheidet das Los." : "Steht es danach wieder gleich, entscheidet das Los.") + "</p>") +
-      "<div class='leute'></div><p class='leise'>" + (r.phase === "stich" ? "Wähl " + wort + ". " : "") + w.da + " von " + w.von + " haben abgestimmt." + (w.meine ? " Deine Stimme ist drin, du kannst sie noch ändern." : "") + "</p>";
+      "<div class='leute'></div><p>" + rundeWahl.length + " von " + w.plaetze + " gewählt" + (rundeWahl.length < w.plaetze && rundeWahl.length ? ". Wähle noch einen anderen Gast." : ".") + "</p><p class='leise'>Auch eine gerade nicht gespielte Figur kann verantwortlich sein. " + w.da + " von " + w.von + " haben abgestimmt." + (w.meine ? " Deine Stimmen wurden abgegeben. Bis die Abstimmung schliesst, kannst du sie noch ändern." : "") + "</p>";
   }
   if (r.ende) {
     h += "<p>Beschuldigt: <b>" + r.ende.beschuldigt.map(nameVon).join("</b> und <b>") + "</b></p><div class='ergebnis'>" + absaetze(r.ende.text) + "</div>" +
@@ -210,7 +257,7 @@ function rundeMalen() {
   k.innerHTML = h + (rundeSagt ? "<p><b>" + rundeSagt + "</b></p>" : "");
   if (r.wahl) {
     const g = k.querySelector(".leute");
-    r.wahl.kandidaten.forEach((f) => {
+    r.wahl.kandidaten.filter((f) => f !== r.figur).forEach((f) => {        // sich selbst wählt niemand
       const b = document.createElement("button"), an = rundeWahl.includes(f);
       b.innerHTML = (FIGUREN[f].stehen ? '<img src="' + FIGUREN[f].stehen + '" alt="">' : "") + nameVon(f);
       b.className = an ? "an" : ""; b.setAttribute("aria-pressed", an);
@@ -219,9 +266,9 @@ function rundeMalen() {
     });
   }
   rundeKnoepfe([
-    r.wahl && ["Stimme abgeben", rundeStimme, false, rundeWahl.length !== r.wahl.plaetze],
+    r.wahl && [r.wahl.plaetze === 1 ? "Stimme abgeben" : "Stimmen abgeben", rundeStimme, false, rundeWahl.length !== r.wahl.plaetze],
     r.wahl && ["Notizbuch · N", rundeNachschlagen, true],
-    ["Spielanleitung", () => { rundeSeite = 0; rundeLohn = null; rundeMalen(); }, true],
+    ["Spielanleitung", rundeAnleitung, true],
     ["Zurück", rundeZu, true]]);
   if (r.leitung) {
     const l = document.createElement("div");
@@ -243,7 +290,7 @@ async function rundeRuf(wie, angaben) {
 }
 async function rundeStimme() {
   const wie = await rundeRuf("valentin_stimme", { p_figuren: rundeWahl });
-  rundeSagt = wie === "ok" ? "Danke, deine Stimme ist gezählt." : wie === "zu" ? "Die Abstimmung ist schon geschlossen." : "Das hat gerade nicht geklappt. Versuch es nochmals.";
+  rundeSagt = wie === "ok" ? "Danke, das ist gezählt." : wie === "zu" ? "Die Abstimmung ist schon geschlossen." : "Das hat gerade nicht geklappt. Versuch es nochmals.";
   await inventarLaden();
   rundeMalen();
 }

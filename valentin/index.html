@@ -1482,8 +1482,8 @@ function codeZeigen(meldung) {
   aufgabeStil();
   const da = TUERCODE.filter(hatFund).length, alle = da === TUERCODE.length;
   document.getElementById("tafel").innerHTML = "<h2>Die verschlossene Tür</h2>" +
-    "<p>" + FUNDE.tuer.haus + "</p><p>" + FUNDE.tuer.code + "</p><p>" + (alle ? "Du hast alle vier Funde. Die Ziffern stehen in deinem Notizbuch."
-      : "Du hast " + (da ? da + " von " + TUERCODE.length + " Funden." : "noch keinen der vier Funde.")) + "</p>" +
+    "<p>" + FUNDE.tuer.haus + "</p><p>Die Tür hat zwei Schlösser. Für das erste brauchst du vier Ziffern. Du findest sie bei den Aufgaben mit dem Löwen, der Kerze, der Tasse und dem Spiegel. Wenn der Code stimmt, könnt ihr das zweite Schloss zu zweit öffnen.</p><p>" +
+      (alle ? "Du hast alle vier Funde. Die Ziffern stehen in deinem Notizbuch." : hilfeZiffern()) + "</p>" +
     '<div class="code">' + TUERCODE.map((id) => "<label><span>" + FUNDE[id].zeichen + "</span>" +
       (alle ? '<input inputmode="numeric" maxlength="1" aria-label="' + FUNDE[id].zeichen + '">' : '<i>' + (hatFund(id) ? "✓" : "?") + "</i>") + "</label>").join("") + "</div>" +
     (meldung ? "<p><b>" + meldung + "</b></p>" : "") +
@@ -1846,6 +1846,17 @@ function vordergrundMalen(raum) {
   });
 }
 
+// Ein Wort über dem Zeichen, vor dem man steht
+function zeichenStand(p) {
+  const id = p.klavier ? "klavier" : p.aufgabe;
+  if (!id || !FUNDE[id] || typeof partnerStand !== "function" || (p.treppe && hatFund(id))) return "";
+  const andere = Object.values(netzAndere).filter((a) => a.tut);
+  if (id === "tuer" && !hatFund("tuercode")) return "Gesperrt";
+  if (andere.some((a) => a.tut.w === id)) return "Partner gesucht";
+  if (andere.some((a) => a.tut.a === id)) return "Wird gespielt";
+  return hatFund(id) ? "Gelöst" : "Noch offen";
+}
+
 function zeichenMalen(raum) {
   const H = leinwand.height;
   const f = bereich(raum);
@@ -1883,6 +1894,14 @@ function zeichenMalen(raum) {
     if (gross) {
       stift.font = Math.round(H * 0.022) + "px -apple-system, sans-serif";
       stift.fillText(p.taste.toUpperCase(), x, y + H * 0.062);
+      const stand = zeichenStand(p);
+      if (stand) {
+        stift.font = Math.round(H * 0.02) + "px -apple-system, sans-serif";
+        const b = stift.measureText(stand).width + H * 0.02;
+        stift.fillStyle = "rgba(10,9,7,0.8)"; stift.fillRect(x - b / 2, y - H * 0.078, b, H * 0.03);
+        stift.fillStyle = "#ded6c2"; stift.fillText(stand, x, y - H * 0.062);
+        stift.fillStyle = "#f0c173";
+      }
     }
     // Ein Haken an allem, was diese Figur schon gelöst hat
     if (hatFund(p.klavier ? "klavier" : p.aufgabe) && !p.treppe) {
@@ -2124,11 +2143,11 @@ function klavierStarten(mit) {
     wurzel.innerHTML =
       '<div id="klavier-leiste"><b>Das Klavier</b>' +
       "<span>ein St\u00fcck f\u00fcr vier H\u00e4nde</span>" +
-      '<button id="klavier-weg">Zur\u00fcck</button></div>' +
+      '<button id="klavier-weg">Verlassen</button></div>' +
       '<iframe id="klavier-rahmen" title="Klavier"></iframe>';
     document.getElementById("buehne").appendChild(wurzel);
     klavierBau = { wurzel, rahmen: wurzel.querySelector("#klavier-rahmen") };
-    wurzel.querySelector("#klavier-weg").onclick = klavierSchliessen;
+    wurzel.querySelector("#klavier-weg").onclick = () => rahmenVerlassen(klavierBau.rahmen, klavierSchliessen);
   }
 
   const partnerId = mit && mit.id;
@@ -2139,12 +2158,15 @@ function klavierStarten(mit) {
     "?figur=" + encodeURIComponent(MEINE_FIGUR) +
     "&ich=" + encodeURIComponent(netzIch) +
     (partnerId ? "&partner=" + encodeURIComponent(partnerId) : "") +
-    (kanal ? "&kanal=" + encodeURIComponent(kanal) : "")
+    (kanal ? "&kanal=" + encodeURIComponent(kanal) : "") +
+    (mit && mit.name ? "&partnername=" + encodeURIComponent(mit.name) : "") +
+    (hatFund("klavier") ? "&hab=1" : "") + (partnerId && partnerKennt(netzAndere[partnerId], "klavier") ? "&erhat=1" : "")
     + namensAnhang() + ruhigAnhang();
   setTimeout(() => { try { klavierBau.rahmen.contentWindow.focus(); } catch (e) {} }, 60);
 }
 
 function klavierSchliessen() {
+  clearTimeout(rahmenUhr);
   klavierOffen = false;
   if (klavierBau) {
     klavierBau.wurzel.classList.remove("auf");
@@ -2164,7 +2186,7 @@ addEventListener("message", (e) => {
 
 addEventListener("keydown", (e) => {
   if (!klavierOffen) return;
-  if (e.key === "Escape") { klavierSchliessen(); e.preventDefault(); }
+  if (e.key === "Escape") { rahmenVerlassen(klavierBau.rahmen, klavierSchliessen); e.preventDefault(); }
 });
 // ======================================================================
 // 10. Die Figur als Chibi
@@ -2568,7 +2590,7 @@ function lobbyStil() {
   s.textContent = `
   #lobby { position: absolute; inset: 0; display: none; align-items: center;
            justify-content: center; padding: 24px; background: rgba(8,7,6,0.94); z-index: 7; }
-  #lobby.auf { display: flex; }
+  #lobby.auf { display: flex; overflow-y: auto; } #lobby-karte { margin: auto; }
   #lobby-karte { max-width: 460px; width: 100%; background: rgba(16,14,11,0.98);
            border: 1px solid #5a4a1c; border-radius: 12px; padding: 22px 24px; }
   #lobby-karte h2 { margin: 0 0 6px; font-size: 19px; font-weight: 500; color: #f0c173; }
@@ -2582,6 +2604,11 @@ function lobbyStil() {
            border-style: dashed; background: transparent; }
   #lobby-leute .stand { font-size: 13px; color: #8a857a; }
   #lobby-leute .stand.ja { color: #8fd49a; }
+  #lobby-leute .stand { flex: none; margin-left: 12px; text-align: right; }
+  #lobby-leute small { display: block; font-size: 12px; color: #8a857a; }
+  #lobby-leute li.weg { background: transparent; color: #8a857a; padding: 6px 12px; }
+  #lobby-leute li.waehlbar:hover { border-color: #f0c173; }
+  #lobby-karte p.lage { font-size: 14px; color: #b9b09c; } #lobby-karte p.lage.neu { color: #f0c173; }
   #lobby-karte button { padding: 9px 18px; margin: 4px 6px 0 0; background: #3a2f12;
            color: #f0c173; border: 1px solid #5a4a1c; border-radius: 6px;
            font-size: 15px; cursor: pointer; }
@@ -2622,6 +2649,7 @@ function lobbyOeffnen(titel, erklaerung, beiStart, beiZurueck, raum, seite) {
 }
 
 function lobbySchliessen() {
+  if (typeof einlZurueck === "function") { if (lobbyGestartet) einlMein = null; else einlZurueck(); }
   LOBBY_QUELLE.verlassen();
   setTimeout(() => { lobbyGestartet = false; }, 1000);
   lobbyZustand = null;
@@ -2652,6 +2680,8 @@ function lobbyLosgehen(partnerId, er) {
   const los = z.beiStart;
   const mit = er || z.andere.find((a) => a.id === partnerId) ||
     { id: partnerId, figur: (netzAndere[partnerId] || {}).figur, name: (netzAndere[partnerId] || {}).name };
+  partnerSpielt = { id: z.raum, name: mit.name || "" };
+  einlAufloesen(partnerId);
   lobbySchliessen();
   los(false, mit);                     // false = echter Mitspieler
 }
@@ -2660,6 +2690,11 @@ function lobbyWaehlen(id) {
   if (!lobbyZustand) return;
   const vorher = LOBBY_QUELLE.meinPartner();
   LOBBY_QUELLE.partnerSetzen(vorher === id ? null : id);
+  lobbyZustand.meldung = "";
+  // Steht er nicht schon hier und wartet auf mich, bekommt er eine Einladung
+  const er = lobbyZustand.andere.find((a) => a.id === id);
+  if (vorher) einlZurueck();
+  if (vorher !== id && !(er && er.partner === netzIch) && !lobbyZustand.seite) einladen({ id, name: (er || netzAndere[id] || {}).name });
   lobbyZustand.meinBereit = !!LOBBY_QUELLE.meinPartner();
   lobbyMalen();
   lobbyPruefen();
@@ -2675,36 +2710,35 @@ function lobbyMalen() {
   const seiteName = (s) => (s === "laeufer" ? "unten im Labyrinth"
                           : s === "monitor" ? "oben auf dem Dach" : "");
 
-  let leute = '<li class="ich"><span>Du' +
-    (z.seite ? " — " + seiteName(z.seite) : "") + "</span>" +
-    '<span class="stand' + (meiner ? " ja" : "") + '">' +
-    (meiner ? "gewählt" : "wartet") + "</span></li>";
+  let leute, frei = 0, da = 0;
+  if (z.seite) {                       // das Labyrinth: jeder steht auf seiner Seite
+    leute = '<li class="ich"><span>Du — ' + seiteName(z.seite) + "</span>" +
+      '<span class="stand' + (meiner ? " ja" : "") + '">' + (meiner ? "gewählt" : "wartet") + "</span></li>" +
+      (z.andere.map((a) => '<li data-id="' + a.id + '" class="waehlbar' + (meiner === a.id ? " ich" : "") + '"><span>' + a.name +
+        (a.seite ? " — " + seiteName(a.seite) : "") + '</span><span class="stand' + (meiner === a.id || a.partner === netzIch ? " ja" : "") + '">' +
+        (meiner === a.id ? "ausgewählt" : a.partner === netzIch ? "will mit dir" : "anklicken") + "</span></li>").join("") ||
+        '<li class="warten">wartet auf einen zweiten …</li>');
+  } else { const l = partnerListe(z); leute = l.html; frei = l.frei; da = l.da; }
 
-  if (z.andere.length) {
-    z.andere.forEach((a) => {
-      const gewaehlt = meiner === a.id;
-      const willMich = a.partner === netzIch;
-      leute += '<li data-id="' + a.id + '" class="waehlbar' +
-        (gewaehlt ? " ich" : "") + '">' +
-        "<span>" + a.name + (a.seite ? " — " + seiteName(a.seite) : "") + "</span>" +
-        '<span class="stand' + (gewaehlt || willMich ? " ja" : "") + '">' +
-        (gewaehlt ? "ausgewählt" : willMich ? "will mit dir" : "anklicken") +
-        "</span></li>";
-    });
-  } else {
-    leute += '<li class="warten">wartet auf einen zweiten …</li>';
-  }
+  const er = meiner && ((z.andere.find((a) => a.id === meiner) || netzAndere[meiner] || {}).name || "den anderen");
+  const lage = z.seite ? "Jemanden anklicken heisst, mit ihm spielen zu wollen. Sobald ihr euch gegenseitig gewählt habt, geht es los."
+    : z.angenommen && meiner ? "Du spielst mit " + z.angenommen + ". Gleich geht das Rätsel auf …"
+    : meiner ? "Du hast " + er + " eingeladen. Warte auf die Antwort. Danach lest ihr eure Aufgaben, los geht es erst, wenn beide bereit sind."
+    : z.meldung ? z.meldung
+    : !da ? "Du bist gerade der einzige Spieler im Haus. Sobald jemand anderes beitritt, könnt ihr gemeinsam Rätsel lösen. Bis dahin kannst du das Haus erkunden und den Barkeeper fragen."
+    : !frei ? "Gerade ist niemand frei. Du kannst das Haus erkunden oder den Barkeeper fragen. Schau später wieder hier vorbei."
+    : "Dafür braucht es zwei Spieler. Lade jemanden ein, der gerade frei ist.";
+  const schon = FUNDE[z.raum] && hatFund(z.raum) ? "<p class='lage'>Du hast den Fund bereits in deinem Notizbuch. Du kannst anderen trotzdem beim Rätsel helfen.</p>" : "";
 
   const knoepfe =
     (uebungErlaubt() ? '<button id="lobby-uebung" class="still">Mit Übungspartner anfangen</button>' : "") +
     '<button id="lobby-weg" class="still">Zurück</button>';
 
-  lobbyBau.karte.innerHTML =
-    "<h2>" + z.titel + "</h2><p>" + z.erklaerung + "</p>" +
-    '<ul id="lobby-leute">' + leute + "</ul>" +
-    '<p style="font-size:13px;color:#6d6659;margin:0 0 10px">' +
-    "Jemanden anklicken heisst, mit ihm spielen zu wollen. Sobald ihr " +
-    "euch gegenseitig gewählt habt, geht es los.</p>" + knoepfe;
+  const html = "<h2>" + z.titel + "</h2><p>" + z.erklaerung + "</p>" + schon +
+    "<p class='lage" + (z.meldung && !meiner ? " neu" : "") + "'>" + fzeichen(lage) + "</p>" + '<ul id="lobby-leute">' + leute + "</ul>" + knoepfe;
+  if (z.html === html) return;         // sonst verschwindet der Knopf unter der Maus
+  z.html = html;
+  lobbyBau.karte.innerHTML = html;
 
   lobbyBau.karte.querySelectorAll("li.waehlbar").forEach((el) => {
     el.style.cursor = "pointer";
@@ -2889,7 +2923,7 @@ function figurWahlOeffnen() {
     const wurzel = document.createElement("div");
     wurzel.id = "figurwahl";
     wurzel.innerHTML =
-      '<div id="wahl-karte"><h2>Wen spielst du?</h2>' +
+      '<div id="wahl-karte"><h2>Wähle deinen Charakter</h2>' +
       "<p></p>" +
       '<div id="wahl-gitter"></div></div>';
     document.getElementById("buehne").appendChild(wurzel);
@@ -3061,6 +3095,8 @@ function netzStarten() {
   // Die Spielleitung hat etwas umgestellt
   netzKanal.on("broadcast", { event: "runde" }, () => setTimeout(inventarLaden, 300));
 
+  netzKanal.on("broadcast", { event: "einladung" }, ({ payload }) => einlAuf(payload));
+
   netzKanal.on("broadcast", { event: "sagt" }, ({ payload }) => {
     if (!payload || payload.id === netzIch) return;
     const a = netzAndere[payload.id];
@@ -3090,7 +3126,8 @@ function netzAnmelden() {
     id: netzIch,
     name: (satz && satz.name) || MEINE_FIGUR,
     figur: MEINE_FIGUR,
-    raum: raumNr
+    raum: raumNr,
+    ...(typeof partnerStand === "function" ? partnerStand() : {})     // siehe partner.js
   });
 }
 
@@ -3163,29 +3200,41 @@ function netzFigurMalen(a, raum, schrittDazu) {
   stift.fillText(a.name || "", x, y - h * kopfHoehe - h * 0.03);
 
   // Sprechblase, nur wenn man in Hörweite ist
-  if (a.satz && Date.now() < a.satzBis &&
+  if (!film && a.satz && Date.now() < a.satzBis &&
       a.raum === raumNr && Math.abs(a.x - figur.x) < HOERWEITE) {
     netzBlaseMalen(a.satz, x, y - h * kopfHoehe - h * 0.12, h);
   }
 }
 
 function netzBlaseMalen(text, x, y, h) {
-  const groesse = h * 0.1;
+  // In einer Szene soll man den Satz auch auf dem Handy lesen können
+  const groesse = film ? Math.max(h * 0.11, 12 * (window.devicePixelRatio || 1)) : h * 0.1;
   stift.font = groesse + "px -apple-system, sans-serif";
-  const breite = Math.min(stift.measureText(text).width, h * 3.2);
-  const pb = groesse * 0.7, ph = groesse * 0.5;
+  // Lange Sätze auf mehrere Zeilen verteilen, statt sie zu quetschen
+  const platz = Math.min(h * 2.4, leinwand.width * 0.8), zeilen = [""];
+  String(text).split(" ").forEach((w) => {
+    const z = zeilen[zeilen.length - 1], neu = z ? z + " " + w : w;
+    if (z && stift.measureText(neu).width > platz) zeilen.push(w); else zeilen[zeilen.length - 1] = neu;
+  });
+  const breite = Math.min(platz, Math.max(...zeilen.map((z) => stift.measureText(z).width)));
+  const pb = groesse * 0.7, ph = groesse * 0.5, hoch = groesse * 1.25;
+  const bw = breite + pb * 2, bh = hoch * (zeilen.length - 1) + groesse + ph * 2;
+  let bx = x - breite / 2 - pb;
+  if (film) {                          // ganz im Bild behalten
+    const m = stift.getTransform(), l = -m.e / m.a, r = (leinwand.width - m.e) / m.a;
+    bx = Math.max(l + 8, Math.min(r - bw - 8, bx));
+  }
+  const by = y - bh;
   stift.fillStyle = "rgba(16,14,11,0.92)";
-  stift.strokeStyle = "rgba(90,74,28,0.9)";
-  stift.lineWidth = 1;
+  stift.strokeStyle = film ? "#c9a06a" : "rgba(90,74,28,0.9)";
+  stift.lineWidth = film ? 2 : 1;
   stift.beginPath();
-  const bx = x - breite / 2 - pb, by = y - groesse - ph * 2;
-  const bw = breite + pb * 2, bh = groesse + ph * 2;
   if (stift.roundRect) stift.roundRect(bx, by, bw, bh, 7);
   else stift.rect(bx, by, bw, bh);
   stift.fill(); stift.stroke();
-  stift.fillStyle = "#ded6c2";
+  stift.fillStyle = film ? "#f3ead6" : "#ded6c2";
   stift.textAlign = "center";
-  stift.fillText(text, x, by + bh - ph - groesse * 0.15, breite);
+  zeilen.forEach((z, i) => stift.fillText(z, bx + bw / 2, by + ph + groesse * 0.85 + i * hoch, breite));
 }
 
 // Jeder Raum wird in sein eigenes Koordinatensystem verschoben und
@@ -3194,6 +3243,11 @@ function netzBlaseMalen(text, x, y, h) {
 function netzAndereImRaum(raum) {
   const nr = RAEUME.indexOf(raum);
   andereJetzt.forEach((a) => { if (a.raum === nr && !a.weg) netzFigurMalen(a, raum); });
+  // In einer Szene kommt die Sprechblase zuletzt, damit niemand davorsteht
+  if (film && nr === raumNr) andereJetzt.filter((a) => a.satz).forEach((a) => {
+    const f = bereich(raum), h = f.h * (FIGURHOEHE / 100) * 1.184;
+    netzBlaseMalen(a.satz, f.x + f.b * a.x / 100, f.y + f.h * raum.boden / 100 - h * ((a.satzBild || {}).oben || 1) - h * 0.14, h);
+  });
 }
 
 // ----------------------------------------------------------------------
@@ -3222,10 +3276,31 @@ function andereVorbereiten() {
   andereJetzt.forEach((a) => {
     const v = a.zuletzt;
     if (v && v.raum !== a.raum && jetzt - v.zeit < 500 && !verschlossen(RAEUME[v.raum]) && !verschlossen(RAEUME[a.raum])) {
-      const [x0, y0] = ort(v.raum, v.x), [x1, y1] = ort(a.raum, a.x);
+      let [x0, y0] = ort(v.raum, v.x), anfang = 0, hell = 1;
+      const [x1, y1] = ort(a.raum, a.x), alt = a.weg;
+      // Schon wieder ein neuer Raum, bevor der letzte Wechsel fertig war:
+      // dort weitermachen, wo er gerade zu sehen ist
+      if (alt && alt.eben) {
+        const u = Math.min(1, (jetzt - alt.seit) / alt.dauer), stufe = Math.abs(alt.dy) > GANG_STUFE;
+        x0 += alt.dx * (1 - u);
+        if (stufe) { if (u < .5) y0 += alt.dy; anfang = u < .5 ? u : 1 - u; } else y0 += alt.dy * (1 - u * u * (3 - 2 * u));
+      }
+      if (alt && !alt.eben) {                             // kommt gerade erst von der Treppe
+        const u = Math.min(1, (jetzt - alt.seit) / alt.dauer);
+        hell = Math.abs(2 * u - 1);
+        if (u >= .5) y0 += (alt.dy > 0 ? -1 : 1) * .1 * (2 * u - 2);
+      }
       const eben = (RAEUME[v.raum].etage || 0) === (RAEUME[a.raum].etage || 0) && Math.abs(x1 - x0) < 1.5;
-      a.weg = { seit: jetzt, dauer: eben ? Math.max(280, Math.min(1100, Math.abs(x1 - x0) / GANG_TEMPO * 1000)) : 520,
+      a.weg = { anfang, hell, dauer: eben ? Math.max(280, Math.min(1100, Math.abs(x1 - x0) / GANG_TEMPO * 1000)) : 520,
                 eben, dx: x0 - x1, dy: y0 - y1, raum: v.raum, x: v.x };
+      // Verblasst er schon, geht es mit derselben Blässe weiter
+      if (eben && Math.abs(a.weg.dy) <= GANG_STUFE) a.weg.anfang = 0;
+      if (!eben && alt && alt.eben) {                     // gleich weiter auf die Treppe
+        if (Math.abs(alt.dy) > GANG_STUFE && (jetzt - alt.seit) / alt.dauer < .5) a.weg.raum = alt.raum;
+        a.weg.x = (x0 * H - L.x[a.weg.raum]) / L.breit[a.weg.raum] * 100;
+      }
+      a.weg.seit = jetzt - a.weg.anfang * a.weg.dauer;
+      if (eben && a.weg.anfang) a.weg.dx /= 1 - a.weg.anfang;
     }
     a.zuletzt = { raum: a.raum, x: a.x, zeit: jetzt };
     if (a.weg && jetzt - a.weg.seit >= a.weg.dauer) a.weg = null;
@@ -3245,6 +3320,7 @@ function uebergaengeMalen() {
       const stufe = Math.abs(w.dy) > GANG_STUFE;
       const hoehe = stufe ? (u < .5 ? 1 : 0) : 1 - u * u * (3 - 2 * u);
       if (stufe) stift.globalAlpha = Math.abs(2 * u - 1);
+      if (w.hell < 1) stift.globalAlpha *= Math.min(1, w.hell + u * 3);
       stift.translate(L.x[a.raum] + w.dx * H * (1 - u), weltY(a.raum) + w.dy * H * hoehe);
       a.liefZuletzt = performance.now();
       netzFigurMalen(a, RAEUME[a.raum], u * w.dauer / 60);
@@ -3293,7 +3369,7 @@ figurMerken = function (name) {
 let netzLetzterRaum = -1;
 setInterval(() => {
   if (netzAn && !film && raumNr !== netzLetzterRaum) { netzLetzterRaum = raumNr; netzAnmelden(); }
-}, 400);
+}, 400);             // was man gerade tut, meldet partner.js
 
 // Die Figurenauswahl zeigt vergebene Figuren an
 const wahlMalenAllein = wahlMalen;
@@ -3307,8 +3383,7 @@ wahlMalen = function () {
     const feld = felder[i];
     if (!feld) return;
     const hinweis = document.createElement("small");
-    hinweis.textContent = "ist gerade im Haus";
-    hinweis.style.color = "#f0c173";
+    hinweis.className = "da";
     feld.appendChild(hinweis);
   });
 };
@@ -3729,7 +3804,7 @@ const ANMELDE_GRUND = {
   falsch: "Das Passwort stimmt nicht.",
   gesperrt: "Zu oft falsch. Warte eine Minute und versuch es dann nochmals.",
   laenge: "Das Passwort braucht mindestens sechs Zeichen und höchstens etwa siebzig.",
-  vergeben: "Die Figur hat gerade jemand anderes genommen.",
+  vergeben: "Diese Figur wurde gerade von jemand anderem gewählt. Such dir eine andere freie Figur aus.",
   frei: "Die Figur ist wieder frei. Setz ein neues Passwort.",
   offline: "Keine Verbindung. Versuch es gleich nochmals."
 };
@@ -3864,14 +3939,22 @@ wahlMalen = function () {
   wahlBau.wurzel.querySelector("#wahl-karte > p").textContent = !belegtGeladen
     ? "Gerade keine Verbindung. Du kannst trotzdem ins Haus, deine Funde werden später gespeichert."
     : meineSchluessel[MEINE_FIGUR] ? "Angemeldet als " + FIGUREN[MEINE_FIGUR].name + "."
-    : "Such dir eine freie Figur aus oder melde dich mit deiner an.";
+    : Object.keys(FIGUREN).every((n) => belegt[n]) ? "Alle sechs Figuren sind derzeit besetzt. Gehört dir eine davon, melde dich an. Sonst kannst du einsteigen, sobald eine Figur freigegeben wird."
+    : "Alle sechs Gäste waren gestern bei der Feier. Wähle eine freie Figur, mit der du das Château erkunden möchtest. Jeder Charakter hat eigene Erinnerungen, die du beim Spielen freispielst. Deine Figur startet im Salon.";
+  let regeln = wahlBau.wurzel.querySelector("#wahl-regeln");
+  if (!regeln) {
+    regeln = document.createElement("button"); regeln.id = "wahl-regeln"; regeln.className = "wahl-weg"; regeln.textContent = "Spielregeln lesen";
+    regeln.onclick = () => rundeAnleitung();
+    wahlBau.gitter.after(regeln);
+  }
 
   const felder = wahlBau.gitter.children;
   Object.keys(FIGUREN).forEach((name, i) => {
     const feld = felder[i];
     if (!feld || !belegtGeladen) return;
     const h = document.createElement("small"), meins = !!meineSchluessel[name];
-    h.textContent = meins ? "gehört dir" : belegt[name] ? "vergeben, mit Passwort" : "noch frei";
+    const da = feld.querySelector("small.da"); if (da) da.remove();
+    h.textContent = meins ? "Deine Figur" : da ? "Besetzt, gerade im Haus" : belegt[name] ? "Reserviert, momentan offline" : "Frei, Figur auswählen";
     h.style.color = meins ? "#8fd49a" : "#a39b8a";
     if (!meineSchluessel[MEINE_FIGUR]) feld.classList.remove("gewaehlt");
     if (!meins && belegt[name] && !alteSchluessel[name]) feld.style.opacity = "0.6";
@@ -4241,11 +4324,11 @@ function aufgabeStarten(id, mit) {
     const wurzel = document.createElement("div");
     wurzel.id = "aufgabe";
     wurzel.innerHTML = '<div id="aufgabe-leiste"><b id="aufgabe-titel"></b>' +
-      '<button id="aufgabe-weg">Zurück</button></div><iframe id="aufgabe-rahmen" title="Aufgabe"></iframe>';
+      '<button id="aufgabe-weg">Verlassen</button></div><iframe id="aufgabe-rahmen" title="Aufgabe"></iframe>';
     document.getElementById("buehne").appendChild(wurzel);
     aufgabeBau = { wurzel, rahmen: wurzel.querySelector("#aufgabe-rahmen"),
                    titel: wurzel.querySelector("#aufgabe-titel") };
-    wurzel.querySelector("#aufgabe-weg").onclick = aufgabeSchliessen;
+    wurzel.querySelector("#aufgabe-weg").onclick = () => rahmenVerlassen(aufgabeBau.rahmen, aufgabeSchliessen);
   }
   const u = encodeURIComponent, partnerId = mit && mit.id;
   aufgabeOffen = true;
@@ -4257,14 +4340,25 @@ function aufgabeStarten(id, mit) {
     (partnerId ? "&partner=" + u(partnerId) +
                  "&kanal=" + u(id + "-" + [netzIch, partnerId].sort().join("-")) +
                  (mit.name ? "&partnername=" + u(mit.name) : "") +
-                 (mit.figur ? "&partnerfigur=" + u(mit.figur) : "") : "") +
+                 (mit.figur ? "&partnerfigur=" + u(mit.figur) : "") + (partnerKennt(netzAndere[partnerId], id) ? "&erhat=1" : "") : "") +
     namensAnhang() + ruhigAnhang() + (hatFund(id) ? "&hab=1" : "") +
     // Das Quiz fragt nach den Gästen. Freie Plätze bleiben leer.
     (id === "tv" ? "&gaeste=" + u(Object.keys(FIGUREN).map((n) => (belegt[n] ? FIGUREN[n].name : "")).join(",")) : "");
   setTimeout(() => { try { aufgabeBau.rahmen.contentWindow.focus(); } catch (e) {} }, 60);
 }
 
+// Mitten im Spiel fragt die Seite selbst nach, denn der Versuch endet für
+// beide. Antwortet sie nicht, weil sie noch lädt, geht es einfach hinaus.
+let rahmenUhr = 0;
+function rahmenVerlassen(rahmen, zu) {
+  clearTimeout(rahmenUhr);
+  rahmenUhr = setTimeout(zu, 700);
+  try { rahmen.contentWindow.postMessage({ verlassen: true }, "*"); rahmen.contentWindow.focus(); } catch (e) {}
+}
+addEventListener("message", (e) => { if (e.data && e.data.art === "gehoert") clearTimeout(rahmenUhr); });
+
 function aufgabeSchliessen() {
+  clearTimeout(rahmenUhr);
   aufgabeOffen = false;
   if (aufgabeBau) {
     aufgabeBau.wurzel.classList.remove("auf");
@@ -4286,7 +4380,7 @@ addEventListener("message", (e) => {
   if (d.art === "fertig" && aufgabeOffen) aufgabeSchliessen();
 });
 addEventListener("keydown", (e) => {
-  if (aufgabeOffen && e.key === "Escape") { aufgabeSchliessen(); e.preventDefault(); }
+  if (aufgabeOffen && e.key === "Escape") { rahmenVerlassen(aufgabeBau.rahmen, aufgabeSchliessen); e.preventDefault(); }
 });
 
 // Was eine Figur herausgefunden hat, liegt in derselben Tabelle wie das
@@ -4320,11 +4414,10 @@ function geloestMelden(id, schluessel, mit) {
 // ======================================================================
 // 23. Der Barkeeper
 //
-//    Er ist der, den man fragt. Er weiss, was im Haus noch offen ist,
-//    und zu jedem Fund fällt ihm etwas ein. Zeigen kann man ihm nur,
+//    Er ist der, den man fragt. Was er alles erklärt, steht in hilfe.js.
+//    Zu jedem Fund fällt ihm etwas ein. Zeigen kann man ihm nur,
 //    was die eigene Figur gefunden hat.
 // ======================================================================
-let barTipp = 0;
 function barZeigen(satz, wahl) {
   aufgabeStil();
   const t = document.getElementById("tafel");
@@ -4344,11 +4437,11 @@ function barOeffnen() {
   const alle = mitFund(), da = alle.filter(hatFund);
   let kennt = false;
   try { kennt = localStorage.getItem(BAR_BEGRUESST) === MEINE_FIGUR; localStorage.setItem(BAR_BEGRUESST, MEINE_FIGUR); } catch (e) {}
-  barZeigen(kennt ? "«Ich räume hier auf. Wenn ihr was Seltsames findet, zeigt's mir. Vielleicht kann ich euch sagen, was das ist.»"
-      : "«Ich komme hierher, um Gläser zu spülen, und finde euch alle im Salon. Was zum Teufel habt ihr gestern gemacht? … Moment, keiner von euch weiss es? Dann schauen wir uns wohl besser mal um.»",
-    [["Ich weiss nicht weiter", barWeiter]]
+  barZeigen(kennt ? "«Was brauchst du? Eine Erklärung zum Spiel, Hilfe bei einem Rätsel oder suchst du gerade einen Partner?»"
+      : "«Ich komme hierher, um die Gläser von gestern zu spülen, und keiner von euch weiss, was passiert ist. Was zum Teufel habt ihr angestellt? Bei den Dingen im Haus kann ich euch vielleicht helfen. Fragt mich einfach, wenn ihr nicht weiterkommt.»",
+    [["Was kann ich jetzt tun?", barWasJetzt], ["Hilfe bei einem Rätsel", barRaetsel], ["Erklär mir das Spiel", barThemen]]
       .concat(da.length ? [["Einen Fund zeigen (" + da.length + " von " + alle.length + ")", barFunde]] : [])
-      .concat([["Zurück", fensterZu]]));
+      .concat([["Zurück", fensterZu, true]]));
 }
 // Was der ganzen Gruppe noch fehlt, nur als Richtung
 const BAR_FEHLT = {
@@ -4356,20 +4449,6 @@ const BAR_FEHLT = {
   aufnahme: "Bei so einer Feier nimmt doch immer jemand etwas auf. Bilder, Ton, irgendetwas.",
   flasche: "Falls euch irgendwo kleine Fläschchen oder Korken begegnen, seht sie euch an."
 };
-function barWeiter() {
-  const f = (typeof RUNDE !== "undefined" && RUNDE && RUNDE.fehlt || []).map((k) => BAR_FEHLT[k]).filter(Boolean)[0];
-  barZeigen("«Such dir jemanden. Bei den meisten Sachen braucht ihr zwei Leute. Wenn ihr keine Idee habt, was noch offen ist, kann ich euch eine Aufgabe nennen." + (f ? " " + f : "") + "»",
-    [["Nenn mir eine Aufgabe", barWasTun], ["Noch etwas anderes", barOeffnen], ["Zurück", fensterZu]]);
-}
-function barWasTun() {
-  // Was hinter der Tür liegt, verrät er erst, wenn sie offen ist
-  const oben = new Set(RAEUME.filter(verschlossen).flatMap((q) => (q.punkte || []).map((p) => p.aufgabe)));
-  const offen = mitFund().filter((id) => !hatFund(id) && FUNDE[id] && !oben.has(id));
-  if (!offen.length) { barZeigen("«Mir fällt nichts mehr ein, was ihr noch nicht angeschaut hättet.»", [["Noch etwas anderes", barOeffnen], ["Zurück", fensterZu]]); return; }
-  const id = offen[barTipp++ % offen.length];
-  barZeigen("«" + FUNDE[id].hilfe + "»",
-    (offen.length > 1 ? [["Und sonst?", barWasTun]] : []).concat([["Noch etwas anderes", barOeffnen], ["Zurück", fensterZu]]));
-}
 function barFunde() {
   barZeigen("«Zeigt her.»", mitFund().filter(hatFund).map((id) =>
     [FUNDE[id].titel, () => barZeigen(FUNDE[id].text + fundZahl(id) + "</p><p>«" + FUNDE[id].bar + "»",
@@ -4433,9 +4512,11 @@ function schrittHoeren() {
 }
 
 </script>
+<script src="partner.js"></script>
 <script src="runde.js"></script>
 <script src="gaeste.js"></script>
 <script src="notizbuch.js"></script>
+<script src="hilfe.js"></script>
 <script src="film.js"></script>
 </body>
 </html>

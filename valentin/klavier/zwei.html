@@ -460,8 +460,13 @@ function klStil() {
   #klavier { position: absolute; inset: 0; display: none; flex-direction: column;
              background: rgba(8,7,6,0.94); z-index: 5; }
   #klavier.auf { display: flex; }
-  #kl-kopf { display: flex; justify-content: space-between; align-items: baseline;
+  #kl-kopf { position: relative; z-index: 8; display: flex; justify-content: space-between; align-items: baseline;
              padding: 10px 16px; font-size: 13px; color: #8a857a; flex: none; }
+  #kl-hilfe { margin-left: 14px; padding: 3px 12px; background: #3a2f12; color: #f0c173; border: 1px solid #5a4a1c; border-radius: 6px; font-size: 13px; cursor: pointer; }
+  #kl-frage { position: absolute; inset: 0; z-index: 9; display: flex; padding: 14px; background: rgba(8,7,6,.72); overflow: auto; }
+  #kl-frage > div { max-width: 500px; width: 100%; box-sizing: border-box; margin: auto; padding: 18px 22px; background: rgba(16,14,11,.98); border: 1px solid #5a4a1c; border-radius: 12px; color: #ded6c2; }
+  #kl-frage h2 { margin: 0 0 10px; font-size: 19px; font-weight: 500; color: #f0c173; } #kl-frage p { margin: 0 0 12px; font-size: 15px; line-height: 1.5; }
+  #kl-frage button { padding: 8px 16px; margin: 4px 6px 0 0; background: #3a2f12; color: #f0c173; border: 1px solid #5a4a1c; border-radius: 6px; font-size: 15px; cursor: pointer; }
   #kl-kopf b { color: #f0c173; font-weight: 500; }
   #kl-feld { position: relative; flex: 1; overflow: hidden; }
   #kl-leiste { position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
@@ -558,7 +563,7 @@ function klOberflaeche() {
   const wurzel = document.createElement("div");
   wurzel.id = "klavier";
   wurzel.innerHTML =
-    '<div id="kl-kopf"><span id="kl-stand"></span><span id="kl-wer"></span></div>' +
+    '<div id="kl-kopf"><span id="kl-stand"></span><span><span id="kl-wer"></span><button id="kl-hilfe">Hilfe</button></span></div>' +
     '<div id="kl-feld"><div id="kl-urteil"></div><div id="kl-leiste"></div>' +
       '<div id="kl-ueben"><p>Drück die grüne Taste. So langsam, wie du willst, es zählt nichts.</p>' +
       '<div id="kl-reihe"></div><p id="kl-wartet" style="color:#f0c173"></p>' +
@@ -573,6 +578,7 @@ function klOberflaeche() {
     '</div>' +
     '<div id="kl-tafel"><div id="kl-karte"></div></div>';
   document.getElementById("buehne").appendChild(wurzel);
+  wurzel.querySelector("#kl-hilfe").onclick = (e) => { e.target.blur(); klHilfe(); };
 
   const reihe = wurzel.querySelector("#kl-tasten");
   const tastenEl = {};
@@ -671,10 +677,41 @@ function klavierStarten() {
 }
 
 function klavierSchliessen() {
+  klFrageZu();
+  if (KL_PARTNER.gehen) KL_PARTNER.gehen();         // der andere soll es wissen
   klAbbrechen();
   // Die Seite macht sich nicht selbst zu — das Haus hat den Rahmen.
   melden({ art: "fertig" });
 }
+
+// Mitten im Stück wird nachgefragt, denn der Versuch endet für beide
+function klFrage(html, knoepfe) {
+  klFrageZu();
+  const f = document.createElement("div");
+  f.id = "kl-frage"; f.innerHTML = "<div>" + html + "</div>";
+  knoepfe.forEach(([t, tun]) => { const b = document.createElement("button"); b.textContent = t; b.onclick = tun; f.firstChild.appendChild(b); });
+  document.getElementById("buehne").appendChild(f);
+}
+function klFrageZu() { const f = document.getElementById("kl-frage"); if (f) f.remove(); }
+function klVerlassen() {
+  if (!klLaeuft) { klavierSchliessen(); return; }
+  klFrage("<h2>Möchtest du das Stück verlassen?</h2><p>Der aktuelle Versuch endet für euch beide. Bereits verdiente Funde bleiben erhalten.</p><p style='color:#8a857a;font-size:13px'>Das Stück läuft im Hintergrund weiter.</p>",
+    [["Verlassen", klavierSchliessen], ["Weiterspielen", klFrageZu]]);
+}
+function klHilfe() {
+  if (document.getElementById("kl-frage")) { klFrageZu(); return; }
+  klFrage("<h2>" + FUNDE.klavier.name + "</h2><p>" + FUNDE.klavier.regel + "</p><p>«" + FUNDE.klavier.hilfe + "»</p>" +
+    (klLaeuft ? "<p style='color:#8a857a;font-size:13px'>Das Stück läuft im Hintergrund weiter.</p>" : ""), [["Weiter", klFrageZu]]);
+}
+// Der andere ist gegangen oder die Verbindung ist weg. Ein Stück lässt sich
+// nicht mittendrin anhalten, darum endet der Versuch.
+function klPartnerWeg(titel, text) {
+  klFrageZu(); klUeben = null;
+  if (klBau) klBau.wurzel.querySelector("#kl-ueben").classList.remove("auf");
+  klAbbrechen(); klBau.wer.textContent = "";
+  klTafelZeigen("<h2>" + titel + "</h2><p>" + text + "</p>", [["Zurück ins Haus", klavierSchliessen]]);
+}
+addEventListener("message", (e) => { if (e.source === window.parent && e.data && e.data.verlassen) { melden({ art: "gehoert" }); klVerlassen(); } });
 
 function klAbbrechen() {
   klNachUhren.forEach(clearTimeout);
@@ -703,6 +740,13 @@ function klTafelZeigen(html, knoepfe) {
   klBau.tafel.classList.remove("weg");
 }
 
+function klSchon() {
+  const ich = adresse.get("hab") === "1", er = adresse.get("erhat") === "1";
+  const t = ich && er ? "Ihr habt das Rätsel beide bereits gelöst. Dafür gibt es keine neuen Funde oder Erinnerungen."
+    : ich ? "Du hast den Fund bereits in deinem Notizbuch und hilfst diesmal."
+    : er ? KL_PARTNER.name + " kennt das Rätsel bereits und hilft dir." : "";
+  return t ? "<p style='color:#8a857a;font-size:13px'>" + t + "</p>" : "";
+}
 function klTafelStart() {
   klTafelZeigen(
     "<h2>" + FUNDE.klavier.name + "</h2>" +
@@ -711,10 +755,12 @@ function klTafelStart() {
     "auf die warmen G H J K. Mehr brauchst du nicht — die blassen Tasten kommen " +
     "im Stück gar nicht vor.</p>" +
     "<p>Drück die Taste, wenn die Note unten ankommt. Gewertet wird " +
-    "gemeinsam über das ganze Stück. Ab " + KL_SCHWELLE + " Prozent geht es auf.</p>" +
+    "gemeinsam über das ganze Stück. Ab " + KL_SCHWELLE + " Prozent geht es auf. " +
+    "Ein falscher Griff kostet Punkte, eine verpasste Note bringt keine.</p>" +
     (RUHIG ? "<p style='color:#8cc3e6'>Ruhiger Modus: langsamer, ohne Begleitung " +
              "und ohne Aufblitzen." + (klDarfWaehlen() ? "" : " Ihr spielt beide im " +
              "langsamen Tempo.") + "</p>" : "") +
+    klSchon() +
     "<p style='color:#8a857a;font-size:13px'>Mitspieler: " + KL_PARTNER.name +
     (klDarfWaehlen()
       ? " &nbsp;·&nbsp; du f\u00e4ngst mit " +
@@ -722,7 +768,7 @@ function klTafelStart() {
       : "") + "</p>",
     klDarfWaehlen()
       ? [
-          ["Spielen",          klSpielStarten],
+          ["Bereit",           klSpielStarten],
           ["Tasten üben",      klUebenStarten],
           [klIchBin === 0 ? "Lieber die Melodie" : "Lieber den Bass",
                                klSeiteWechseln],
@@ -730,7 +776,7 @@ function klTafelStart() {
           ["Zurück",           klavierSchliessen]
         ]
       : [
-          ["Spielen",          klSpielStarten],
+          ["Bereit",           klSpielStarten],
           ["Tasten üben",      klUebenStarten],
           [RUHIG ? "Reize wieder an" : "Ruhiger Modus", klRuhigWechseln],
           ["Zurück",           klavierSchliessen]
@@ -754,7 +800,7 @@ function klTafelEnde(prozent) {
     );
   } else {
     klTafelZeigen(
-      "<h2>Das war daneben</h2>" +
+      "<h2>Das hat nicht geklappt</h2>" +
       "<p>" + prozent + " Prozent. Es braucht " + KL_SCHWELLE + ".</p>" +
       "<p>Nichts geht verloren, ihr könnt es so oft versuchen, wie ihr wollt.</p>",
       [
@@ -854,7 +900,7 @@ function klSpielStarten() {
   };
 
   if (!KL_PARTNER.abstimmen) { losgehen(RUHIG); return; }
-  klBau.wer.textContent = "warte auf den anderen …";
+  klBau.wer.textContent = "Du bist bereit. Wir warten noch auf " + KL_PARTNER.name + ".";
   if (!KL_PARTNER.abstimmen(losgehen)) losgehen(RUHIG);
 }
 
@@ -1039,7 +1085,7 @@ addEventListener("keydown", (e) => {
   if (!klavierOffen) return;
   if (e.repeat) return;
   const t = e.key.toLowerCase();
-  if (t === "escape") { klavierSchliessen(); e.preventDefault(); return; }
+  if (t === "escape") { if (document.getElementById("kl-frage")) klFrageZu(); else klVerlassen(); e.preventDefault(); return; }
   const note = KL_VON_TASTE[t];
   if (note) { klEingabe(note); e.preventDefault(); }
 });
@@ -1076,6 +1122,21 @@ addEventListener("keydown", (e) => {
                     payload.name ? String(payload.name).slice(0, 20) : null);
     });
 
+    // Alle Sekunde ein Lebenszeichen. Bleibt es im Stück acht Sekunden aus,
+    // ist die Verbindung weg.
+    let gesehen = 0;
+    kanal.on("broadcast", { event: "hallo" }, ({ payload }) => { if (payload && payload.von !== ICH) gesehen = Date.now(); });
+    kanal.on("broadcast", { event: "weg" }, ({ payload }) => {
+      if (!payload || payload.von === ICH) return;
+      klPartnerWeg(KL_PARTNER.name + " hat das Rätsel verlassen", "Der Versuch ist beendet. Deine bisherigen Funde bleiben im Notizbuch.");
+    });
+    setInterval(() => {
+      try { kanal.send({ type: "broadcast", event: "hallo", payload: { von: ICH } }); } catch (e) {}
+      if (klLaeuft && gesehen && Date.now() - gesehen > 8000) { gesehen = 0;
+        klPartnerWeg("Die Verbindung ist weg", "Die Verbindung zu " + KL_PARTNER.name + " ist abgebrochen. Ihr müsst den Versuch neu starten. Frühere Funde sind nicht verloren."); }
+    }, 1000);
+    KL_PARTNER.gehen = function () { try { kanal.send({ type: "broadcast", event: "weg", payload: { von: ICH } }); } catch (e) {} };
+
     kanal.subscribe();
     chatKanal = kanal;
   } catch (e) { return; }
@@ -1090,7 +1151,7 @@ addEventListener("keydown", (e) => {
     } catch (e) {}
   };
 
-  KL_PARTNER.name = "dein Mitspieler";
+  KL_PARTNER.name = (adresse.get("partnername") || "dein Mitspieler").slice(0, 20).replace(/[<>&"]/g, "");
   KL_PARTNER.starten = function (song, melden, startZeit) {
     melderFn = melden;
     meinStart = startZeit;

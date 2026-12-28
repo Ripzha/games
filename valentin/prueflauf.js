@@ -97,6 +97,7 @@ const fundeDatei = path0.join(path0.dirname(datei), "aufgaben/funde.js");
 if (fs.existsSync(fundeDatei)) vm.runInContext(fs.readFileSync(fundeDatei, "utf8"), kasten);
 try {
   vm.runInContext(skript + einsammeln, kasten, { filename: datei });
+  vm.runInContext(fs.readFileSync(path0.join(path0.dirname(datei), "partner.js"), "utf8"), kasten, { filename: "partner.js" });
 } catch (e) {
   console.error("FEHLER beim Laden des Skripts: " + e.message);
   process.exit(1);

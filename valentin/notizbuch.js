@@ -110,6 +110,9 @@ function notizSeiten() {
     '<div class="anfang"><h3>Was ich noch weiss</h3><ul><li>Valentinsparty. Château Le Baux.</li><li>es gab Punsch</li><li><s>zwei</s> <s>drei</s> ??? Gläser</li><li><s>getanzt mit</s> &nbsp;keine Ahnung</li><li class="dick">und dann NICHTS mehr.</li></ul>' + kritzel(FRAGE, "#a5283a", "frage") +
       '<p class="stand">' + (da.length ? "bis jetzt gefunden: " + '<b>' + "<span>||||</span>".repeat(Math.floor(da.length / 5)) + "|".repeat(da.length % 5) + "</b>" : "bis jetzt gefunden: nichts. Umschauen!") + "</p></div>"];
   const r = RUNDE || {}, zeugen = r.zeugen || [];
+  if (r.akte) notizListe(s, "Wo ich stehe", ["Akt " + r.akt + " von 3", "eigene Erinnerungen: " + r.akte.length + " von 9", "Beobachtungen: " + r.beob.length + " von 9"]
+    .concat(r.wartet > 0 ? ["für den nächsten Akt vorgemerkt: " + r.wartet] : [])
+    .concat(hatFund("tuer") ? [] : ["Zeichen an der Tür: " + TUERCODE.map((id) => FUNDE[id].zeichen + " " + (hatFund(id) ? FUNDE[id].zahl : "?")).join(", ")]), "neun Rätsel reichen!");
   notizListe(s, "Meine Erinnerungen", (r.akte || []).map(notizText), "nur für mich!");
   notizListe(s, "Private Beobachtungen", (r.beob || []).map((b) => notizText(b.text) + (b.geteilt ? ' <span class="geteilt">allen erzählt</span>'
     : ' <button class="teilen" data-id="' + b.id + '">mit der Gruppe teilen</button>')), "sagen oder behalten?");
@@ -184,7 +187,7 @@ function notizMalen() {
   const s = notizSeiten(), schritt = NOTIZ_SCHMAL() ? 1 : 2; notizBlatt = Math.max(0, Math.min(notizBlatt, s.length - 1)); if (schritt === 2) notizBlatt -= notizBlatt % 2;
   const l = notizBlatt - notizBlatt % 2; notizBau.classList.toggle("links", !(notizBlatt % 2)); notizBau.classList.toggle("ruhe", RUHIG);
   notizBau.querySelector(".l .blatt").innerHTML = s[l] || ""; notizBau.querySelector(".r .blatt").innerHTML = s[l + 1] || "";
-  notizBau.querySelectorAll(".teilen").forEach((b) => { b.onclick = async () => { b.disabled = true; if (await rundeRuf("valentin_teilen", { p_karte: b.dataset.id }) === true) await inventarLaden(); notizMalen(); }; });
+  notizBau.querySelectorAll(".teilen").forEach((b) => { b.onclick = async () => { if (!b.dataset.ja) { b.dataset.ja = 1; b.textContent = "sicher? dann lesen es alle"; return; } b.disabled = true; if (await rundeRuf("valentin_teilen", { p_karte: b.dataset.id }) === true) await inventarLaden(); notizMalen(); }; });
   notizBau.querySelector(".zurueck").disabled = notizBlatt === 0; notizBau.querySelector(".weiter").disabled = notizBlatt + schritt >= s.length;
   // Kaffeeflecken, auf jeder Doppelseite woanders und manchmal keiner
   notizBau.querySelectorAll(".fleck").forEach((f, i) => { const z = notizZahl("fleck" + l + i); f.style.display = z % 3 ? "" : "none"; f.style.left = 6 + z % 70 + "%"; f.style.top = (z >> 3) % 2 ? -9 - z % 5 + "%" : 78 + z % 12 + "%"; });

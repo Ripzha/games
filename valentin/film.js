@@ -23,12 +23,12 @@ function filmSatz(datei, stehen, gehen, zu, oben) {
   const p = (w) => "bilder/figuren/" + datei + "-" + w + ".webp";
   return Object.assign({}, FIGUREN.chase, { name: datei, stehen: p(stehen), gehen: gehen.map(p), sprung: p(stehen), zu: p(zu), oben });
 }
-// Zero hat zwei verschiedene Augen. Darum gibt es ihn für beide Richtungen.
+// Secco hat zwei verschiedene Augen. Darum gibt es ihn für beide Richtungen.
 const DETECTIVES = {
-  zero: { name: "Zero", links: filmSatz("zero-l", "stehen", ["gehen1", "gehen2"], "zu", .86), rechts: filmSatz("zero-r", "stehen", ["gehen1", "gehen2"], "zu", .86),
-    fuehrt: filmSatz("zero-r", "fuehren", ["fuehren1", "fuehren2"], "fuehren", .86) },
-  secco: { name: "Secco", links: filmSatz("secco", "stehen", ["gehen1", "gehen2"], "zu", .8), rechts: filmSatz("secco", "stehen", ["gehen1", "gehen2"], "zu", .8),
-    fuehrt: filmSatz("secco", "fuehren", ["fuehren1", "fuehren2"], "fuehren", .8) }
+  zero: { name: "Zero", links: filmSatz("zero", "stehen", ["gehen1", "gehen2"], "zu", .8), rechts: filmSatz("zero", "stehen", ["gehen1", "gehen2"], "zu", .8),
+    fuehrt: filmSatz("zero", "fuehren", ["fuehren1", "fuehren2"], "fuehren", .8) },
+  secco: { name: "Secco", links: filmSatz("secco-l", "stehen", ["gehen1", "gehen2"], "zu", .86), rechts: filmSatz("secco-r", "stehen", ["gehen1", "gehen2"], "zu", .86),
+    fuehrt: filmSatz("secco-r", "fuehren", ["fuehren1", "fuehren2"], "fuehren", .86) }
 };
 function filmFest(f) {
   const datei = FIGUREN[f].stehen.replace(/^.*\/|-stehen\.webp$/g, "");
@@ -46,18 +46,16 @@ function filmBauen() {
   #buehne.film > *:not(canvas):not(#film) { visibility: hidden !important; }
   #film { position: absolute; inset: 0; z-index: 12; display: none; }
   #buehne.film > #film { display: block; }
-  #film .oben { position: absolute; left: 0; right: 0; top: 0; padding: 14px 16px 30px; min-height: 17%; box-sizing: border-box; background: linear-gradient(#050404 55%, rgba(5,4,4,0)); text-align: center; }
+  #film .oben { position: absolute; left: 0; right: 0; top: 0; height: 5%; background: #050404; }
   #film .unten { position: absolute; left: 0; right: 0; bottom: 0; height: 3.5%; background: #050404; }
-  #film .wer { color: #f0c173; font-size: 14px; min-height: 18px; } #film .satz { margin: 3px auto 0; max-width: 760px; color: #f3ead6; font-size: clamp(17px, 2.1vw, 24px); line-height: 1.35; }
   #film .schwarz { position: absolute; inset: 0; background: #050404; opacity: 1; transition: opacity .7s; pointer-events: none; }
   #film .schwarz.weg { opacity: 0; }
   #film button { position: absolute; right: 14px; top: 12px; padding: 8px 14px; background: rgba(16,14,11,.82); color: #ded6c2; border: 1px solid #5a4a1c; border-radius: 8px; font: 14px sans-serif; cursor: pointer; }
-  @media (max-width: 640px) { #film .oben { padding: 6px 10px 18px; } #film .wer { font-size: 11px; min-height: 14px; } #film .satz { margin: 0 auto; font-size: 14px; line-height: 1.25; }
-    #film button { right: 4px; top: 4px; padding: 3px 7px; font-size: 11px; } }`;
+  @media (max-width: 640px) { #film button { right: 4px; top: 4px; padding: 3px 7px; font-size: 11px; } }`;
   document.head.appendChild(s);
   filmBau = document.createElement("div");
   filmBau.id = "film";
-  filmBau.innerHTML = '<div class="oben"><div class="wer"></div><div class="satz" aria-live="polite"></div></div><div class="unten"></div><div class="schwarz"></div><button type="button">Überspringen</button>';
+  filmBau.innerHTML = '<div class="oben"></div><div class="unten"></div><div class="schwarz"></div><button type="button">Überspringen</button>';
   filmBau.querySelector("button").onclick = filmEnde;
   document.getElementById("buehne").appendChild(filmBau);
 }
@@ -75,7 +73,7 @@ function filmAn(f) {
   f.warten = f.lauf.next().value;
   Object.keys(tasten).forEach((t) => (tasten[t] = false));
   offenerPunkt = { film: true };
-  filmSagt("", "");
+  filmSagt(null, "");
   const s = filmBau.querySelector(".schwarz");
   s.style.transition = "none"; s.classList.remove("weg"); void s.offsetWidth; s.style.transition = "";
   document.getElementById("buehne").classList.add("film");
@@ -105,7 +103,8 @@ function filmEnde() {
   letzteBewegung = Date.now();
   f.fertig();
 }
-function filmSagt(wer, satz) { filmBau.querySelector(".wer").textContent = wer; filmBau.querySelector(".satz").textContent = satz; }
+// Sprechblasen wie bei den Spielern. Es redet immer nur einer.
+function filmSagt(wer, satz) { film.leute.forEach((p) => { p.satz = p === wer ? satz : ""; p.satzBis = Infinity; }); }
 
 // Der Ablauf. Jedes yield sagt, worauf gewartet wird.
 function* filmAblauf(f) {
@@ -120,9 +119,9 @@ function* filmAblauf(f) {
   zero.ziel = 81; secco.ziel = 90;
   yield da(zero, secco);
   yield pause(.4);
-  filmSagt("Zero", "San Myshuno Police Department. Ich bin Detective Zero, das ist Detective Secco.");
+  filmSagt(zero, "San Myshuno Police Department. Ich bin Detective Zero, das ist Detective Secco.");
   yield pause(4);
-  filmSagt("Secco", namen + (f.fest.length > 1 ? ", ihr kommt mit uns." : ", du kommst mit uns."));
+  filmSagt(secco, namen + (f.fest.length > 1 ? ", ihr kommt mit uns." : ", du kommst mit uns."));
   f.kamera = 65;
   yield pause(3);
   // Jeder geht zu seiner Person und stellt sich dahinter
@@ -132,13 +131,13 @@ function* filmAblauf(f) {
   paare.forEach(([, d]) => { d.blickt = 1; });
   yield pause(.5);
   for (const [p, d] of paare) { p.satzBild = filmFest(p.figur); d.fuehrt = true; yield pause(.7); }
-  filmSagt("Zero", "Alles Weitere klären wir auf dem Revier.");
+  filmSagt(zero, "Alles Weitere klären wir auf dem Revier.");
   yield pause(2.4);
   // Abführen: die Person vorn, der Detective dahinter. Die Kamera bleibt bei ihnen, bis sie draussen sind.
   f.kamera = 80;
   paare.forEach(([p, d]) => { p.ziel = p.x + 56; d.ziel = d.x + 56; });
   yield () => paare.every(([p]) => p.x > 98);
-  filmSagt("", "");
+  filmSagt(null, "");
   f.kamera = 36;
   yield da(...f.leute);
   yield pause(1.8);

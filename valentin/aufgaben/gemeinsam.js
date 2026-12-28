@@ -7,7 +7,9 @@
 //
 //    Wer die kleinere Kennung hat, führt den Stand (host). Der andere
 //    schickt seine Züge und bekommt den Stand zurück. Gespielt wird immer
-//    zu zweit. Springt einer ab, wartet der andere oder geht ins Haus.
+//    zu zweit. Geht einer ins Haus, ist der Versuch für beide vorbei.
+//    Bricht nur die Verbindung ab, steht alles still, bis der andere
+//    zurück ist, höchstens WARTEN Sekunden.
 //    Nur zum Testen (Haus mit ?frei) läuft eine Seite ohne Kanal allein.
 //
 //    In der Adresse:
@@ -44,10 +46,10 @@ var A = (function () {
   const PARTNER = q.get("partner") || "";
   const KANAL = q.get("kanal") || "";
   const NAME = (q.get("name") || "").slice(0, 20);
-  const B = 1000, H = 560, TAKT = 100, WEG_NACH = 12000;
+  const B = 1000, H = 560, TAKT = 100, WEG_NACH = 8000, WARTEN = 60;
 
   const A = {
-    B, H, s: null, allein: !KANAL, laeuft: false,
+    B, H, s: null, allein: !KANAL, laeuft: false, pause: false,
     host: !KANAL || String(ICH) < String(PARTNER),
     seite: !KANAL || String(ICH) < String(PARTNER) ? 0 : 1,
     FARBE: ["#8cc3e6", "#f0c173"],
@@ -61,6 +63,10 @@ var A = (function () {
   A.werIst = (seite) => A.allein ? (seite ? "Gelb" : "Blau") : seite === A.seite ? "du" : A.er;
 
   let hab = q.get("hab") === "1";      // den Fund hat diese Figur schon
+  const erHat = q.get("erhat") === "1";  // und der andere auch
+  let gegangen = false;                // der andere ist mit Absicht hinaus
+  let pauseSeit = 0, weiterIch = false, weiterEr = false;
+  A.geht = () => A.laeuft && !!A.s && !A.pause;     // gerade darf gespielt werden
   let def, bild, c, runde = 0, bereit = false, erBereit = false, dreckig = false;
   let zuletztGesendet = 0, letzteSicht = 0, erDa = false, kanal = null, hinter = null, beendet = -1;
   const $ = (id) => document.getElementById(id);
@@ -85,22 +91,35 @@ var A = (function () {
       kanal = supabase.createClient(NETZ_URL, NETZ_SCHLUESSEL).channel(KANAL);
       const an = (art, tun) => kanal.on("broadcast", { event: art }, ({ payload }) => {
         if (!payload || payload.von === ICH || A.allein) return;
-        letzteSicht = Date.now();
-        if (!erDa) { erDa = true; startText(); }
-        $("hinweis").classList.remove("auf");
+        if (art !== "weg") {
+          letzteSicht = Date.now();
+          if (!erDa) { erDa = true; gegangen = false; startText(); }
+        }
         tun(payload);
       });
-      an("hallo", (p) => { erBereit = p.bereit === runde + 1; startText(); vielleichtLos(); });
+      an("hallo", (p) => {
+        erBereit = p.bereit === runde + 1; startText(); vielleichtLos();
+        weiterEr = !!p.weiter || (A.pause && !p.pause);
+        if (p.pause && !p.weiter && A.laeuft && !A.pause && p.runde === runde) pausieren();
+        if (A.pause) vielleichtWeiter();
+      });
       an("stand", standBekommen);
-      an("tu", (p) => { if (A.host && A.laeuft && p.runde === runde) { def.tu(A.s, 1 - A.seite, p.zug); dreckig = true; } });
+      an("tu", (p) => { if (A.host && A.geht() && p.runde === runde) { def.tu(A.s, 1 - A.seite, p.zug); dreckig = true; } });
       an("sagt", (p) => gesagt("er", String(p.text).slice(0, 120), p.name));
-      an("weg", () => { letzteSicht = 1; erDa = false; });
+      an("weg", (p) => {
+        letzteSicht = 1; erDa = erBereit = false;
+        if (!p.absicht) return;                         // Fenster zu oder neu geladen
+        gegangen = true;
+        if (A.laeuft) abbruch(A.er + " hat das Rätsel verlassen", "Der Versuch ist beendet. Deine bisherigen Funde bleiben im Notizbuch.");
+        else startText();
+      });
       an("frei", (p) => { if (hoerer[p.art]) hoerer[p.art](p.nutz); });
       kanal.subscribe();
-      setInterval(() => A.senden("hallo", { bereit: bereit ? runde + 1 : 0 }), 1000);
+      setInterval(hallo, 1000);
       addEventListener("pagehide", () => A.senden("weg", {}));
     } catch (e) { kanal = null; }
   }
+  function hallo() { A.senden("hallo", { bereit: bereit ? runde + 1 : 0, runde, pause: A.pause, weiter: weiterIch }); }
   A.frei = (art, nutz) => A.senden("frei", { art, nutz });
 
   function standBekommen(p) {
@@ -112,14 +131,14 @@ var A = (function () {
 
   // Ein Zug. Der Führende wendet ihn an, der andere schickt ihn hin.
   A.tu = function (zug) {
-    if (!A.laeuft || !A.s || A.s.fertig) return;
+    if (!A.geht() || A.s.fertig) return;
     if (A.host) { def.tu(A.s, zug.als === undefined || !A.allein ? A.seite : zug.als, zug); dreckig = true; }
     else A.senden("tu", { zug, runde });
   };
 
   // ---------- Ablauf ----------
   function losgehen(nr) {
-    runde = nr; bereit = erBereit = false; A.laeuft = true;
+    runde = nr; A.pause = false; dialogZu(); bereit = erBereit = false; A.laeuft = true;
     if (A.host) { A.s = def.neu(); dreckig = true; }
     if (def.anfang) def.anfang();
     $("tafel").classList.add("weg");
@@ -130,13 +149,68 @@ var A = (function () {
     if (A.host && bereit && !A.laeuft && (A.allein || erBereit)) losgehen(runde + 1);
   }
   function klar() {
-    bereit = true; tonAn();
-    A.senden("hallo", { bereit: runde + 1 });
+    bereit = A.allein || !bereit; tonAn();
+    hallo();
     if (!A.allein) startText();
     vielleichtLos();
   }
+  // Der andere ist weg. Kein Fund, aber auch nichts verloren.
+  function abbruch(titel, text) {
+    A.laeuft = A.pause = false; beendet = runde; bereit = erBereit = false;
+    dialogZu(); chatSperre();
+    tafel("<h2>" + sicher(titel) + "</h2><p>" + sicher(text) + "</p>", [["Zurück ins Haus", hinaus]]);
+  }
+  // Die Verbindung ist unterbrochen: Uhr und Eingaben stehen auf beiden Seiten
+  function pausieren() {
+    A.pause = true; pauseSeit = Date.now(); weiterIch = weiterEr = false;
+    if (def.loslassen) def.loslassen();
+    hallo();
+    dialog('<h2 id="pt"></h2><p id="pp"></p>', [["Bereit", () => { weiterIch = true; hallo(); vielleichtWeiter(); }], ["Rätsel verlassen", hinaus]], true);
+    pauseText();
+  }
+  function pauseText() {
+    if (!A.pause || !$("pt")) return;
+    const da = letzteSicht > 1 && Date.now() - letzteSicht < 3000, rest = Math.max(0, WARTEN - Math.floor((Date.now() - pauseSeit) / 1000));
+    if (!da && !rest) { abbruch("Die Verbindung ist weg", "Die Verbindung zu " + A.er + " konnte nicht wiederhergestellt werden. Ihr müsst den Versuch neu starten. Frühere Funde sind nicht verloren."); return; }
+    if (da) pauseSeit = Date.now();
+    $("pt").textContent = da ? A.er + " ist zurück" : "Die Verbindung zu " + A.er + " ist unterbrochen";
+    $("pp").textContent = !da ? "Wir warten auf die Rückkehr, noch " + rest + " Sekunden. Das Rätsel steht so lange still."
+      : weiterIch ? "Du bist bereit. Wir warten noch auf " + A.er + "." : "Sobald ihr beide bereit seid, geht es weiter.";
+    $("dialog").querySelector("button").disabled = !da || weiterIch;
+  }
+  function vielleichtWeiter() {
+    pauseText();
+    if (!A.pause || !weiterIch || !weiterEr) return;
+    A.pause = false; hallo(); weiterIch = false; dreckig = true; dialogZu();
+  }
+  // Ein Fenster über dem Spiel. Es hält die Uhr nicht an.
+  let dialogFest = false;
+  function dialog(html, knoepfe, fest) {
+    const f = $("dialog"); dialogFest = !!fest;
+    f.innerHTML = '<div class="karte">' + html + "</div>"; const l = document.createElement("div");
+    knoepfe.forEach(([t, tun]) => { const b = document.createElement("button"); b.textContent = t; b.onclick = tun; l.appendChild(b); });
+    f.firstChild.appendChild(l); f.classList.add("auf");
+  }
+  function dialogZu() { const f = $("dialog"); if (f) { f.classList.remove("auf"); f.innerHTML = ""; } dialogFest = false; try { $("bild").focus(); } catch (e) {} }
+  const dialogOffen = () => $("dialog").classList.contains("auf");
+  function hinaus() { A.senden("weg", { absicht: true }); melden({ art: "fertig" }); }
+  function verlassen() {
+    if (!A.laeuft || A.allein) { hinaus(); return; }
+    if (dialogFest) return;                              // da steht der Knopf schon
+    dialog("<h2>Möchtest du das Rätsel verlassen?</h2><p>Der aktuelle Versuch endet für euch beide. Bereits verdiente Funde bleiben erhalten.</p>" + uhrLaeuft(),
+      [["Verlassen", hinaus], ["Weiterspielen", dialogZu]]);
+  }
+  const uhrLaeuft = () => A.laeuft ? '<p class="klein">Das Spiel läuft im Hintergrund weiter.</p>' : "";
+  // Nur die eigene Hälfte: Was der andere sieht, steht hier nicht
+  function hilfe() {
+    if (dialogOffen()) { if (!dialogFest) dialogZu(); return; }
+    const f = FUNDE[def.id];
+    if (def.loslassen) def.loslassen();
+    dialog("<h2>" + def.titel + "</h2>" + startTafel(def.id) + '<p class="rat"><small>Der Barkeeper</small>«' + sicher(f.hilfe) + "»</p>" + uhrLaeuft(), [["Weiter", dialogZu]]);
+  }
   function ende() {
     if (!A.laeuft) return;
+    dialogZu(); A.pause = false;
     A.laeuft = false; beendet = runde;
     if (A.host) { zuletztGesendet = 0; A.senden("stand", { s: A.s, runde }); }
     chatSperre();
@@ -144,17 +218,17 @@ var A = (function () {
     const hatte = hab; if (gut) hab = true;
     if (gut) { melden({ art: "geloest", schluessel: KANAL ? KANAL + "#" + runde : "" }); A.klang([523, 659, 784, 1047], .11); }
     else A.klang([220, 196, 165], .16);
-    tafel("<h2>" + (gut ? (f && f.gut || "Geschafft") : "Nochmal") + "</h2>" +
+    tafel("<h2>" + (gut ? (f && f.gut || "Geschafft") : "Das hat nicht geklappt") + "</h2>" +
       (gut ? (!f ? "" : hatte ? "<p>Den Fund von hier hast du schon: <b class=\"warm\">" + f.titel + "</b>. Der Barkeeper sagt dir gern etwas dazu." + fundZahl(def.id) + "</p>"
-                 : '<p class="fund"><small>Gemeinsamer Fund</small><b>' + f.titel + "</b>" + f.text + fundZahl(def.id) + "</p>")
-           : "<p>" + (f && f.fehl || def.verloren(A.s)) + "</p>") + '<p class="klein" id="wartet"></p>',
-      [[gut ? "Noch einmal spielen" : "Nochmal versuchen", klar], ["Zurück ins Haus", () => melden({ art: "fertig" })]]);
+                 : '<p class="fund"><small>Gemeinsamer Fund</small><b>' + f.titel + "</b>" + f.text + fundZahl(def.id) + "</p><p>Er steht jetzt in deinem Notizbuch, zusammen mit allem, was sonst noch dazukommt.</p>")
+           : "<p>" + (f && f.fehl || def.verloren(A.s)) + '</p><p class="klein">Euer bisheriger Fortschritt im Haus bleibt erhalten.</p>') + '<p class="klein" id="wartet"></p>',
+      gut ? [["Zurück ins Haus", hinaus], ["Nochmals spielen", klar, true]] : [["Nochmals versuchen", klar, true], ["Zurück ins Haus", hinaus]]);
   }
   function tafel(html, knoepfe) {
     $("karte").innerHTML = html;
     const l = document.createElement("div");
-    knoepfe.forEach(([t, tun], i) => {
-      const b = document.createElement("button"); b.textContent = t; b.onclick = tun; if (!i) b.id = "los"; l.appendChild(b);
+    knoepfe.forEach(([t, tun, los]) => {
+      const b = document.createElement("button"); b.textContent = t; b.onclick = tun; if (los) { b.id = "los"; b.dataset.t = t; } l.appendChild(b);
     });
     $("karte").appendChild(l);
     $("tafel").classList.remove("weg");
@@ -164,15 +238,25 @@ var A = (function () {
   function startTafel(id) {
     const f = FUNDE[id], mit = (t) => sicher(t).replace(/\[Partner\]/g, "<b>" + sicher(A.er) + "</b>");
     const rolle = (n) => (f[n ? "gelb" : "blau"] ? '<p class="rolle ' + (n ? "warm" : "blau") + '">' + mit(f[n ? "gelb" : "blau"]) + "</p>" : "");
-    return "<p>" + mit(f.start) + "</p>" + (A.allein ? rolle(0) + rolle(1) : rolle(A.seite));
+    const farbe = (n) => '<b class="' + (n ? "warm" : "blau") + '">' + (n ? "Gelb" : "Blau") + "</b>";
+    return "<p>" + mit(f.start) + "</p>" + (A.allein ? rolle(0) + rolle(1) : '<p class="wer">Du bist ' + farbe(A.seite) + ", " + sicher(A.er) + " ist " + farbe(1 - A.seite) + ".</p>" + rolle(A.seite)) +
+      (f.regel ? '<p class="regel"><small>Gut zu wissen</small>' + sicher(f.regel) + "</p>" : "");
+  }
+  // Wer bekommt hier überhaupt noch etwas
+  function belohnung() {
+    const t = A.allein ? "" : hab && erHat ? "Ihr habt das Rätsel beide bereits gelöst. Ihr könnt es nochmals spielen, aber dafür gibt es keine neuen Funde oder Erinnerungen."
+      : hab ? "Du hast den Fund bereits in deinem Notizbuch. Du hilfst " + A.er + ", die Belohnung ist diesmal nicht für dich."
+      : erHat ? A.er + " kennt das Rätsel bereits und hilft dir. Neue Hinweise bekommst nur du." : "";
+    return t ? '<p class="klein">' + sicher(t) + "</p>" : "";
   }
   function startText() {
     const w = $("wartet"); if (!w || A.laeuft) return;
-    $("los").disabled = bereit && !A.allein;
+    const los = $("los"); if (los) { los.disabled = gegangen; los.textContent = bereit && !A.allein ? "Nicht mehr bereit" : los.dataset.t; }
     w.textContent = A.allein ? "Du spielst allein."
+      : gegangen ? A.er + " ist zurück ins Haus gegangen."
       : !erDa ? "Warte auf " + A.er + " …"
-      : bereit ? "Warte, bis " + A.er + " auch so weit ist …"
-      : erBereit ? A.er + " ist bereit und wartet auf dich." : A.er + " ist da.";
+      : bereit ? "Du bist bereit. Wir warten noch auf " + A.er + "."
+      : erBereit ? A.er + " ist bereit und wartet auf dich." : A.er + " ist da, aber noch nicht bereit.";
   }
 
   // ---------- Chat ----------
@@ -182,7 +266,7 @@ var A = (function () {
     $("verlauf").appendChild(d);
     while ($("verlauf").children.length > 20) $("verlauf").firstChild.remove();
     $("verlauf").scrollTop = 1e6;
-    if (def.sagt && A.host && A.laeuft) { def.sagt(A.s, wer === "ich" ? A.seite : 1 - A.seite, t); dreckig = true; }
+    if (def.sagt && A.host && A.geht()) { def.sagt(A.s, wer === "ich" ? A.seite : 1 - A.seite, t); dreckig = true; }
   }
   A.notiz = (t) => gesagt("spiel", t);
   function schicken() {
@@ -311,7 +395,7 @@ var A = (function () {
   let zuvor = 0;
   function takt() {
     const t = performance.now(), dt = Math.min(.1, (t - zuvor) / 1000); zuvor = t;
-    if (A.host && A.laeuft) {
+    if (A.host && A.geht()) {
       if (A.allein && def.bot) def.bot(A.s, dt, 1 - A.seite);
       if (def.schritt) { def.schritt(A.s, dt); if (def.schritt.length && !def.ruhend) dreckig = true; }
       if (A.s.fertig) { ende(); return; }
@@ -319,39 +403,40 @@ var A = (function () {
     if (A.host && A.s && ((dreckig && t - zuletztGesendet > TAKT) || t - zuletztGesendet > 1000)) {
       zuletztGesendet = t; dreckig = false; A.senden("stand", { s: A.s, runde });
     }
-    if (!A.allein && A.laeuft && letzteSicht && Date.now() - letzteSicht > WEG_NACH && !$("hinweis").classList.contains("auf")) {
-      $("hinweis").innerHTML = sicher(A.er) + " ist weg. Kommt niemand zurück, versucht es später nochmals. "; const b = document.createElement("button");
-      b.textContent = "Zurück ins Haus"; b.onclick = () => melden({ art: "fertig" }); $("hinweis").appendChild(b); $("hinweis").classList.add("auf");
-    }
+    if (A.pause) pauseText();
+    else if (!A.allein && A.laeuft && letzteSicht && Date.now() - letzteSicht > WEG_NACH) pausieren();
   }
 
   A.starten = function (d) {
     def = d; document.title = d.titel;
     document.body.innerHTML = '<div id="kopf"><span id="stand"></span><span id="rechts"></span></div>' +
-      '<div id="feld"><canvas id="bild" tabindex="0" style="outline:none"></canvas><div id="hinweis"></div><div id="tafel"><div id="karte"></div></div></div>' +
+      '<div id="feld"><canvas id="bild" tabindex="0" style="outline:none"></canvas><div id="tafel"><div id="karte"></div></div><div id="dialog"></div></div>' +
       '<div id="chat"><div id="verlauf"></div><div id="reden"><input id="eingabe" maxlength="80"><button id="schick">Senden</button></div></div>';
     bild = $("bild"); c = A.c = bild.getContext("2d");
     if (d.bild) { hinter = new Image(); hinter.src = "../bilder/" + d.bild[0]; }
     addEventListener("resize", groesse); groesse();
     const ort = (e) => { const r = bild.getBoundingClientRect(); return [((e.clientX - r.left) * mass.d - mass.x) / mass.m, ((e.clientY - r.top) * mass.d - mass.y) / mass.m]; };
-    bild.addEventListener("pointerdown", (e) => { bild.focus(); if (A.laeuft && A.s && d.druck) d.druck(...ort(e)); e.preventDefault(); });
-    addEventListener("pointermove", (e) => { A.maus = ort(e); if (A.laeuft && A.s && d.zieh) d.zieh(...A.maus); });
-    ["pointerup", "pointercancel"].forEach((n) => addEventListener(n, (e) => { if (A.laeuft && A.s && d.los) d.los(...ort(e)); }));
+    bild.addEventListener("pointerdown", (e) => { bild.focus(); if (A.geht() && d.druck) d.druck(...ort(e)); e.preventDefault(); });
+    addEventListener("pointermove", (e) => { A.maus = ort(e); if (A.geht() && d.zieh) d.zieh(...A.maus); });
+    ["pointerup", "pointercancel"].forEach((n) => addEventListener(n, (e) => { if (A.geht() && d.los) d.los(...ort(e)); }));
     const taste = (an) => (e) => {
       if (e.target && e.target.id === "eingabe") { if (an && e.key === "Enter") { e.preventDefault(); schicken(); } return; }
-      if (an && e.key === "Escape") { melden({ art: "fertig" }); return; }
+      if (an && e.key === "Escape") { if (dialogOffen() && !dialogFest) dialogZu(); else verlassen(); return; }
       if (e.target && e.target.tagName === "BUTTON") return;
-      if (!A.laeuft || !A.s || !d.taste || e.repeat) return;
+      if (!A.geht() || dialogOffen() || !d.taste || e.repeat) return;
       const k = { ArrowLeft: "a", ArrowRight: "d", ArrowUp: "w", ArrowDown: "s" }[e.key];
       d.taste((k || e.key).toLowerCase(), an, !!k); if (e.key === " " || k) e.preventDefault();
     };
     addEventListener("keydown", taste(true)); addEventListener("keyup", taste(false));
     addEventListener("blur", () => { if (d.loslassen) d.loslassen(); });
     $("schick").onclick = schicken;
-    $("rechts").innerHTML = A.allein ? "" : 'Du bist <span class="' + (A.seite ? "warm" : "blau") + '">' + (A.seite ? "Gelb" : "Blau") + "</span>";
+    $("rechts").innerHTML = (A.allein ? "" : 'Du bist <span class="' + (A.seite ? "warm" : "blau") + '">' + (A.seite ? "Gelb" : "Blau") + "</span>") + '<button id="hilfe-knopf">Hilfe</button>';
+    $("hilfe-knopf").onclick = hilfe;
+    // Der Knopf «Verlassen» liegt im Haus, gefragt wird hier
+    addEventListener("message", (e) => { if (e.source === window.parent && e.data && e.data.verlassen) { melden({ art: "gehoert" }); verlassen(); } });
     chatSperre();
-    tafel("<h2>" + d.titel + "</h2>" + startTafel(d.id) + '<p class="klein" id="wartet"></p>',
-      [["Anfangen", klar], ["Zurück ins Haus", () => melden({ art: "fertig" })]]);
+    tafel("<h2>" + d.titel + "</h2>" + startTafel(d.id) + belohnung() + '<p class="klein" id="wartet"></p>',
+      [[A.allein ? "Anfangen" : "Bereit", klar, true], ["Zurück ins Haus", hinaus]]);
     verbinden(); setInterval(takt, 33); requestAnimationFrame(zeichnen);
   };
   // für den Prüflauf
