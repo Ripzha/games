@@ -86,6 +86,12 @@ var FUNDE = {
     bar: "Eine hätte uns alle ein bisschen verliebt gemacht. Zwei haben uns den Abend gekostet.",
     ort: "Heizt die Sauna ein. Auf kalten Fenstern liest man nichts."
   },
+  raetsel: {
+    titel: "Das zerrissene Kreuzworträtsel",
+    text: "Drei Wörter passten zu keiner Frage. Hintereinander steht da: <i>LASS DAS SEIN</i>. Jemand hat sie gestern beim Kaffee eingetragen und das Blatt über den Tisch geschoben. Am Rand steht in einer anderen Schrift die Antwort: <i>Nur wenn du es auch lässt.</i>",
+    bar: "Da sassen gestern also zwei am selben Tisch, mit demselben Einfall. Und jeder hat sich auf den anderen verlassen.",
+    ort: "Im Garten liegt die Zeitung von gestern. Setzt euch hin, trinkt einen Kaffee und löst die Rätsel."
+  },
   tv: {
     titel: "Der Zettel aus der Sofaritze",
     text: "In der Sofaritze steckt ein Zettel. Gestern hat hier schon einmal jemand mitgeraten. <i>23 Uhr 45, Frage 1, gewusst. 23 Uhr 50, Frage 2, gewusst. 23 Uhr 55, Frage 3, wie heisse ich noch mal?</i> Danach kommt nur noch ein Strich quer übers Blatt.",

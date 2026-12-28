@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Die Rätselseite</title>
+<link rel="stylesheet" href="gemeinsam.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="funde.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+// Eine Rätselseite aus der Zeitung, mitten durchgerissen. Jeder hat eine
+// Hälfte, darum sieht keiner alles. Drei Rätsel, ohne Uhr:
+//   0  Original und Fälschung  jeder sieht eines der beiden Bilder. Ein
+//      Unterschied zählt, wenn beide dieselbe Stelle anklicken
+//   1  Vier auf der Bank       die Hinweise sind auf beide verteilt
+//   2  Kreuzworträtsel         Blau hat waagrecht, Gelb senkrecht
+// Jemand hat gestern schon angefangen. Im Kreuzworträtsel stehen drei
+// Wörter, die nicht zur Frage passen. Der Reihe nach gelesen sind sie
+// eine Nachricht, und die kommt am Schluss im Fund vor.
+const TINTE = "#2b2620", BLEI = "#77716a", STIFT = ["#2468a8", "#a8630a"], PAPIER = "#efe6d0", ZEITUNG = "Georgia, 'Times New Roman', serif", HAND = "'Bradley Hand', 'Segoe Print', 'Comic Sans MS', cursive";
+const schrift = (t, x, y, g, f, wo, art) => { const c = A.c; c.font = (art || "") + " " + g + "px " + ((art || "").includes("hand") ? HAND : ZEITUNG); if ((art || "").includes("hand")) c.font = g + "px " + HAND; c.fillStyle = f || TINTE; c.textAlign = wo || "left"; c.textBaseline = "middle"; c.fillText(t, x, y); };
+function umbruch(t, x, y, breit, g, f, art) { const c = A.c; let z = ""; c.font = (art || "") + " " + g + "px " + ZEITUNG; for (const w of t.split(" ")) { if (z && c.measureText(z + " " + w).width > breit) { schrift(z, x, y, g, f, "left", art); y += g * 1.25; z = w; c.font = (art || "") + " " + g + "px " + ZEITUNG; } else z = z ? z + " " + w : w; } schrift(z, x, y, g, f, "left", art); return y + g * 1.25; }
+
+// ---------- 0: Original und Fälschung ----------
+// Mitte und Umkreis jeder Stelle, an der sich die Bilder unterscheiden können
+const STELLEN = [[505, 62, 55], [330, 48, 48], [118, 52, 48], [168, 158, 40], [318, 184, 36], [420, 125, 62], [560, 192, 60], [490, 268, 58], [300, 262, 36], [238, 292, 32], [150, 300, 44], [352, 296, 32], [96, 366, 48], [440, 370, 46]];
+const WEITE = 46;
+function zeichnung(v) {
+  const c = A.c, L = (ps, d, f) => A.strich(ps, f || TINTE, d || 2.5), O = (x, y, r, f, rand) => A.kreis(x, y, r, f, rand || TINTE, 2.5), K = (x, y, b, h, r, f) => A.kasten(x, y, b, h, r, f, TINTE, 2.5);
+  const E = (x, y, a, b, f) => { c.beginPath(); c.ellipse(x, y, a, b, 0, 0, 7); if (f) { c.fillStyle = f; c.fill(); } c.strokeStyle = TINTE; c.lineWidth = 2.5; c.stroke(); };
+  c.save(); c.beginPath(); c.rect(0, 0, 600, 420); c.clip(); c.fillStyle = "#f7f1e2"; c.fillRect(0, 0, 600, 420); c.fillStyle = "#dfd6be"; c.fillRect(0, 232, 600, 188);
+  for (let i = 0; i < 46; i++) { const x = (i * 137) % 600, y = 330 + (i * 53) % 84; L([[x, y], [x + 3, y - 6]], 1.5, "#a79d86"); }
+  // Sonne und Wolke
+  O(505, 62, 24, "#fffaf0"); for (let i = 0; i < 12; i++) { const w = i * Math.PI / 6; L([[505 + Math.cos(w) * 31, 62 + Math.sin(w) * 31], [505 + Math.cos(w) * 41, 62 + Math.sin(w) * 41]], 2); }
+  if (v[0]) { [[480, 78, 15], [500, 70, 19], [522, 78, 15]].forEach((q) => O(q[0], q[1], q[2], "#fff")); c.fillStyle = "#fff"; c.fillRect(478, 72, 46, 18); L([[472, 92], [530, 92]]); }
+  // Vögel
+  [[305, 40], [338, 56], [350, 32]].forEach(([x, y], i) => { if (i < 2 || v[1]) { c.beginPath(); c.arc(x - 8, y, 8, Math.PI, 0); c.arc(x + 8, y, 8, Math.PI, 0); c.strokeStyle = TINTE; c.lineWidth = 2.5; c.stroke(); } });
+  // Haus mit Kamin, Rauch, Fenstern
+  K(104, 68, 24, 40, 1, "#c9bea3"); if (v[2]) [[118, 54, 8], [128, 40, 10], [122, 22, 12]].forEach((q) => O(q[0], q[1], q[2], "#fff"));
+  c.beginPath(); c.moveTo(28, 124); c.lineTo(170, 78); c.lineTo(312, 124); c.closePath(); c.fillStyle = "#b5a98d"; c.fill(); c.strokeStyle = TINTE; c.lineWidth = 3; c.stroke(); K(50, 124, 240, 116, 1, "#ebe2cb");
+  K(68, 150, 40, 84, 3, "#a3977b"); O(101, 194, 3, TINTE);
+  const fenster = (x, laden) => { K(x, 138, 48, 44, 2, "#fffaf0"); if (laden) { for (let i = 0; i < 6; i++) L([[x + 4, 145 + i * 6], [x + 44, 145 + i * 6]], 2.5); } else { L([[x + 24, 138], [x + 24, 182]]); L([[x, 160], [x + 48, 160]]); } }; fenster(144, v[3]); fenster(222, 0);
+  // Laterne am Haken
+  L([[290, 152], [318, 152], [318, 166]], 3); K(308, 166, 20, 30, 4, v[4] ? "#ffe08a" : "#8b8069"); L([[304, 166], [332, 166]], 3); if (v[4]) [[300, 174, 292, 170], [300, 188, 292, 192], [336, 174, 344, 170], [336, 188, 344, 192]].forEach((q) => L([[q[0], q[1]], [q[2], q[3]]], 2));
+  // Baum
+  c.beginPath(); c.moveTo(406, 244); c.lineTo(412, 170); c.lineTo(430, 170); c.lineTo(438, 244); c.closePath(); c.fillStyle = "#a3977b"; c.fill(); c.strokeStyle = TINTE; c.lineWidth = 2.5; c.stroke(); [[380, 138, 34], [462, 138, 34], [420, 106, 46], [420, 148, 36]].forEach((q) => O(q[0], q[1], q[2], "#c6cba6")); c.fillStyle = "#c6cba6"; c.beginPath(); c.arc(420, 128, 44, 0, 7); c.fill();
+  [[392, 126], [440, 104], [426, 146], [462, 138]].forEach((q, i) => { if (i < 3 || v[5]) O(q[0], q[1], 8, "#b0483c"); });
+  // Mauer mit Katze
+  K(490, 206, 116, 40, 1, "#cfc4a9"); [[490, 226, 606, 226], [520, 206, 520, 226], [560, 206, 560, 226], [540, 226, 540, 246], [580, 226, 580, 246]].forEach((q) => L([[q[0], q[1]], [q[2], q[3]]], 1.5));
+  if (v[6]) { c.beginPath(); c.moveTo(566, 198); c.quadraticCurveTo(592, 190, 580, 154); } else { c.beginPath(); c.moveTo(566, 200); c.quadraticCurveTo(586, 204, 582, 236); } c.strokeStyle = TINTE; c.lineWidth = 7; c.lineCap = "round"; c.stroke();
+  E(552, 190, 20, 17, "#5a5147"); O(536, 168, 12, "#5a5147"); L([[527, 161], [527, 149], [534, 157]], 3); L([[539, 157], [545, 148], [546, 162]], 3); O(532, 167, 1.5, "#fff", "#fff"); O(539, 167, 1.5, "#fff", "#fff");
+  // Gartentor
+  K(450, 232, 10, 76, 1, "#a3977b"); K(522, 232, 10, 76, 1, "#a3977b"); if (v[7]) { for (let i = 0; i < 4; i++) L([[462 + i * 7, 246 - i * 3], [462 + i * 7, 304 + i * 4]]); L([[460, 256], [484, 248]]); L([[460, 294], [484, 304]]); } else { for (let i = 0; i < 6; i++) L([[467 + i * 10, 242], [467 + i * 10, 304]]); L([[460, 256], [522, 256]]); L([[460, 292], [522, 292]]); }
+  // Stühle, Tisch und was daraufsteht
+  const stuhl = (x, r, herz) => { K(x - 24, 252, 48, 62, 8, "#ddd2b6"); if (herz) { c.beginPath(); c.moveTo(x, 292); c.bezierCurveTo(x - 24, 274, x - 10, 260, x, 272); c.bezierCurveTo(x + 10, 260, x + 24, 274, x, 292); c.fillStyle = "#8b8069"; c.fill(); c.stroke(); } else O(x, 278, 9, "#8b8069"); K(x - 28, 314, 56, 10, 3, "#c4b797"); L([[x - 22, 324], [x - 24, 368]], 4); L([[x + 22, 324], [x + 24, 368]], 4); }; stuhl(150, 1, v[10]); 
+  L([[300, 326], [300, 384]], 7); L([[272, 390], [300, 378], [328, 390]], 5); E(300, 322, 94, 16, "#efe6d0");
+  K(286, 292, 28, 24, 4, "#b0896a"); [[290, 266], [310, 266], [300, 250]].forEach((q, i) => { if (i < 2 || v[8]) { L([[300, 292], q], 2); O(q[0], q[1], 7, "#fff"); O(q[0], q[1], 2.5, "#c98a2c"); } });
+  { const d = v[9] ? 1 : -1; c.beginPath(); c.arc(238 + d * 13, 306, 7, 0, 7); c.lineWidth = 3; c.strokeStyle = TINTE; c.stroke(); K(226, 296, 24, 20, 4, "#fff"); }
+  if (v[11]) { O(343, 312, 8, "#fffaf0"); O(363, 312, 8, "#fffaf0"); L([[351, 311], [355, 311]]); L([[371, 311], [378, 305]]); } else K(338, 306, 32, 8, 1, "#fff");
+  // Giesskanne und Igel
+  { const d = v[12] ? 1 : -1; K(78, 348, 36, 36, 4, "#9fb0ae"); L([[96 + d * 18, 372], [96 + d * 40, 346]], 5); L([[96 + d * 34, 340], [96 + d * 46, 352]], 4); c.beginPath(); c.arc(96 - d * 18, 364, 12, 0, 7); c.lineWidth = 3; c.stroke(); }
+  { const d = v[13] ? 1 : -1; for (let i = 0; i < 9; i++) { const w = Math.PI + i * Math.PI / 8; L([[440 + Math.cos(w) * 22, 384 + Math.sin(w) * 18], [440 + Math.cos(w) * 34, 384 + Math.sin(w) * 29]], 2.5); } c.beginPath(); c.arc(440, 384, 25, Math.PI, 0); c.closePath(); c.fillStyle = "#8b7a62"; c.fill(); c.stroke(); c.beginPath(); c.moveTo(440 + d * 23, 366); c.lineTo(440 + d * 46, 382); c.lineTo(440 + d * 23, 384); c.closePath(); c.fillStyle = "#e6d8b8"; c.fill(); c.stroke(); O(440 + d * 46, 381, 3, TINTE); O(440 + d * 30, 375, 1.5, TINTE); }
+  c.restore(); A.kasten(0, 0, 600, 420, 0, null, TINTE, 3);
+}
+const RAHMEN = () => (A.allein ? [{ x: 40, y: 104, m: .755, se: 0 }, { x: 507, y: 104, m: .755, se: 1 }] : [{ x: 40, y: 88, m: 1.05, se: A.seite }]);
+const inBild = (x, y) => { for (const r of RAHMEN()) { const u = (x - r.x) / r.m, v = (y - r.y) / r.m; if (u > 0 && v > 0 && u < 600 && v < 420) return [Math.round(u), Math.round(v)]; } return null; };
+const trifft = (i, p) => Math.hypot(STELLEN[i][0] - p[0], STELLEN[i][1] - p[1]) < STELLEN[i][2];
+
+// ---------- 1: Vier auf der Bank ----------
+const REIHEN = [["die Bäckerin", "der Briefträger", "die Gärtnerin", "der Nachbar"], ["Kaffee", "Tee", "Kakao", "Limonade"], ["Apfelkuchen", "eine Waffel", "einen Zimtstern", "ein Brötchen"]];
+const KURZ = [["Bäckerin", "Briefträger", "Gärtnerin", "Nachbar"], ["Kaffee", "Tee", "Kakao", "Limonade"], ["Apfelkuchen", "Waffel", "Zimtstern", "Brötchen"]];
+const KEIN = [[], ["keinen Kaffee", "keinen Tee", "keinen Kakao", "keine Limonade"], ["keinen Apfelkuchen", "keine Waffel", "keinen Zimtstern", "kein Brötchen"]];
+const WEM = [["der Bäckerin", "dem Briefträger", "der Gärtnerin", "dem Nachbarn"], KURZ[1].map((t) => "der Person mit " + t), ["Apfelkuchen", "Waffel", "Zimtstern", "Brötchen"].map((t) => "der Person mit " + t)];
+const TUT = ["", "trinkt", "isst"], gross = (t) => t[0].toUpperCase() + t.slice(1);
+const satz = (r, i, rest, ende) => (r ? "Wer " + REIHEN[r][i] + " " + TUT[r] + ", " + ende + " " + rest : gross(REIHEN[0][i]) + " " + ende + " " + rest);
+const ALLE4 = (() => { const l = []; for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) for (let c = 0; c < 4; c++) for (let d = 0; d < 4; d++) if (new Set([a, b, c, d]).size === 4) l.push([a, b, c, d]); return l; })();
+// Ein Fall ist: für jede Reihe, wer oder was auf Platz 0 bis 3 ist
+function bank() {
+  for (;;) {
+    const loes = [0, 1, 2].map(() => ALLE4[A.zufall(24)]), wo = (f, r, i) => f[r].indexOf(i), kand = [];
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) {
+      const p = wo(loes, r, i); kand.push(p === 0 || p === 3 ? { t: satz(r, i, "ganz aussen.", "sitzt"), ok: (f) => wo(f, r, i) % 3 === 0 } : { t: satz(r, i, "nicht aussen.", "sitzt"), ok: (f) => wo(f, r, i) % 3 !== 0 });
+      for (let q = 0; q < 3; q++) if (q !== r) for (let j = 0; j < 4; j++) {
+        const u = wo(loes, q, j), n = Math.abs(p - u);
+        if (q > r) { if (n === 0) kand.push({ t: satz(r, i, REIHEN[q][j] + ".", TUT[q]), ok: (f) => wo(f, r, i) === wo(f, q, j), schwer: 1 }); else kand.push({ t: satz(r, i, KEIN[q][j] + ".", TUT[q]), ok: (f) => wo(f, r, i) !== wo(f, q, j) }); }
+        if (n === 1 && q > r) kand.push({ t: satz(r, i, "direkt neben " + WEM[q][j] + ".", "sitzt"), ok: (f) => Math.abs(wo(f, r, i) - wo(f, q, j)) === 1 });
+        if (p === u - 1) kand.push({ t: satz(r, i, "direkt links von " + WEM[q][j] + ".", "sitzt"), ok: (f) => wo(f, r, i) === wo(f, q, j) - 1 });
+      }
+    }
+    // Ein Feld hat gestern schon jemand richtig ausgefüllt
+    const vr = 1 + A.zufall(2), vp = A.zufall(4), start = []; ALLE4.forEach((a) => ALLE4.forEach((b) => ALLE4.forEach((d) => { const f = [a, b, d]; if (f[vr][vp] === loes[vr][vp]) start.push(f); })));
+    let rest = start, hin = []; for (const k of A.mischen(kand)) { if (rest.length === 1 || hin.length > 9) break; if (k.schwer && hin.filter((h) => h.schwer).length > 2) continue; const n = rest.filter(k.ok); if (n.length < rest.length * .75) { hin.push(k); rest = n; } }
+    if (rest.length !== 1) continue; const reicht = (l) => start.filter((f) => l.every((h) => h.ok(f))).length;
+    hin.slice().forEach((h) => { const o = hin.filter((x) => x !== h); if (reicht(o) === 1) hin = o; });
+    const halb = [0, 1].map((k) => hin.filter((h, i) => i % 2 === k)); if (hin.length < 6 || hin.length > 8 || halb.some((h) => reicht(h) < 6)) continue;
+    const feld = [0, 1, 2].map(() => [-1, -1, -1, -1]); feld[vr][vp] = loes[vr][vp]; return { loes, vor: [vr, vp], feld, hin: halb.map((h) => h.map((x) => x.t)) };
+  }
+}
+const PL = (r, p) => ({ x: 112 + p * 122, y: 214 + r * 92, b: 114, h: 60 });
+
+// ---------- 2: Kreuzworträtsel ----------
+const KREUZ = [
+  { w: [["HERZ", 7, 0, 0, "Schlägt, ohne wehzutun"],
+         ["EULE", 8, 0, 1, "Vogel, der nachts wach ist"],
+         ["ZIMT", 10, 0, 1, "Gewürz aus Baumrinde"],
+         ["GABEL", 4, 2, 0, "Besteck mit Zinken"],
+         ["BIENE", 6, 2, 1, "Fleissige Honigmacherin"],
+         ["APFEL", 2, 3, 1, "Fällt nicht weit vom Stamm"],
+         ["TOR", 10, 3, 0, "Im Zaun geht man durch, im Stadion jubelt man"],
+         ["SPIEGEL", 1, 4, 0, "Zeigt dir jeden Tag dasselbe Gesicht"],
+         ["ENTE", 4, 4, 1, "Badet in der Wanne und ist aus Gummi"],
+         ["TEE", 4, 6, 0, "Blätter in heissem Wasser"],
+         ["KELLE", 0, 7, 0, "Damit schöpft man aus der Schale"],
+         ["EID", 1, 7, 1, "Feierlicher Schwur"],
+         ["DORN", 1, 9, 0, "Sitzt am Stiel der Rose"]],
+    falsch: [["DORN", "LASS"], ["TEE", "DAS"], ["ZIMT", "SEIN"]], stimmt: ["APFEL", "EULE"] },
+  { w: [["REUE", 1, 0, 1, "Kommt meistens zu spät"],
+         ["REGEN", 1, 0, 0, "Lässt alle Gartenfeste ausfallen"],
+         ["GAST", 3, 0, 1, "Kommt, isst und geht wieder"],
+         ["HUT", 6, 1, 0, "Sitzt auf dem Kopf"],
+         ["TRAUM", 8, 1, 1, "Kino im Schlaf"],
+         ["RAT", 8, 2, 0, "Gut gemeint und selten befolgt"],
+         ["TOR", 10, 2, 1, "Im Zaun geht man durch, im Stadion jubelt man"],
+         ["ZEITUNG", 0, 3, 0, "Liegt zerrissen auf dem Tisch"],
+         ["ZIMT", 0, 3, 1, "Gewürz aus Baumrinde"],
+         ["IGEL", 2, 3, 1, "Stachliger Besuch im Garten"],
+         ["GLAS", 6, 3, 1, "Durchsichtig und zerbrechlich"],
+         ["UHR", 8, 4, 0, "Hat Zeiger und meistens recht"],
+         ["BAUM", 5, 5, 0, "Trägt Äste und Blätter"]],
+    falsch: [["GAST", "LASS"], ["UHR", "DAS"], ["ZIMT", "SEIN"]], stimmt: ["IGEL", "HUT"] },
+  { w: [["KATER", 2, 0, 1, "Miaut, oder folgt auf eine lange Nacht"],
+         ["REUE", 4, 1, 1, "Kommt meistens zu spät"],
+         ["TEE", 2, 2, 0, "Blätter in heissem Wasser"],
+         ["GLAS", 7, 3, 1, "Durchsichtig und zerbrechlich"],
+         ["GARTEN", 0, 4, 0, "Hier sitzt ihr gerade"],
+         ["AMOR", 1, 4, 1, "Schiesst Pfeile und trifft Herzen"],
+         ["TANTE", 3, 4, 1, "Schwester der Mutter"],
+         ["DORN", 0, 6, 0, "Sitzt am Stiel der Rose"],
+         ["EIS", 5, 6, 0, "Wasser, dem zu kalt ist"],
+         ["IGEL", 6, 6, 1, "Stachliger Besuch im Garten"],
+         ["ENTE", 10, 6, 1, "Badet in der Wanne und ist aus Gummi"],
+         ["EULE", 3, 8, 0, "Vogel, der nachts wach ist"],
+         ["LAUBE", 6, 9, 0, "Kleines Häuschen im Grünen"]],
+    falsch: [["ENTE", "LASS"], ["TEE", "DAS"], ["GLAS", "SEIN"]], stimmt: ["EULE", "GARTEN"] }
+];
+const FALSCH = ["LASS", "DAS", "SEIN"], ZB = 39, KX = 44, KY = 98;
+const zellen = (w) => [...w[0]].map((b, i) => [w[1] + (w[3] ? 0 : i), w[2] + (w[3] ? i : 0), b]);
+const kreuzMerk = {};
+function kreuz(nr) {                         // Lösung, Nummern und Wörter, einmal ausgerechnet
+  if (kreuzMerk[nr]) return kreuzMerk[nr]; const K = KREUZ[nr], loes = {}, num = {}; K.w.forEach((w) => zellen(w).forEach(([x, y, b]) => (loes[x + "," + y] = b)));
+  let n = 0; Object.keys(loes).map((k) => k.split(",").map(Number)).sort((a, b) => a[1] - b[1] || a[0] - b[0]).forEach(([x, y]) => { if (K.w.some((w) => w[1] === x && w[2] === y)) num[x + "," + y] = ++n; });
+  return (kreuzMerk[nr] = { loes, num, w: K.w.map((w) => ({ t: w[0], d: w[3], f: w[4], n: num[w[1] + "," + w[2]], z: zellen(w).map(([x, y]) => x + "," + y) })).sort((a, b) => a.n - b.n) });
+}
+function kreuzNeu() {
+  let nr = 0; try { nr = (+localStorage.getItem("valentin_kreuz") || 0) % KREUZ.length; localStorage.setItem("valentin_kreuz", nr + 1); } catch (e) { nr = A.zufall(KREUZ.length); }
+  const q = kreuz(nr), feld = {}, falsch = []; KREUZ[nr].stimmt.forEach((t) => q.w.find((w) => w.t === t).z.forEach((z, i) => (feld[z] = [t[i], 2])));
+  KREUZ[nr].falsch.forEach(([t, statt]) => { const w = q.w.find((w) => w.t === t); falsch.push(w.z); w.z.forEach((z, i) => (feld[z] = [statt[i], 3])); }); return { nr, feld, falsch, raus: [false, false, false], cur: [null, null] };
+}
+const ABC = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"], TA = (i) => ({ x: 44 + (i % 27) * 34, y: 508, b: 31, h: 34 });
+let wahl = null, richtung = 0;
+const wortBei = (q, z, d) => q.w.find((w) => w.d === d && w.z.includes(z)) || q.w.find((w) => w.z.includes(z));
+function waehle(z) { const q = kreuz(A.s.k.nr); if (wahl === z) { if (q.w.some((w) => w.d !== richtung && w.z.includes(z))) richtung = 1 - richtung; } else wahl = z; const w = wortBei(q, z, richtung); richtung = w.d; A.tu({ cur: z }); }
+function schritt(n) { const w = wortBei(kreuz(A.s.k.nr), wahl, richtung), i = w.z.indexOf(wahl) + n; if (w.z[i]) { wahl = w.z[i]; A.tu({ cur: wahl }); } }
+function tippe(b) { if (!wahl) return; if (b) { A.tu({ z: wahl, b }); schritt(1); } else { const da = A.s.k.feld[wahl]; if (!da || !da[0]) schritt(-1); A.tu({ z: wahl, b: "" }); } }
+
+const TITEL = ["Original und Fälschung", "Vier auf der Bank", "Kreuzworträtsel"];
+A.starten({
+  id: "raetsel", titel: "Die Rätselseite", chatImmer: true, chatText: "Was steht auf deiner Hälfte?", bild: ["garten.jpg", 24, 40, 26, 50], dunkel: .45, geschafft: "Alles gelöst",
+  text: () => "<p>Auf dem Gartentisch liegt die Rätselseite von gestern, daneben steht frischer Kaffee. " + (A.allein ? "Sie ist zerrissen, aber du hast beide Hälften." : "Sie ist zerrissen. Du hast die eine Hälfte, " + A.sicher(A.er) + " die andere.") + "</p><p>Drei Rätsel, ohne Uhr." + (A.allein ? "" : " Keiner von euch sieht alles, also redet miteinander.") + " Jemand hat schon angefangen und Verschiedenes eingetragen. Verlasst euch nicht darauf.</p>",
+  neu() {
+    const l = A.mischen([...STELLEN.keys()]), v = STELLEN.map(() => A.zufall(2)), d = l.slice(0, 6);
+    return { nr: 0, pause: 0, v, d, da: [d[0]], mark: [null, null], nix: null, zug: 0, b: bank(), k: kreuzNeu() };
+  },
+  anfang() { wahl = null; richtung = A.seite; },
+  schritt(s, dt) {
+    if (s.nix && (s.nix[2] -= dt) <= 0) s.nix = null;
+    s.mark.forEach((m, k) => { if (m && (m[2] -= dt) <= 0) s.mark[k] = null; });   // alte Markierungen verschwinden
+    if (s.pause) { s.pause += dt; if (s.pause > (s.nr === 2 ? 5 : 2.6)) { if (s.nr === 2) s.fertig = "gut"; else { s.nr++; s.pause = 0; } } }
+  },
+  tu(s, wer, z) {
+    if (s.pause) return;
+    if (s.nr === 0 && Array.isArray(z.p)) {
+      s.mark[wer] = [...z.p.slice(0, 2).map(Number), 12]; const [a, b] = A.allein ? [s.mark[wer], s.mark[wer]] : s.mark; if (!a || !b) return;
+      const i = s.d.find((i) => trifft(i, a) && trifft(i, b)); if (i === undefined && Math.hypot(a[0] - b[0], a[1] - b[1]) > WEITE) return;
+      s.mark = [null, null]; if (i === undefined) s.nix = [a[0], a[1], 1.6]; else if (!s.da.includes(i)) { s.da.push(i); s.zug++; if (s.da.length === s.d.length) s.pause = .01; }
+    }
+    if (s.nr === 1 && s.b.feld[z.r] && z.pl >= 0 && z.pl < 4 && !(z.r === s.b.vor[0] && z.pl === s.b.vor[1])) {
+      const f = s.b.feld; f[z.r][z.pl] = f[z.r][z.pl] >= 3 ? -1 : f[z.r][z.pl] + 1; s.zug++; if (f.every((r, i) => r.every((q, p) => q === s.b.loes[i][p]))) s.pause = .01;
+    }
+    if (s.nr === 2) {
+      const q = kreuz(s.k.nr); if (z.cur && q.loes[z.cur]) s.k.cur[wer] = z.cur;
+      if (z.z && q.loes[z.z] && /^[A-Z]?$/.test(z.b)) {
+        s.k.feld[z.z] = [z.b, wer]; s.zug++; s.k.falsch.forEach((l, i) => { if (l.every((y) => s.k.feld[y][0] === q.loes[y])) s.k.raus[i] = true; });
+        if (Object.keys(q.loes).every((y) => s.k.feld[y] && s.k.feld[y][0] === q.loes[y])) s.pause = .01;
+      }
+    }
+  },
+  taste(k, an, pfeil) {
+    if (!an || A.s.nr !== 2 || A.s.pause) return;
+    if (pfeil) { const q = kreuz(A.s.k.nr); if (!wahl) { waehle(q.w[0].z[0]); return; } const [x, y] = wahl.split(",").map(Number), [dx, dy] = { a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] }[k], z = x + dx + "," + (y + dy); if (q.loes[z]) { wahl = z; const w = q.w.find((w) => w.d === (dx ? 0 : 1) && w.z.includes(z)); if (w) richtung = w.d; A.tu({ cur: z }); } return; }
+    if (k === "backspace" || k === "delete") tippe(""); else if (/^[a-z]$/.test(k)) tippe(k.toUpperCase());
+  },
+  druck(x, y) {
+    const s = A.s; if (s.pause) return;
+    if (s.nr === 0) { const p = inBild(x, y); if (p) A.tu({ p }); }
+    if (s.nr === 1) for (let r = 0; r < 3; r++) for (let p = 0; p < 4; p++) { const q = PL(r, p); if (x > q.x && y > q.y && x < q.x + q.b && y < q.y + q.h) A.tu({ r, pl: p }); }
+    if (s.nr === 2) {
+      const z = Math.floor((x - KX) / ZB) + "," + Math.floor((y - KY) / ZB), q = kreuz(s.k.nr); if (q.loes[z]) { waehle(z); return; }
+      const w = (this.zeilen || []).find((l) => x > 560 && y > l.y && y < l.bis); if (w) { richtung = w.w.d; wahl = w.w.z.find((c) => !(s.k.feld[c] || [])[0]) || w.w.z[0]; A.tu({ cur: wahl }); return; }
+      for (let i = 0; i < 27; i++) { const t = TA(i); if (x > t.x && y > t.y && x < t.x + t.b && y < t.y + t.h) tippe(ABC[i] || ""); }
+    }
+  },
+  kopf: (s) => "Rätsel <b>" + (s.nr + 1) + "</b> von 3 · " + TITEL[s.nr] + (s.nr ? "" : " · <b>" + s.da.length + "</b> von " + s.d.length + " gefunden"),
+  malen(c, s, t) {
+    A.wenn("zug", s.zug, () => A.ton(1500, .04, "triangle", .03)); A.wenn("da", s.da.length, () => A.klang([660, 880], .08)); A.wenn("nix", !!s.nix, (v) => v && A.ton(150, .2, "triangle", .06)); A.wenn("pp", s.pause > 0, (v) => v && A.klang([523, 659, 784], .1));
+    // Papier mit gerissener Kante und Kaffeerand
+    const links = A.allein || !A.seite, rechts = A.allein || A.seite; c.save(); c.shadowColor = "rgba(0,0,0,.6)"; c.shadowBlur = 18; c.beginPath(); c.moveTo(rechts && !links ? 14 : 14, 6); c.lineTo(986, 6);
+    if (links && !rechts) for (let i = 0; i <= 28; i++) c.lineTo(980 + (i * 37 % 11) - 5, 6 + i * 19.6); else c.lineTo(986, 554);
+    c.lineTo(14, 554); if (rechts && !links) for (let i = 28; i >= 0; i--) c.lineTo(20 + (i * 37 % 11) - 5, 6 + i * 19.6); c.closePath(); c.fillStyle = PAPIER; c.fill(); c.restore();
+    c.globalAlpha = .13; c.beginPath(); c.arc(905, 470, 58, .3, 6); c.strokeStyle = "#6b3f14"; c.lineWidth = 9; c.stroke(); c.globalAlpha = 1;
+    schrift("RÄTSELSEITE", 40, 28, 15, "#8a7f6a", "left", "bold"); schrift("Seite 12", 960, 28, 14, "#8a7f6a", "right", "italic"); A.strich([[40, 42], [960, 42]], TINTE, 1.5); schrift(TITEL[s.nr], 40, 64, 27, TINTE, "left", "bold");
+    this["blatt" + s.nr](c, s, t);
+    if (s.pause) { const w = s.nr === 2; A.kasten(270, w ? 200 : 236, 460, w ? 150 : 84, 10, "rgba(43,38,32,.95)", "#c9a06a"); schrift(["Alle gefunden", "Alle sitzen richtig", "Gelöst"][s.nr], 500, w ? 234 : 278, 28, "#f3e3bd", "center", "bold");
+      if (w) { schrift("Ausradiert habt ihr", 500, 272, 17, "#d8ccb0", "center", "italic"); schrift(FALSCH.join("  "), 500, 312, 34, "#f0c173", "center", "hand"); } }
+  },
+  blatt0(c, s, t) {
+    schrift(A.allein ? "Sechs Stellen sind verschieden. Klick sie an." : "Sechs Stellen sind verschieden. Beschreibt euch eure Bilder.", 350, 66, 16, "#5d5548", "left", "italic");
+    RAHMEN().forEach((r) => {
+      c.save(); c.translate(r.x, r.y); c.scale(r.m, r.m); zeichnung(s.v.map((q, i) => (r.se && s.d.includes(i) ? 1 - q : q)));
+      const ring = (x, y, R, f, d) => { c.beginPath(); c.ellipse(x, y, R, R * .85, .3, .2, 6.6); c.strokeStyle = f; c.lineWidth = d; c.stroke(); };
+      s.da.forEach((i, n) => ring(...STELLEN[i].slice(0, 2), STELLEN[i][2] * .85, n ? "#3b8a4f" : BLEI, n ? 5 : 3));
+      [0, 1].forEach((k) => { const m = s.mark[k]; if (m) { ring(m[0], m[1], 26, STIFT[k], 4); schrift(k === A.seite ? "du" : A.er, m[0], m[1] - 34, 17, STIFT[k], "center", "bold"); } });
+      if (s.nix) { const [x, y] = s.nix; A.strich([[x - 16, y - 16], [x + 16, y + 16]], "#b0382c", 5); A.strich([[x + 16, y - 16], [x - 16, y + 16]], "#b0382c", 5); } c.restore();
+    });
+    if (A.allein) { schrift("Original", 266, 446, 16, "#5d5548", "center", "italic"); schrift("Fälschung", 733, 446, 16, "#5d5548", "center", "italic"); }
+    const x = A.allein ? 40 : 696; let y = A.allein ? 482 : 108;
+    if (!A.allein) { schrift(A.seite ? "Fälschung" : "Original", x, y, 20, TINTE, "left", "bold"); y = umbruch("Das andere Bild hat " + A.er + ".", x, y + 30, 250, 16); y = umbruch("Glaubt ihr, eine Stelle ist verschieden? Dann klickt sie beide an. Erst wenn ihr dieselbe meint, zählt sie.", x, y + 14, 250, 16); y += 20; }
+    schrift(s.da.length + " von " + s.d.length, x, y, 24, "#3b8a4f", "left", "bold"); schrift("Eine hat gestern schon jemand gefunden.", A.allein ? x + 100 : x, A.allein ? y : y + 30, 14, BLEI, "left", "italic");
+    if (s.nix) schrift("Da ist beides gleich.", A.allein ? 700 : x, A.allein ? y : y + 64, 17, "#b0382c", "left", "bold");
+  },
+  blatt1(c, s) {
+    schrift("Vier Leute, vier Getränke, vier Kleinigkeiten zum Essen. Wer sitzt wo, und was gehört dazu?", 40, 98, 16, "#5d5548", "left", "italic");
+    schrift("links", 116, 190, 14, "#5d5548", "left", "italic"); schrift("rechts", 588, 190, 14, "#5d5548", "right", "italic"); A.strich([[152, 190], [540, 190]], "#a79d86", 1.5);
+    [0, 1, 2, 3].forEach((p) => { const x = PL(0, p).x + 57; A.kreis(x, 136, 12, "#d9cdb0", TINTE, 2); c.beginPath(); c.arc(x, 172, 21, Math.PI, 0); c.closePath(); c.fillStyle = "#d9cdb0"; c.fill(); c.strokeStyle = TINTE; c.lineWidth = 2; c.stroke(); });
+    ["Wer", "Trinkt", "Isst"].forEach((n, r) => { schrift(n, 42, PL(r, 0).y + 30, 17, TINTE, "left", "bold"); for (let p = 0; p < 4; p++) {
+      const q = PL(r, p), v = s.b.feld[r][p], vor = r === s.b.vor[0] && p === s.b.vor[1], dop = v >= 0 && s.b.feld[r].filter((z) => z === v).length > 1, u = A.maus && A.maus[0] > q.x && A.maus[1] > q.y && A.maus[0] < q.x + q.b && A.maus[1] < q.y + q.h;
+      A.kasten(q.x, q.y, q.b, q.h, 4, vor ? "#e2d7bb" : u ? "#fffdf5" : "#f8f2e3", dop ? "#b0382c" : TINTE, dop ? 3 : 1.5); schrift(v < 0 ? "?" : KURZ[r][v], q.x + q.b / 2, q.y + 31, 18, v < 0 ? "#b5aa92" : vor ? BLEI : TINTE, "center", vor ? "hand" : ""); } });
+    schrift("Ein Klick aufs Feld wechselt den Eintrag.", 112, 480, 14, "#5d5548", "left", "italic"); schrift("Das graue Feld hat gestern jemand ausgefüllt. Es stimmt.", 112, 502, 14, BLEI, "left", "italic");
+    if (!s.pause && s.b.feld.every((r) => r.every((q) => q >= 0))) schrift("Alles voll, aber etwas stimmt noch nicht.", 112, 528, 16, "#b0382c", "left", "bold");
+    let y = 140; schrift(A.allein ? "Hinweise" : "Hinweise auf deiner Hälfte", 636, y, 18, TINTE, "left", "bold"); y += 30; (A.allein ? [0, 1] : [A.seite]).forEach((k) => s.b.hin[k].forEach((h) => { A.kreis(642, y, 3, TINTE); y = umbruch(h, 654, y, 300, A.allein ? 15 : 18) + (A.allein ? 5 : 14); })); if (!A.allein) umbruch("Die übrigen hat " + A.er + ".", 636, y + 8, 310, 15, "#5d5548", "italic");
+  },
+  blatt2(c, s) {
+    const q = kreuz(s.k.nr), k = s.k, akt = wahl && wortBei(q, wahl, richtung);
+    schrift("Einiges steht schon da. Die Fragen verraten, ob es stimmt.", 270, 66, 15, "#5d5548", "left", "italic");
+    Object.keys(q.loes).forEach((z) => {
+      const [x, y] = z.split(",").map(Number), X = KX + x * ZB, Y = KY + y * ZB, f = k.feld[z] || ["", 0]; A.kasten(X, Y, ZB, ZB, 0, z === wahl ? "#ffe28a" : akt && akt.z.includes(z) ? "#fbf0c4" : "#fffdf6", TINTE, 1.5);
+      if (q.num[z]) schrift(q.num[z], X + 3, Y + 8, 10, "#5d5548"); if (f[0]) schrift(f[0], X + ZB / 2 + 1, Y + ZB / 2 + 3, 24, f[1] > 1 ? BLEI : STIFT[f[1]], "center", f[1] > 1 ? "hand" : "bold");
+    });
+    const er = k.cur[1 - A.seite]; if (er && !A.allein) { const [x, y] = er.split(",").map(Number); A.kasten(KX + x * ZB + 2, KY + y * ZB + 2, ZB - 4, ZB - 4, 3, null, STIFT[1 - A.seite], 3); }
+    const X = 572; let y = 104; this.zeilen = [];
+    (A.allein ? [0, 1] : [A.seite]).forEach((d) => { schrift(d ? "Senkrecht" : "Waagrecht", X, y, 17, TINTE, "left", "bold"); y += A.allein ? 20 : 28; q.w.filter((w) => w.d === d).forEach((w) => { const von = y - 9, an = w === akt; const voll = w.z.every((z) => (k.feld[z] || [])[0]) && !w.z.every((z) => k.feld[z][1] > 1); schrift(w.n, X + 14, y, A.allein ? 13 : 16, TINTE, "right", "bold"); y = umbruch(w.f + " (" + w.t.length + ")", X + 22, y, 360, A.allein ? 14 : 17, an ? "#9a4a06" : voll ? "#8a7f6a" : TINTE) + (A.allein ? 2 : 11); this.zeilen.push({ w, y: von, bis: y - 9 }); }); y += 8; });
+    if (!A.allein) umbruch((A.seite ? "Waagrecht" : "Senkrecht") + " hat " + A.er + ".", X, y, 340, 15, "#5d5548", "italic");
+    const leer = Object.keys(q.loes).filter((z) => !(k.feld[z] || [])[0]).length, fehl = Object.keys(q.loes).filter((z) => (k.feld[z] || [])[0] !== q.loes[z]).length; if (!leer && fehl) schrift(fehl === 1 ? "Voll, aber ein Buchstabe stimmt nicht." : "Voll, aber " + fehl + " Buchstaben stimmen nicht.", 300, 494, 16, "#b0382c", "center", "bold");
+    const raus = FALSCH.map((w, i) => k.raus[i] && w); if (raus.some(Boolean)) { schrift("Ausradiert:", 380, KY + 340, 13, BLEI, "left", "italic"); schrift(raus.map((w) => w || "…").join("  "), 380, KY + 362, 20, BLEI, "left", "hand"); }
+    for (let i = 0; i < 27; i++) { const r = TA(i); A.kasten(r.x, r.y, r.b, r.h, 4, "#e2d7bb", "#a79d86", 1); schrift(ABC[i] || "⌫", r.x + r.b / 2, r.y + 18, 16, TINTE, "center"); }
+  }
+});
+</script>
+</body>
+</html>
