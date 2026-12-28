@@ -437,14 +437,8 @@ const RAEUME = [
         "taste": "w",
         "zeichen": "?",
         "titel": "Der Spiegel",
-        "text": "Du siehst aus, als hättest du auf dem Boden geschlafen. Am Kragen klebt etwas, das du nicht zuordnen kannst.<br><br><i>Hier kommt ein Hinweis aus der eigenen Kette.</i>"
-      },
-      {
-        "x": 70.8,
-        "taste": "s",
-        "zeichen": "♦",
-        "titel": "Der Hocker",
-        "text": "Ein Kinderhocker steht mitten im Raum, weit weg von allem. Jemand hat ihn hierher gezogen und ist nicht zurückgekommen.<br><br><i>Platzhalter für eine Aufgabe.</i>"
+        "text": "Du siehst aus, als hättest du auf dem Boden geschlafen. Am Kragen klebt etwas, aber der Spiegel ist zu beschlagen.",
+        "aufgabe": "spiegel"
       },
       {
         "von": 75,
@@ -1178,6 +1172,8 @@ const RAEUME = [
         "taste": "w",
         "zeichen": "↑",
         "titel": "Nach oben",
+        "text": "Eine Tür mit sechs Zahlenrädern und mehreren Schlüssellöchern. Sie gibt nicht nach.",
+        "aufgabe": "tuer",
         "treppe": {
           "raum": 17,
           "x": 50
@@ -1373,7 +1369,6 @@ let weite = 0;
 let kameraMerk = 0;              // letzte Kameramitte, für den Himmel
 let massstabMerk = 1;            // letzter Massstab, für den Einrichtmodus
 let offenerPunkt = null;
-let geheimOffen = false;         // wird wahr, sobald das Rätsel gelöst ist
 
 const tasten = {};
 addEventListener("keydown", (e) => {
@@ -1434,7 +1429,10 @@ function punktOeffnen(p) {
   }
   // Alles aus dem Ordner aufgaben/. Liegt in dem Ding noch ein Gegenstand,
   // geht es nach dem Lösen einmal offen, bis man ihn herausgenommen hat.
-  if (p.aufgabe && !(p.gibt && hatFund(p.aufgabe) && !hat(p.gibt))) {
+  // Eine Treppe mit Aufgabe ist eine verschlossene Tür. Wer den Fund dazu
+  // hat, geht einfach durch.
+  const offenSchon = p.aufgabe && hatFund(p.aufgabe) && (p.treppe || (p.gibt && !hat(p.gibt)));
+  if (p.aufgabe && !offenSchon) {
     offenerPunkt = p;
     aufgabeLobby(p.aufgabe);
     letzteBewegung = Date.now();
@@ -1447,21 +1445,6 @@ function punktOeffnen(p) {
     return;
   }
   if (p.treppe) {
-    const ziel = RAEUME[p.treppe.raum];
-    if (ziel.geheim && !geheimOffen) {   // noch verschlossen
-      offenerPunkt = p;
-      document.getElementById("tafel").innerHTML =
-        "<h2>Verschlossen</h2><p>Dahinter liegt ein Raum, aber die Tür gibt nicht nach. " +
-        "Irgendwo im Haus steht, wie sie aufgeht.</p>" +
-        "<p><i>Platzhalter — hier kommt das Rätsel.</i></p>" +
-        "<button id='loesen'>Rätsel lösen (Platzhalter)</button> " +
-        "<button id='zu'>Zurück</button>";
-      document.getElementById("fenster").classList.add("auf");
-      document.getElementById("zu").onclick = fensterZu;
-      document.getElementById("loesen").onclick = () => { geheimOffen = true; fensterZu(); };
-      letzteBewegung = Date.now();
-      return;
-    }
     blendZiel = { nr: p.treppe.raum, x: p.treppe.x };
     letzteBewegung = Date.now();
     return;
@@ -3973,8 +3956,8 @@ verlaufAufbau();
 const AUFGABEN = {
   loewen:     ["Der linke Löwe", "Zwei Löwen, ein Rohrnetz, kein Wasser. Jeder dreht die Rohre auf seiner Seite, bis beide Löwen laufen."],
   loewen2:    ["Der rechte Löwe", "Er will heisses Wasser, der andere kaltes. Die Leitungen müssen aneinander vorbei."],
-  kerzen:     ["Die Kerzen", "Wer eine Kerze anfasst, schaltet ihre Nachbarn mit um. Am Schluss sollen alle brennen."],
-  sterne:     ["Die Sternkarte", "Ein Stift, zwei Hände. Einer führt ihn nach links und rechts, der andere nach oben und unten."],
+  kerzen:     ["Die Kerzen", "Wer eine Kerze anfasst, schaltet ihre Nachbarn mit um. Und welche brennen sollen, weiss jeweils der andere."],
+  sterne:     ["Die Sternkarte", "Drei Sternbilder zu zweit. Mal führt ihr denselben Stift, mal sieht nur einer den nächsten Stern."],
   traenke:    ["Die Tränke", "Einer liest das Rezept, der andere steht vor den Flaschen. Keiner sieht, was der andere sieht."],
   schaltpult: ["Das Schaltpult", "Auf deinem Bildschirm steht, was der andere drücken muss. Und umgekehrt."],
   malen:      ["Malen und raten", "Einer malt, der andere rät. Danach wird getauscht."],
@@ -3995,6 +3978,8 @@ const AUFGABEN = {
   duft:       ["Der Nachttisch", "Einer riecht und umschreibt, der andere sucht die Flasche. Ein paar Wörter sind verboten."],
   bett:       ["Unter dem Himmelbett", "Einer leuchtet, einer greift. Und weckt die Katze nicht."],
   becher:     ["Die drei Becher", "Die Becher tauschen die Plätze, aber es dampft, und nur einer von euch sieht etwas."],
+  tuer:       ["Die verschlossene Tür", "Einer liest, was zu zählen ist, der andere schaut durchs Schlüsselloch. Dahinter liegen zwei Zimmer."],
+  spiegel:    ["Der Spiegel", "Eine Figur im Zimmer, eine im Spiegel, und beide bewegen sich zugleich. Jeder sieht nur eine Seite."],
   tv:         ["Die Quizshow", "Zehn Fragen über gestern Abend, bis zur Million. Eine Antwort gilt erst, wenn ihr euch einig seid."]
 };
 var aufgabeOffen = false;       // var, weil weiter oben schon danach gefragt wird

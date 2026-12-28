@@ -14,7 +14,7 @@
 // Die Uhr auf dem Kamin steht. Blau hat den kleinen Zeiger, Gelb den
 // grossen. Die Hinweise sind verteilt, jeder hat vor allem die, die der
 // andere braucht. Runde 2 hat keine Ziffern mehr, Runde 3 sieht man im
-// Spiegel.
+// Spiegel und stellt sie auf zehn vor zwölf, wie im Fund.
 const RUNDEN = 3, zahl = (v) => v || 12, ALLES = []; for (let h = 0; h < 12; h++) for (let m = 0; m < 12; m++) ALLES.push([h, m]);
 const winkel = ([h, m]) => { const d = Math.abs(h * 30 + m * 2.5 - m * 30) % 360; return Math.min(d, 360 - d); };
 // w sagt, wem der Satz am meisten hilft: 0 kleiner Zeiger, 1 grosser, 2 beiden
@@ -32,10 +32,10 @@ const SAETZE = (l) => { const [h, m] = l, H = zahl(h), M = zahl(m), S = H + M, k
   if (H === 2 * M || M === 2 * H) kand.push([2, "Eine der beiden Zahlen ist doppelt so gross wie die andere.", ([a, b]) => zahl(a) === 2 * zahl(b) || zahl(b) === 2 * zahl(a)]); return kand; };
 function stelle(s, r) {
   for (;;) {
-    const l = [A.zufall(12), A.zufall(12)]; if (winkel(l) === 90) continue; const hin = []; let rest = ALLES;
+    const l = r === RUNDEN - 1 ? [11, 10] : [A.zufall(12), A.zufall(12)]; if (winkel(l) === 90) continue; const hin = []; let rest = ALLES;
     for (const k of A.mischen(SAETZE(l))) { const n = rest.filter(k[2]); if (n.length < rest.length) { hin.push(k); rest = n; } if (rest.length === 1) break; }
-    if (rest.length > 1 || hin.length < 5) continue; const halb = [[], []]; hin.forEach((k) => { let w = k[0] === 2 ? (halb[0].length <= halb[1].length ? 0 : 1) : 1 - k[0]; halb[w].push(k); });
-    if (halb.some((h) => h.length < 2 || ALLES.filter((q) => h.every((k) => k[2](q))).length < 6)) continue;
+    if (rest.length > 1 || hin.length < (r === RUNDEN - 1 ? 4 : 5)) continue; const halb = [[], []]; hin.forEach((k) => { let w = k[0] === 2 ? (halb[0].length <= halb[1].length ? 0 : 1) : 1 - k[0]; halb[w].push(k); });
+    if (halb.some((h) => h.length < 2 || ALLES.filter((q) => h.every((k) => k[2](q))).length < (r === RUNDEN - 1 ? 4 : 6))) continue;
     return Object.assign(s, { runde: r, l, z: [A.zufall(12), A.zufall(12)], hin: halb.map((h) => h.map((k) => k[1])), ja: [false, false], pause: 0, falsch: 0 });
   }
 }

@@ -14,7 +14,8 @@
 // Fotos vom Abend, in die richtige Reihenfolge gebracht. Was sich im Lauf
 // des Abends ändert: Die Kerze brennt herunter, die Schale leert sich, die
 // Torte wird weniger, im Fenster kommen Sterne dazu. Auf jedem Foto sieht
-// man nur zwei davon, und jeder sieht nur seine eigenen Fotos.
+// man nur zwei davon, und jeder sieht nur seine eigenen Fotos. Im
+// zweiten Film wird der Punsch zweimal rosafarbener, davon redet der Fund.
 const WIEVIEL = [6, 8], MAX = 5;
 const zufallsReihe = (n) => { const l = A.mischen([...Array(n - 1).keys()]).slice(0, Math.min(MAX, n - 2)); let v = 0; return [...Array(n).keys()].map((i) => (i && l.includes(i - 1) ? ++v : v)); };
 function abend(n) {
@@ -28,15 +29,15 @@ function abend(n) {
 }
 const BUCHST = "ABCDEFGH", SLOT = (s, i) => { const b = Math.min(126, 940 / s.n - 8); return { x: 500 - (b + 8) * s.n / 2 + i * (b + 8) + 4, y: 76, b, h: b * .98 }; };
 const meine = (s) => s.foto.map((f, i) => i).filter((i) => A.darf(s.foto[i].wem)), GROSS = (s, i) => { const l = meine(s), k = l.indexOf(i), b = Math.min(190, 940 / l.length - 14); return { x: 500 - (b + 14) * l.length / 2 + k * (b + 14) + 7, y: 300, b, h: b * .98 }; };
-function motiv(c, k, v) {                    // zeichnet auf 70 x 100, Tisch bei y = 92
+function motiv(c, k, v, rosa) {                    // zeichnet auf 70 x 100, Tisch bei y = 92
   if (k === 0) { const h = 66 - v * 11; A.kasten(20, 88, 30, 6, 2, "#8a6a34"); A.kasten(27, 88 - h, 16, h, 3, "#f3ead6", "#8d8067", 1.5); A.strich([[35, 88 - h], [35, 82 - h]], "#2a2318", 2); c.beginPath(); c.ellipse(35, 75 - h, 4, 8, 0, 0, 7); c.fillStyle = "#ffb03a"; c.fill(); }
-  if (k === 1) { c.save(); c.beginPath(); c.moveTo(6, 50); c.quadraticCurveTo(10, 90, 35, 90); c.quadraticCurveTo(60, 90, 64, 50); c.closePath(); c.fillStyle = "#e4ecef"; c.fill(); c.clip(); const y = 54 + v * 7; c.fillStyle = "#c2483a"; c.fillRect(0, y, 70, 60); c.fillStyle = "#e07a5e"; c.fillRect(0, y, 70, 3); c.restore(); c.beginPath(); c.moveTo(6, 50); c.quadraticCurveTo(10, 90, 35, 90); c.quadraticCurveTo(60, 90, 64, 50); c.closePath(); c.strokeStyle = "#5c6a70"; c.lineWidth = 2; c.stroke(); }
+  if (k === 1) { c.save(); c.beginPath(); c.moveTo(6, 50); c.quadraticCurveTo(10, 90, 35, 90); c.quadraticCurveTo(60, 90, 64, 50); c.closePath(); c.fillStyle = "#e4ecef"; c.fill(); c.clip(); const y = 54 + v * 7; c.fillStyle = ["#a8322c", "#cc5262", "#ee86ac"][rosa]; c.fillRect(0, y, 70, 60); c.fillStyle = ["#d0604e", "#e58792", "#f8b4cc"][rosa]; c.fillRect(0, y, 70, 3); c.restore(); c.beginPath(); c.moveTo(6, 50); c.quadraticCurveTo(10, 90, 35, 90); c.quadraticCurveTo(60, 90, 64, 50); c.closePath(); c.strokeStyle = "#5c6a70"; c.lineWidth = 2; c.stroke(); }
   if (k === 2) { c.beginPath(); c.ellipse(35, 62, 33, 28, 0, 0, 7); c.fillStyle = "#e9e2d2"; c.fill(); for (let i = 0; i < 6 - v; i++) { const a = -Math.PI / 2 + i * Math.PI / 3; c.beginPath(); c.moveTo(35, 62); c.ellipse(35, 62, 28, 23, 0, a, a + Math.PI / 3); c.closePath(); c.fillStyle = "#e8a0ae"; c.fill(); c.strokeStyle = "#7a3646"; c.lineWidth = 1.5; c.stroke(); A.kreis(35 + Math.cos(a + .52) * 19, 62 + Math.sin(a + .52) * 15, 3, "#b3202c"); } }
   if (k === 3) { A.kasten(6, 14, 58, 70, 3, ["#56739c", "#45608a", "#354d76", "#273c62", "#1b2c4d", "#101c36"][v], "#5d4029", 4); [[20, 28], [49, 36], [30, 50], [52, 62], [18, 68]].slice(0, v).forEach(([x, y]) => { for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4; A.strich([[x - Math.cos(a) * 5, y - Math.sin(a) * 5], [x + Math.cos(a) * 5, y + Math.sin(a) * 5]], "#fff3b0", 1.8); } }); A.strich([[35, 14], [35, 84]], "#5d4029", 3); }
 }
 function foto(c, s, i, k, an) {
   const f = s.foto[i], auf = A.darf(f.wem) || s.pause; c.save(); c.translate(k.x, k.y); c.scale(k.b / 160, k.b / 160); c.shadowColor = "rgba(0,0,0,.5)"; c.shadowBlur = 8; A.kasten(0, 0, 160, 157, 3, auf ? "#f6f1e4" : "#d8cfba", an ? "#f0c173" : "#8d8067", an ? 6 : 1.5); c.shadowBlur = 0;
-  if (auf) { c.save(); c.beginPath(); c.rect(9, 9, 142, 118); c.clip(); c.fillStyle = "#5c2430"; c.fillRect(9, 9, 142, 118); c.fillStyle = "#3a2318"; c.fillRect(9, 104, 142, 24); c.translate(8, 14); f.z.forEach(([q, v], n) => { c.save(); c.translate(n * 72, 0); motiv(c, q, v); c.restore(); }); c.restore(); }
+  if (auf) { c.save(); c.beginPath(); c.rect(9, 9, 142, 118); c.clip(); c.fillStyle = "#5c2430"; c.fillRect(9, 9, 142, 118); c.fillStyle = "#3a2318"; c.fillRect(9, 104, 142, 24); c.translate(8, 14); f.z.forEach(([q, v], n) => { c.save(); c.translate(n * 72, 0); motiv(c, q, v, s.runde ? Math.min(2, (f.p * 3 / s.n) | 0) : 0); c.restore(); }); c.restore(); }
   else { A.text("von", 80, 52, 18, "#6b6253"); A.text(A.er, 80, 78, 21, "#4a4236", "center", true); }
   A.text(BUCHST[i], 80, 143, 20, "#3a3226", "center", true); A.kreis(80, 5, 6, "#c0392b", "#5e1610", 1.5); c.restore();
 }

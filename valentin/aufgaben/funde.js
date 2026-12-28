@@ -100,7 +100,7 @@ var FUNDE = {
   },
   pinnwand: {
     titel: "Der Punsch auf den Fotos",
-    text: "In der richtigen Reihenfolge fällt es auf. Bis elf Uhr ist der Punsch orange. Auf einem Foto kurz danach ist er einen Ton rosafarbener, und eine halbe Stunde später noch einmal. Dabei hat niemand nachgefüllt.",
+    text: "In der richtigen Reihenfolge fällt es auf. Bis elf Uhr ist der Punsch dunkelrot. Kurz danach ist er auf einmal heller und rosa, und eine halbe Stunde später noch einmal ein Stück. Dabei hat niemand nachgefüllt.",
     bar: "Ich dachte, das liegt am Licht. Man denkt ja immer, es liegt am Licht.",
     ort: "Im geheimen Raum hängt eine Pinnwand. Die Fotos vom Abend sind durcheinander."
   },
@@ -163,6 +163,18 @@ var FUNDE = {
     text: "Alle Becher sind leer getrunken, und am Boden klebt rosa Zucker. Der Trank hat den Punsch süsser gemacht. Darum haben alle noch einmal nachgeschenkt.",
     bar: "Sie haben mich gelobt! So gut sei der Punsch noch nie gewesen. Ich hätte misstrauisch werden sollen.",
     ort: "Im Bambusbad stehen Becher auf dem Hocker. Schaut gut hin, sie bleiben nicht, wo sie sind."
+  },
+  tuer: {
+    titel: "Die klebrige Klinke",
+    text: "An der Klinke klebt etwas Süsses, innen und aussen. Zweimal ist gestern jemand hinaufgegangen, und zweimal wieder herunter. Die Tür schliesst von selbst, jedes Mal musste also einer die Zahlen kennen.",
+    bar: "Zweimal hinauf, zweimal hinunter. Und unten hat niemand gefragt, was es oben zu holen gab.",
+    ort: "Im Nebengebäude ist auf der Treppe eine Tür mit Zahlenrädern. Dahinter wird es erst richtig spannend."
+  },
+  spiegel: {
+    titel: "Der Fleck am Kragen",
+    text: "Jetzt seht ihr es. An beiden Kragen klebt derselbe rosa Fleck, Punsch und Zucker. Alle haben aus derselben Schale getrunken, auch die, die etwas hineingetan haben. Jeder rechnete ja nur mit seiner eigenen Portion.",
+    bar: "Darum weiss es keiner mehr. Nicht einmal die, die es wissen müssten.",
+    ort: "Der Spiegel im Bad ist beschlagen. Schaut zu zweit hinein, einer allein sieht nur die Hälfte."
   },
   tv: {
     titel: "Der Zettel aus der Sofaritze",

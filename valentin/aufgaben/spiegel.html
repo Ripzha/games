@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Der Spiegel</title>
+<link rel="stylesheet" href="gemeinsam.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="funde.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+// Links das Zimmer, rechts das Spiegelbild. Jeder Schritt bewegt beide
+// Figuren zugleich, im Spiegel seitenverkehrt. Blau gibt links und rechts
+// vor, Gelb hoch und runter. Jeder sieht aber nur die Hindernisse auf
+// seiner Seite, die andere ist beschlagen.
+//   Möbel halten eine Figur auf, die andere geht trotzdem weiter. Nur so
+//   kommen sie an verschiedene Ziele. Scherben werfen beide zurück.
+const G = 6, STUFEN = [{ m: 6, s: 2, von: 6, bis: 9 }, { m: 7, s: 4, von: 9, bis: 13 }, { m: 8, s: 6, von: 12, bis: 19 }], ZUG = { a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] }, F = 62, OX = [84, 544], OY = 104;
+const nr = (x, y) => y * G + x;
+// Ein Schritt. Liefert die neuen Plätze oder null, wenn es Scherben gibt
+function geh(z, p, [dx, dy]) { const q = p.map((i, k) => { const x = i % G + (k ? -dx : dx), y = ((i / G) | 0) + dy; return x < 0 || y < 0 || x >= G || y >= G || z.moebel[k].includes(nr(x, y)) ? i : nr(x, y); }); return q.some((i, k) => z.scherben[k].includes(i)) ? null : q; }
+function kuerzester(z) { const von = new Map([[z.p.join(), null]]), l = [z.p]; for (let h = 0; h < l.length; h++) { const p = l[h]; if (p.join() === z.ziel.join()) { const w = []; let k = p.join(); while (von.get(k)) { const [v, t] = von.get(k); w.unshift(t); k = v; } return w; } for (const t of "adws") { const q = geh(z, p, ZUG[t]); if (q && !von.has(q.join())) { von.set(q.join(), [p.join(), t]); l.push(q); } } } return null; }
+function zimmer(s, r) {
+  const S = STUFEN[r]; for (;;) {
+    const x = A.zufall(G), y = A.zufall(G), start = [nr(x, y), nr(G - 1 - x, y)], ziel = [A.zufall(G * G), A.zufall(G * G)], z = { p: start.slice(), start, ziel, moebel: [], scherben: [] };
+    if (ziel.some((q, k) => q === start[k])) continue; [0, 1].forEach((k) => { const l = A.mischen([...Array(G * G).keys()].filter((i) => i !== start[k] && i !== ziel[k])); z.moebel[k] = l.slice(0, S.m); z.scherben[k] = l.slice(S.m, S.m + S.s); });
+    const w = kuerzester(z); if (!w || w.length < S.von || w.length > S.bis || w.filter((t) => "ad".includes(t)).length < 3 || w.filter((t) => "ws".includes(t)).length < 3) continue;
+    return Object.assign(s, z, { runde: r, pause: 0, schritte: 0 });
+  }
+}
+const KN = [["a", "◀", 60, 0], ["d", "▶", 150, 0], ["w", "▲", 770, 1], ["s", "▼", 860, 1]].map(([t, z, x, k]) => ({ t, z, k, x, y: 492, b: 80, h: 52 }));
+let seh = null;
+A.starten({
+  id: "spiegel", titel: "Der Spiegel", chatImmer: true, chatText: "Was steht auf deiner Seite?", bild: ["bad.jpg", 40, 26, 14, 34], dunkel: .82, geschafft: "Der Dunst verzieht sich",
+  text: (s) => "<p>Links ist das Zimmer, rechts das Spiegelbild. Jeder Schritt bewegt <b>beide Figuren zugleich</b>, im Spiegel seitenverkehrt. Bringt beide im selben Moment auf ihr Licht.</p><p>" + (A.allein ? "Du steuerst alles mit den Pfeiltasten und siehst beide Seiten." : "Du bestimmst " + (s ? '<b class="warm">hoch und runter</b>' : '<b class="blau">links und rechts</b>') + ", " + A.sicher(A.er) + " den Rest. Du siehst nur, was " + (s ? "im Spiegel" : "im Zimmer") + " steht, die andere Seite ist beschlagen. Warnt einander.") + "</p><p>Steht ein Möbel im Weg, bleibt diese Figur stehen, und die andere geht weiter. Das braucht ihr. <b>Scherben</b> schicken beide zurück an den Anfang.</p>",
+  neu: () => zimmer({ zug: 0, autsch: 0 }, 0), anfang() { seh = null; },
+  schritt(s, dt) { if (!s.pause) return; s.pause += dt; if (s.pause > 2.6) { if (s.runde === 2) s.fertig = "gut"; else zimmer(s, s.runde + 1); } },
+  tu(s, wer, z) { if (s.pause) return; if (z.neu) { s.p = s.start.slice(); s.zug++; return; } const d = ZUG[z.t]; if (!d || !(A.allein || (d[0] ? 0 : 1) === wer)) return; const q = geh(s, s.p, d); s.zug++; s.schritte++; if (!q) { s.p = s.start.slice(); s.autsch++; return; } s.p = q; if (q[0] === s.ziel[0] && q[1] === s.ziel[1]) s.pause = .01; },
+  taste(k, an) { if (an && ZUG[k] && A.darf(ZUG[k][0] ? 0 : 1)) A.tu({ t: k }); },
+  druck(x, y) { const k = KN.find((k) => A.drin(k, x, y)); if (k && A.darf(k.k)) A.tu({ t: k.t }); if (A.drin({ x: 420, y: 498, b: 160, h: 42 }, x, y)) A.tu({ neu: 1 }); },
+  kopf: (s) => "Spiegel <b>" + (s.runde + 1) + "</b> von 3 · " + s.schritte + " Schritte" + (s.autsch ? " · " + s.autsch + "-mal in Scherben getreten" : ""),
+  malen(c, s, t) {
+    A.wenn("zug", s.zug, () => A.ton(200, .07, "triangle", .06, 140)); A.wenn("au", s.autsch, () => { A.ton(2200, .15, "square", .04, 1500); A.ton(1700, .3, "triangle", .05, 900); }); A.wenn("p", s.pause > 0, (v) => v && A.klang([523, 659, 784], .1)); A.wenn("ru", s.runde, () => { seh = null; });
+    [0, 1].forEach((k) => {
+      const X = OX[k], klar = A.darf(k) || s.pause; A.text(k ? "Im Spiegel" : "Im Zimmer", X + G * F / 2, 36, 19, A.FARBE[k], "center", true); A.text(klar ? (A.allein ? "" : "deine Seite") : "beschlagen, das sieht " + A.er, X + G * F / 2, 60, 14, "#a39b8a");
+      A.kasten(X - 14, OY - 20, G * F + 28, G * F + 34, k ? 26 : 8, k ? "#8a6a2c" : "#3a2a20", k ? "#e0bd6a" : "#6b4c34", 4); for (let i = 0; i < G * G; i++) { const x = i % G, y = (i / G) | 0; c.fillStyle = (x + y) % 2 ? (k ? "#b9c9cf" : "#2c2a2a") : (k ? "#8ea3ab" : "#e4ddcf"); c.fillRect(X + x * F, OY + y * F, F, F); }
+      if (klar) { s.moebel[k].forEach((i) => { const x = X + i % G * F, y = OY + ((i / G) | 0) * F, a = i % 3; A.kasten(x + 5, y + 8, F - 10, F - 14, a === 1 ? 26 : 7, ["#1f5a58", "#7a4b2a", "#6b2f3c"][a], "#15100c", 3); if (a === 0) A.strich([[x + 14, y + 30], [x + F - 14, y + 30]], "#d9b469", 3); if (a === 1) A.kreis(x + F / 2, y + F / 2, 9, "#3f8a4a", "#15100c", 2); if (a === 2) A.strich([[x + F / 2, y + 14], [x + F / 2, y + F - 14]], "#d9b469", 3); });
+        s.scherben[k].forEach((i) => { const x = X + (i % G + .5) * F, y = OY + (((i / G) | 0) + .5) * F; [[-16, 8, -4, -14, 2, 10], [4, 12, 18, -6, 20, 14], [-20, -8, -8, -18, -14, 0]].forEach((q) => { c.beginPath(); c.moveTo(x + q[0], y + q[1]); c.lineTo(x + q[2], y + q[3]); c.lineTo(x + q[4], y + q[5]); c.closePath(); c.fillStyle = "#e8fbff"; c.fill(); c.strokeStyle = "#c0392b"; c.lineWidth = 2; c.stroke(); }); }); }
+      else { const g = c.createLinearGradient(X, OY, X + 300, OY + 380); g.addColorStop(0, "rgba(205,218,222,.72)"); g.addColorStop(.5, "rgba(176,192,198,.62)"); g.addColorStop(1, "rgba(210,222,226,.75)"); c.fillStyle = g; c.fillRect(X, OY, G * F, G * F); for (let i = 0; i < 26; i++) A.kreis(X + (i * 97) % (G * F), OY + (i * 151) % (G * F), 2 + i % 3, "rgba(255,255,255,.5)"); }
+      const zi = s.ziel[k], zx = X + (zi % G + .5) * F, zy = OY + (((zi / G) | 0) + .5) * F, pu = A.RUHIG ? 0 : Math.sin(t * 4) * 3; const l = c.createRadialGradient(zx, zy, 4, zx, zy, 34 + pu); l.addColorStop(0, "rgba(255,214,90,.95)"); l.addColorStop(1, "rgba(255,190,60,0)"); c.fillStyle = l; c.fillRect(zx - 40, zy - 40, 80, 80); A.kreis(zx, zy, 20, null, "#ffcf4a", 4);
+    });
+    if (!seh || A.RUHIG) seh = s.p.map((i) => [i % G, (i / G) | 0]); s.p.forEach((i, k) => { seh[k][0] += (i % G - seh[k][0]) * .3; seh[k][1] += (((i / G) | 0) - seh[k][1]) * .3; const x = OX[k] + (seh[k][0] + .5) * F, y = OY + (seh[k][1] + 1) * F - 5; c.beginPath(); c.ellipse(x, y - 1, 19, 6, 0, 0, 7); c.fillStyle = "rgba(0,0,0,.35)"; c.fill(); A.kreis(x, y - 28, 27, "rgba(255,255,255,.35)"); A.figurMalen(A.figur[A.allein ? A.seite : 0], x, y, 72, !k); });
+    KN.forEach((k) => { c.globalAlpha = A.darf(k.k) ? 1 : .3; A.knopf(k, k.z, false, 24); c.globalAlpha = 1; }); A.knopf({ x: 420, y: 498, b: 160, h: 42 }, "Von vorn", false, 16);
+    if (s.pause) A.meldung(["Beide am Platz", "Schon wieder gleichzeitig", "Wie aus einem Guss"][s.runde], s.runde < 2 ? "Der Nächste hat mehr Scherben." : "", 300);
+  }
+});
+</script>
+</body>
+</html>
