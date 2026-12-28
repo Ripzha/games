@@ -224,7 +224,7 @@ pruefe(gestartet === null, "nur ich habe gew\u00e4hlt — das reicht nicht");
 const karte = aus.lobbyKarte();
 pruefe(karte.indexOf("oben auf dem Dach") >= 0,
        "bei zwei Seiten steht dabei, wer wo wartet");
-pruefe(html.includes('LABYRINTH_FREI ? \'<button id="lobby-uebung"'), "allein geht es nur zum Testen mit ?frei");
+pruefe(html.includes('uebungErlaubt() ? \'<button id="lobby-uebung"'), "den Übungspartner gibt es nur in der Proberunde und mit ?frei");
 pruefe(!/Allein anfangen|Allein weiter/.test(fs.readFileSync(path0.join(path0.dirname(datei), "aufgaben/gemeinsam.js"), "utf8")), "die Aufgaben bieten kein Alleinspielen an");
 pruefe(karte.indexOf("lobby-bereit") < 0,
        "statt eines Bereit-Knopfes w\u00e4hlt man jemanden aus");

@@ -2458,8 +2458,8 @@ addEventListener("keydown", (e) => {
 //    setzt sich auf bereit, und sobald alle bereit sind, geht es los.
 //
 //    Jedes Rätsel wird mit einem echten Mitspieler gelöst. Den Knopf
-//    "Mit Übungspartner anfangen" gibt es nur zum Testen mit ?frei, und
-//    was man so löst, zählt nicht.
+//    "Mit Übungspartner anfangen" gibt es in der Proberunde, dort zählt er
+//    auch, und zum Testen mit ?frei, dort zählt er nicht.
 //
 // ======================================================================
 
@@ -2660,6 +2660,8 @@ function lobbyWaehlen(id) {
   lobbyPruefen();
 }
 
+function probeRunde() { return typeof HAUS !== "undefined" && !!HAUS && !!HAUS.probe; }
+function uebungErlaubt() { return LABYRINTH_FREI || probeRunde(); }
 function lobbyMalen() {
   const z = lobbyZustand;
   if (!z) return;
@@ -2689,7 +2691,7 @@ function lobbyMalen() {
   }
 
   const knoepfe =
-    (LABYRINTH_FREI ? '<button id="lobby-uebung" class="still">Mit Übungspartner anfangen</button>' : "") +
+    (uebungErlaubt() ? '<button id="lobby-uebung" class="still">Mit Übungspartner anfangen</button>' : "") +
     '<button id="lobby-weg" class="still">Zurück</button>';
 
   lobbyBau.karte.innerHTML =
@@ -4236,7 +4238,11 @@ function fundMerken(id) {                 // nur noch für den Türcode
 // und eine Beobachtung.
 const FRISCH = {};                        // gerade gelöst, noch nicht bestätigt
 function geloestMelden(id, schluessel, mit) {
-  if (!mit || !mit.figur || !schluessel) { if (LABYRINTH_FREI) inventar["fund-" + id] = true; return; }
+  if (!mit && probeRunde()) { mit = { figur: "uebung" }; schluessel = "uebung-" + Date.now(); }
+  if (!mit || !mit.figur || !schluessel) {
+    if (LABYRINTH_FREI) FRISCH["fund-" + id] = Infinity, inventar["fund-" + id] = true;
+    return;
+  }
   const neu = !hatFund(id);
   FRISCH["fund-" + id] = Date.now();
   inventar["fund-" + id] = true;
