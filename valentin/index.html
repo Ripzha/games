@@ -1871,6 +1871,14 @@ function zeichenMalen(raum) {
       stift.font = Math.round(H * 0.022) + "px -apple-system, sans-serif";
       stift.fillText(p.taste.toUpperCase(), x, y + H * 0.062);
     }
+    // Ein Haken an allem, was diese Figur schon gelöst hat
+    if (hatFund(p.klavier ? "klavier" : p.aufgabe) && !p.treppe) {
+      const hx = x + H * 0.028, hy = y - H * 0.024, g = H * 0.011;
+      stift.globalAlpha = 1;
+      stift.fillStyle = "#1d3a28"; stift.beginPath(); stift.arc(hx, hy, H * 0.018, 0, Math.PI * 2); stift.fill();
+      stift.strokeStyle = "#8fe0a6"; stift.lineWidth = Math.max(2, H * 0.005); stift.lineCap = "round"; stift.lineJoin = "round";
+      stift.beginPath(); stift.moveTo(hx - g, hy); stift.lineTo(hx - g * .2, hy + g * .8); stift.lineTo(hx + g, hy - g * .8); stift.stroke();
+    }
     stift.textAlign = "start"; stift.textBaseline = "alphabetic";
     stift.globalAlpha = 1;
   });
@@ -3403,7 +3411,7 @@ const GEGENSTAENDE = {
 
 const INVENTAR_TABELLE = "valentin_inventar";
 
-let inventar = {};              // gegenstand -> true
+var inventar = {};        // var, weil schon das erste Bild danach fragt              // gegenstand -> true
 let inventarBau = null;
 
 function hat(was) { return !!inventar[was]; }
@@ -4113,7 +4121,7 @@ addEventListener("keydown", (e) => {
 // Inventar, mit "fund-" davor. Dafür braucht es kein neues SQL.
 // Alles, was einen Fund auswirft: die neuen Aufgaben und das Klavier
 const mitFund = () => Object.keys(AUFGABEN).concat("klavier");
-function hatFund(id) { return !!inventar["fund-" + id]; }
+function hatFund(id) { return !!(inventar && inventar["fund-" + id]); }
 async function fundMerken(id) {
   if (hatFund(id)) return;
   inventar["fund-" + id] = true;
@@ -4229,5 +4237,6 @@ function schrittHoeren() {
 }
 
 </script>
+<script src="notizbuch.js"></script>
 </body>
 </html>

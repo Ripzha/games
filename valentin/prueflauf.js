@@ -14,7 +14,7 @@ const path0 = require("path");
 
 const datei = process.argv[2] || "index.html";
 const html = fs.readFileSync(datei, "utf8");
-const skript = html.slice(html.indexOf("<script>") + 8, html.lastIndexOf("</script>"));
+const skript = html.slice(html.indexOf("<script>") + 8, html.indexOf("</script>", html.indexOf("<script>")));
 
 // ---------- Attrappen ----------
 function attrappe(name) {
@@ -465,6 +465,13 @@ Object.keys(aus.AUFGABEN).forEach((id) => {
   pruefe(f.titel && f.text && f.bar && f.ort, id + ": Fund, Barkeeper und Umschreibung sind geschrieben");
   try { new vm.Script((t.match(/<script>\n([\s\S]*?)\n<\/script>/) || [])[1] || "("); pruefe(true, id + ": das Skript ist lesbar"); }
   catch (e) { pruefe(false, id + ": " + e.message); }
+});
+const notiz = fs.readFileSync(path.join(wurzel, "notizbuch.js"), "utf8");
+try { new vm.Script(notiz); pruefe(true, "das Notizbuch ist lesbar"); } catch (e) { pruefe(false, "Notizbuch: " + e.message); }
+["SKIZZE", "RAND"].forEach((was) => {
+  const teil = notiz.slice(notiz.indexOf("const " + was + " = {"), notiz.indexOf("};", notiz.indexOf("const " + was + " = {")));
+  const fehlt = Object.keys(aus.FUNDE).filter((id) => !new RegExp("[ {,]" + id + ": \"").test(teil));
+  pruefe(!fehlt.length, "zu jedem Fund steht im Notizbuch etwas unter " + was + " " + fehlt.join(", "));
 });
 imHaus.forEach((id) => pruefe(!!aus.AUFGABEN[id], "der Punkt \"" + id + "\" führt zu einer Aufgabe"));
 pruefe(aus.FUNDE.klavier && aus.FUNDE.klavier.bar && aus.FUNDE.klavier.ort &&
