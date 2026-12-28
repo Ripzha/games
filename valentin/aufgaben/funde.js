@@ -50,6 +50,12 @@ var FUNDE = {
     bar: "Rotes Wachs. So verschliesst man etwas, das man nicht aus Versehen trinken soll.",
     ort: "Die Löwen im Schlafzimmer sind trocken. Da steckt etwas in den Rohren."
   },
+  loewen2: {
+    titel: "Noch ein Korken",
+    text: "Auch dieser Löwe spuckt etwas aus. Wieder ein winziger Korken, wieder mit rotem Wachs. Er sieht aus wie der vom anderen Löwen. Es gab also zwei Fläschchen.",
+    bar: "Zwei Korken in zwei Löwen. Da wollte jemand gründlich sein. Oder zwei Leute hatten dieselbe schlechte Idee.",
+    ort: "Einer der Löwen im Schlafzimmer trinkt nicht alles. Der rechte will sein Wasser heiss."
+  },
   kerzen: {
     titel: "Der angebrannte Zettel",
     text: "Im Licht sieht man ihn endlich. Unter dem Leuchter klemmt ein Zettel, halb verbrannt: <i>… dann lass ich es eben. Ich verlasse mich darauf, dass du es auch …</i> Der Rest ist Asche.",
