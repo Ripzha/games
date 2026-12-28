@@ -1277,7 +1277,7 @@ function ruhigSetzen(an) {
 }
 
 // Was an jede Aufgabenseite angehängt wird
-function ruhigAnhang() { return RUHIG ? "&ruhig=1" : ""; }
+function ruhigAnhang() { return (RUHIG ? "&ruhig=1" : "") + (typeof musikWahl !== "undefined" ? "&toene=" + musikWahl.raetsel : ""); }
 
 // Der Anzeigename der eigenen Figur für den Chat in den Aufgaben. Die
 // Aufgabenseiten kennen die Figurentabelle nicht, deshalb kommt der Name
@@ -1670,6 +1670,8 @@ function malen(untaetig) {
     if (raum.wirt) wirtMalen(raum, i === raumNr);
     if (i === raumNr && !film && !ADMIN) figurMalen(raum);
     vordergrundMalen(raum);
+    if (typeof andenkenMalen === "function") andenkenMalen(raum, true);
+    if (weite > .5 && !ADMIN && raetselOffen(raum)) offenSchreiben(raum, massstab);
     if (i === raumNr && !untaetig && !film) zeichenMalen(raum);
 
     stift.globalAlpha = 1;
@@ -1710,6 +1712,25 @@ function malen(untaetig) {
       ((RAEUME[raumNr].etage || 0) === 0 ? "Erdgeschoss" : (RAEUME[raumNr].etage) + ". Stock");
 }
 
+// In der Übersicht: Steht in diesem Raum noch ein Rätsel, das man selbst
+// nicht gelöst hat und an das man herankommt? Tischtennis, Automat und
+// Labyrinth zählen nicht. Über verschlossene Räume steht nie etwas da.
+function raetselOffen(raum) {
+  if (verschlossen(raum) || typeof RUNDE === "undefined" || !RUNDE || RUNDE.phase === "ende") return false;
+  return (raum.punkte || []).some((p) => {
+    const id = p.klavier ? "klavier" : p.aufgabe;
+    return FUNDE[id] && !hatFund(id) && !(id === "tuer" && !hatFund("tuercode"));
+  });
+}
+function offenSchreiben(raum, massstab) {
+  const f = bereich(raum), g = 11 * (window.devicePixelRatio || 1) / massstab, t = "Noch Rätsel offen";
+  if (raum.treppenhaus) return;                        // zu schmal für eine Zeile
+  stift.font = g + "px -apple-system, sans-serif"; stift.textAlign = "center";
+  const b = stift.measureText(t).width + g * 1.4, x = f.x + f.b / 2, y = f.y + f.h * .13;
+  stift.fillStyle = "rgba(10,9,7,.72)"; stift.beginPath(); stift.roundRect(x - b / 2, y, b, g * 1.7, g * .85); stift.fill();
+  stift.fillStyle = "#f0c173"; stift.fillText(t, x, y + g * 1.2);
+}
+
 // Landschaft hinter dem Haus. Sie reicht nur so weit wie das Gebäude —
 // nichts ragt über die oberste Etage hinaus und nichts unter die unterste.
 const himmel = new Image();
@@ -1748,6 +1769,8 @@ function hintergrundMalen(raum) {
   if (b && b.complete && b.naturalWidth) {
     const f = bereich(raum);
     stift.drawImage(b, f.x, f.y, f.b, f.h);
+    if (typeof raumLeben === "function") raumLeben(raum);
+    if (typeof andenkenMalen === "function") andenkenMalen(raum, false);
     return;
   }
   stift.fillStyle = "#1e1a14";
@@ -2902,21 +2925,23 @@ function wahlStil() {
   #figurwahl { position: absolute; inset: 0; display: none; align-items: center;
        justify-content: center; padding: 20px; background: rgba(8,7,6,0.95); z-index: 10; }
   #figurwahl.auf { display: flex; }
-  #wahl-karte { max-width: 620px; width: 100%; }
+  #wahl-karte { max-width: 820px; width: 100%; }
   #wahl-karte h2 { margin: 0 0 4px; font-size: 20px; font-weight: 500; color: #f0c173; }
   #wahl-karte p { margin: 0 0 16px; font-size: 14px; color: #8a857a; }
-  #wahl-gitter { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  @media (max-width: 520px) { #wahl-gitter { grid-template-columns: repeat(2, 1fr); } }
+  #wahl-gitter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 640px) { #wahl-gitter { grid-template-columns: 1fr; } }
   .wahl-feld { background: #131210; border: 1px solid #262218; border-radius: 10px;
-       padding: 10px 8px 9px; cursor: pointer; text-align: center; color: #ded6c2;
-       font-size: 14px; }
+       display: grid; grid-template-columns: 132px 1fr; column-gap: 14px; align-content: start; min-height: 148px;
+       padding: 8px; cursor: pointer; color: #ded6c2; font-size: 13px; line-height: 1.4; }
+  .wahl-feld > * { grid-column: 2; justify-self: start; } .wahl-feld > .wahl-bild { grid-column: 1; grid-row: 1 / span 8; justify-self: stretch; }
+  .wahl-feld > b { margin: 2px 0 2px; font-size: 16px; font-weight: 500; color: #f0c173; } .wahl-feld > p { margin: 0 !important; font-size: 13px !important; color: #b9b09c !important; }
   .wahl-feld:hover { border-color: #5a4a1c; }
   .wahl-feld.gewaehlt { border-color: #f0c173; background: #1a1610; }
-  .wahl-bild { margin-bottom: 7px; }
+  @media (max-width: 420px) { .wahl-feld { grid-template-columns: 96px 1fr; } }
   .wahl-bild img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
   .wahl-klotz { width: 34px; height: 76px; border-radius: 5px 5px 2px 2px; }
-  .wahl-feld small { display: block; color: #6d6659; font-size: 11px; margin-top: 2px; }
-  .wahl-weg { margin-top: 7px; padding: 3px 10px; background: #2a2720;
+  .wahl-feld small { display: block; color: #6d6659; font-size: 12px; margin-top: 4px; }
+  .wahl-weg { margin-top: 5px; padding: 3px 10px; background: #2a2720;
        color: #a39b8a; border: 1px solid #3a352c; border-radius: 6px;
        font-size: 11px; cursor: pointer; }
   .wahl-weg:hover { border-color: #7a4040; color: #e8705a; }
@@ -2971,6 +2996,14 @@ async function figurAnklicken(name) {
   figurWahlSchliessen();
 }
 
+const WAHL_TEXT = {
+  chase: "Delsyn ist am liebsten draussen. Als Pfadfinderleiter bleibt er auch dann ruhig, wenn andere schon die Geduld verlieren.",
+  logan: "Logan macht Musik und mag es nicht besonders, wenn Leute neugierig in seinem Leben herumstochern. Wenn er etwas zu sagen hat, sagt er es ohne viel Umschweife.",
+  figur3: "Gerda liebt Blumen, Gestaltung und laute Konzerte. Sie bemerkt oft, wenn es anderen nicht gut geht, und hat für vieles eine trockene Bemerkung parat.",
+  figur4: "Valentin arbeitet an der Kunst, mit möglichst wenig Aufwand das Beste für sich herauszuholen. Er hält sich für einen hervorragenden Charmeur.",
+  figur5: "Maryama hat einen grünen Daumen und liebt ein Leben draussen. Sie kümmert sich gern um Pflanzen, Tiere und Menschen, solange sie dabei auch ihre Freiheit behält.",
+  figur6: "Veronika ist Modedesignerin, Vampirin und leidenschaftliche Tänzerin. Sie hat ein Auge für Stil und weiss, was sie kann."
+};
 function wahlMalen() {
   wahlBau.gitter.innerHTML = "";
   Object.keys(FIGUREN).forEach((schluessel) => {
@@ -2983,7 +3016,7 @@ function wahlMalen() {
       (hatBild
         ? '<img src="' + satz.portrait + '" alt="">'
         : '<div class="wahl-klotz" style="background:' + satz.farbe + '"></div>') +
-      "</div>" + satz.name +
+      "</div><b>" + satz.name + "</b><p>" + (WAHL_TEXT[schluessel] || "") + "</p>" +
       (hatBild ? "" : "<small>noch ohne Bilder</small>");
     feld.onclick = () => figurAnklicken(schluessel);
     wahlBau.gitter.appendChild(feld);
@@ -3218,7 +3251,7 @@ function netzFigurMalen(a, raum, schrittDazu) {
 
   // Sprechblase, nur wenn man in Hörweite ist
   if (!film && a.satz && Date.now() < a.satzBis &&
-      (ADMIN || a.raum === raumNr && Math.abs(a.x - figur.x) < HOERWEITE)) {
+      (ADMIN || a.fuerMich && a.raum === raumNr || a.raum === raumNr && Math.abs(a.x - figur.x) < HOERWEITE)) {
     netzBlaseMalen(a.satz, x, y - h * kopfHoehe - (ADMIN ? h * .05 + 16 * (window.devicePixelRatio || 1) / massstabMerk : h * 0.12), h);
   }
 }
@@ -4494,7 +4527,7 @@ var schrittKlang = null, schrittRausch = null;   // var, weil schritt() schon vo
 var schrittPhase = -1, schrittFuss = 0;
 
 function schrittTon(stark) {
-  if (RUHIG) return;
+  if (RUHIG || typeof musikWahl !== "undefined" && !musikWahl.schritte) return;
   try {
     if (!schrittKlang) {
       schrittKlang = new (window.AudioContext || window.webkitAudioContext)();
@@ -4507,7 +4540,7 @@ function schrittTon(stark) {
     // Linker und rechter Fuss klingen leicht verschieden, keiner zweimal gleich
     schrittFuss = 1 - schrittFuss;
     const hoehe = (schrittFuss ? 1 : .9) * (.97 + Math.random() * .06);
-    const laut = stark * SCHRITT_LAUT * (.85 + Math.random() * .15);
+    const laut = stark * SCHRITT_LAUT * (typeof musikWahl === "undefined" ? 1 : Math.max(.001, musikWahl.schritte / 100)) * (.85 + Math.random() * .15);
     const abklingen = (quelle, wie, dauer) => {
       const g = k.createGain();
       g.gain.setValueAtTime(.00001, t);
@@ -4544,6 +4577,8 @@ function schrittHoeren() {
 <script src="hilfe.js"></script>
 <script src="film.js"></script>
 <script src="musik.js"></script>
+<script src="leben.js"></script>
+<script src="andenken.js"></script>
 <script src="zuschauen.js"></script>
 </body>
 </html>

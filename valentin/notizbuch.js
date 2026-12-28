@@ -106,7 +106,7 @@ function notizNeu(vorher, d) {
 
 function notizSeiten() {
   const name = (FIGUREN[MEINE_FIGUR] || {}).name || "", da = Object.keys(inventar).filter((k) => k.startsWith("fund-")).map((k) => k.slice(5)).filter((id) => FUNDE[id]);
-  const s = ['<div class="deckel">' + kritzel(HERZ, "#a5283a", "herz") + "<small>gehört</small><h2>" + name + '</h2><em>Finger weg!!</em>' + kritzel(GLAS, "#2d3b66", "glas") + "</div>",
+  const s = ['<div class="deckel">' + (FIGUREN[MEINE_FIGUR] ? '<img class="foto" src="' + FIGUREN[MEINE_FIGUR].portrait + '" alt="">' : "") + kritzel(HERZ, "#a5283a", "herz") + "<small>gehört</small><h2>" + name + '</h2><em>Finger weg!!</em>' + kritzel(GLAS, "#2d3b66", "glas") + "</div>",
     '<div class="anfang"><h3>Was ich noch weiss</h3><ul><li>Valentinsparty. Château Le Baux.</li><li>es gab Punsch</li><li><s>zwei</s> <s>drei</s> ??? Gläser</li><li><s>getanzt mit</s> &nbsp;keine Ahnung</li><li class="dick">und dann NICHTS mehr.</li></ul>' + kritzel(FRAGE, "#a5283a", "frage") +
       '<p class="stand">' + (da.length ? "bis jetzt gefunden: " + '<b>' + "<span>||||</span>".repeat(Math.floor(da.length / 5)) + "|".repeat(da.length % 5) + "</b>" : "bis jetzt gefunden: nichts. Umschauen!") + "</p></div>"];
   const r = RUNDE || {}, zeugen = r.zeugen || [];
@@ -168,7 +168,7 @@ function notizStil() {
   #notizbuch .ziffer i { font-style: normal; } #notizbuch .ziffer b { display: inline-block; min-width: 1.5em; line-height: 1.35em; text-align: center; font-size: 1.3em; border: .1em solid #b02a3c; border-radius: 48% 52% 45% 55% / 55% 46% 54% 45%; transform: rotate(-6deg); }
   #notizbuch .deckel { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transform: rotate(-2deg); }
   #notizbuch .deckel h2 { margin: .05em 0 .1em; font-size: 3.6em; line-height: .9; font-weight: 700; } #notizbuch .deckel small { font-size: 1.3em; } #notizbuch .deckel em { font: 1.5em Randnotiz, cursive; color: #b02a3c; border-bottom: .12em solid; }
-  #notizbuch .herz { width: 5em; margin-bottom: .6em; } #notizbuch .glas { width: 5em; margin-top: 1.1em; transform: rotate(14deg); }
+  #notizbuch .foto { width: 8.6em; height: 8.6em; margin-bottom: .5em; border: .45em solid #fbf7ea; border-bottom-width: 1.1em; box-shadow: 0 .2em .7em rgba(60,30,10,.45); transform: rotate(3.5deg); } #notizbuch .herz { width: 3em; margin: -1.6em 0 0 8em; } #notizbuch .glas { width: 5em; margin-top: 1.1em; transform: rotate(14deg); }
   #notizbuch .anfang { position: relative; height: 100%; padding-top: .6em; font-size: 1.12em; } #notizbuch ul { list-style: none; margin: .9em 0 0; padding: 0; }
   #notizbuch li { margin: 0 0 .62em; padding-left: 1.1em; position: relative; } #notizbuch li::before { content: "–"; position: absolute; left: 0; } #notizbuch li.dick { font-weight: 700; font-size: 1.25em; transform: rotate(-1.5deg); }
   #notizbuch s { text-decoration-color: #b02a3c; text-decoration-thickness: .13em; } #notizbuch .frage { position: absolute; right: .2em; bottom: 3.4em; width: 7em; transform: rotate(12deg); opacity: .85; }

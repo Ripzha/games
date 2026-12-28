@@ -14,7 +14,7 @@ const MUSIK_DATEI = "ton/morgen-danach.mp3", MUSIK_FACH = "valentin_musik";
 const MUSIK_BLENDE = 5;                  // Sekunden, in denen Ende und Anfang ineinander übergehen
 const MUSIK_RAETSEL = 0.55;              // Anteil in ruhigen Rätseln
 const MUSIK_STILL = ["toilette", "tv", "duft", "sauna", "angeln", "kochen", "malen", "truhe", "kissen", "pfau", "funk"];
-let musikWahl = { an: true, laut: 40 };
+let musikWahl = { an: true, laut: 40, schritte: 100, raetsel: 100, bewegt: true };
 try { musikWahl = Object.assign(musikWahl, JSON.parse(localStorage.getItem(MUSIK_FACH) || "{}")); } catch (e) {}
 let musik = null;                        // { k, summe, spieler: [{ ton, g }], jetzt }
 
@@ -71,20 +71,22 @@ function einstellungen() {
   if (notizGesperrt()) return;
   offenerPunkt = { einstellungen: true };
   Object.keys(tasten).forEach((t) => (tasten[t] = false));
-  const t = document.getElementById("tafel");
+  const t = document.getElementById("tafel"), regler = (k, name, min) => '<label class="regler"><span>' + name + '</span><input type="range" data-k="' + k + '" min="' + min + '" max="100" step="5"><b></b></label>';
   t.innerHTML = '<h2>Einstellungen</h2><p class="tag">Dein Gamertag <b></b> <button type="button">Ändern</button></p><div class="musik"><label><input type="checkbox"> Musik im Haus</label>' +
-    '<label class="regler"><span>Lautstärke</span><input type="range" min="5" max="100" step="5" aria-label="Lautstärke der Musik"><b></b></label></div><p class="leise"></p>';
-  const an = t.querySelector("[type=checkbox]"), laut = t.querySelector("[type=range]"), zahl = t.querySelector(".regler b"), sagt = t.querySelector(".leise");
+    regler("laut", "Musik", 5) + regler("schritte", "Schritte", 0) + regler("raetsel", "Töne in Rätseln", 20) +
+    '<label><input type="checkbox" class="bewegt"> Licht, Feuer und Blätter bewegen sich</label></div><p class="leise"></p>';
+  const an = t.querySelector("[type=checkbox]"), alle = [...t.querySelectorAll("[type=range]")], bewegt = t.querySelector(".bewegt"), sagt = t.querySelector(".leise");
   t.querySelector(".tag b").textContent = meinName();
   t.querySelector(".tag button").onclick = () => { fensterZu(); tagFragen(true); };
-  an.checked = musikWahl.an; laut.value = musikWahl.laut;
+  an.checked = musikWahl.an; bewegt.checked = musikWahl.bewegt; alle.forEach((r) => { r.value = musikWahl[r.dataset.k]; });
   const zeigen = () => {
-    zahl.textContent = laut.value + " %"; laut.disabled = !an.checked;
+    alle.forEach((r) => { r.nextSibling.textContent = r.value + " %"; }); alle[0].disabled = !an.checked;
     sagt.textContent = RUHIG ? "Der ruhige Modus ist an, darum bleibt die Musik aus. Du schaltest ihn in der Figurenauswahl um (Taste F)."
-      : "Am Klavier und bei Rätseln, die eigenen Ton haben oder gegen die Zeit laufen, ist die Musik von selbst still.";
+      : "Am Klavier und bei Rätseln, die eigenen Ton haben oder gegen die Zeit laufen, ist die Musik von selbst still. Die Töne in Rätseln lassen sich nur leiser stellen, weil du sie manchmal zum Lösen brauchst.";
   };
-  an.onchange = laut.oninput = () => {
-    musikWahl = { an: an.checked, laut: Number(laut.value) };
+  an.onchange = bewegt.onchange = t.querySelector(".musik").oninput = () => {
+    musikWahl = { an: an.checked, bewegt: bewegt.checked };
+    alle.forEach((r) => { musikWahl[r.dataset.k] = Number(r.value); });
     try { localStorage.setItem(MUSIK_FACH, JSON.stringify(musikWahl)); } catch (e) {}
     zeigen(); musikAn(); musikTakt();
   };
@@ -99,6 +101,7 @@ function einstellungen() {
     border: 1px solid #332f24; border-radius: 9px; cursor: pointer; } #einstellungen:hover { color: #f0c173; border-color: #5a4a1c; } #einstellungen svg { display: block; width: 20px; height: 20px; }
   #tafel .tag b { margin: 0 10px 0 6px; font-weight: 500; color: #f0c173; } #tafel .tag button { padding: 5px 12px; font-size: 13px; }
   #tafel .musik { margin: 4px 0 14px; } #tafel .musik label { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 15px; color: #ded6c2; cursor: pointer; }
+  #tafel .musik .regler span { width: 112px; }
   #tafel .musik input { accent-color: #f0c173; } #tafel .musik [type=checkbox] { width: 18px; height: 18px; } #tafel .musik [type=range] { flex: 1; min-width: 0; height: 26px; }
   #tafel .musik b { width: 48px; text-align: right; font-weight: 500; color: #f0c173; } #tafel .leise { font-size: 13px; color: #a39b8a; }`;
   document.head.appendChild(s);

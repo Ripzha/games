@@ -19,14 +19,14 @@ const HILFE = {
     ["Ich bin später eingestiegen oder war weg.", "Du kannst jederzeit aufholen, solange die Runde läuft. Deine eigenen Erinnerungen gehen der Reihe nach los. Bitte andere Spieler, dir bei Aufgaben zu helfen, auch wenn sie diese schon kennen."]
   ],
   "Einen Partner finden": [
-    ["Wie finde ich einen Partner?", "Geh zu einem Rätsel, drück W und wähle einen freien Mitspieler. Die Einladung nimmt er an oder lehnt sie ab. Wenn ihr beide bereit seid, beginnt das Spiel. Ihr könnt euch für jede Aufgabe neu zusammentun."],
+    ["Wie finde ich einen Partner?", "Geh zu einem Rätsel, drück W und wähle einen freien Mitspieler. Die Einladung nimmt er an oder lehnt sie ab. Wenn ihr beide bereit seid, beginnt das Spiel. Ihr müsst keine festen Teams bilden. Frag jemanden, der gerade Zeit hat, und löst ein Rätsel zu zweit. Auch wer die Aufgabe schon kennt, darf dir helfen. Deine eigenen Funde und Erinnerungen erhältst du trotzdem. Seid ihr zu dritt, wechselt euch ab, damit jeder mal dran ist."],
     ["Wir sind zu dritt. Was jetzt?", "Immer zwei spielen. Der Dritte kann sich umsehen, Hinweise lesen oder warten. Danach kann er mit einem von euch zum nächsten Rätsel. Wechselt euch ab, dann kommt jeder an die Reihe."],
     ["Wir sind vier, fünf oder sechs Leute.", "Ihr könnt gleichzeitig in verschiedenen Zweierpaaren spielen. Bei einer ungeraden Zahl bleibt jemand vorübergehend frei. Ihr müsst nicht bei denselben Paaren bleiben."],
     ["Ich bin allein im Haus.", "Ohne zweiten echten Spieler kannst du noch kein Rätsel abschliessen. Du kannst dich aber schon umsehen, deine Funde lesen und mich ausfragen."],
     ["Wen kann ich gerade einladen?", () => {
       const l = Object.values(netzAndere).filter((a) => FIGUREN[a.figur]);
       if (!l.length) return "Gerade ist ausser dir niemand da.";
-      return l.map((a) => (partnerWoran(a) || a.name + " ist frei.").replace(/[«»]/g, "")).join(" ");
+      return l.map((a) => (partnerWoran(a) || a.name + (a.lust ? " sucht gerade jemanden für ein Rätsel." : " ist frei.")).replace(/[«»]/g, "")).join(" ");
     }],
     ["Warum kann ich manche Figuren nicht einladen?", "Sie gehören zur Feier, aber gerade werden sie von niemandem gespielt. Für ein Rätsel brauchst du jemanden, der online ist und tatsächlich mitmacht."],
     ["Mein Partner hat die Aufgabe schon gelöst.", "Das macht nichts, er darf dir helfen. Du bekommst deinen ersten Fund und deine freigeschalteten persönlichen Hinweise. Für ihn ist der Fund bereits erledigt, also bekommt er ihn nicht zweimal."],
@@ -94,7 +94,7 @@ function barWasJetzt() {
   if (!da.length) s.push("Du bist gerade allein im Haus. Sieh dich um, lies deine Funde und komm wieder, sobald jemand da ist.");
   else if (!frei.length) s.push("Alle anderen spielen gerade. Schau dich um, bis jemand frei ist.");
   else s.push((frei.length === 1 ? frei[0].name + " ist" : frei.map((a) => a.name).join(" und ") + " sind") + " gerade frei.");
-  if (r.wartet > 0) s.push("Deine Hinweise für diesen Akt hast du alle. Weitere Rätsel zählen schon für den nächsten.");
+  if (r.wartet > 0) s.push("Du hast deine Erinnerungen für diesen Akt gesammelt. Du kannst noch offene Funde suchen, anderen bei ihren Rätseln helfen oder die bisherigen Spuren miteinander vergleichen.");
   if (vorschlag) s.push("Noch nicht gelöst hast du zum Beispiel " + wo(vorschlag) + ".");
   else s.push("Du hast alles gelöst, was dir offensteht. Du kannst anderen helfen und deine Funde vergleichen.");
   const f = hilfeFehlt();

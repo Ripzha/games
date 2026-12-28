@@ -10,9 +10,8 @@
 //    Seite: ihr Aufbau ohne Skripte und dazu die gezeichneten Flächen als
 //    Bilder. Andere Fenster und Programme kommen nie mit.
 //
-//    Nie übertragen werden Passwörter und das, was laut Spiel nur der
-//    Spieler selbst sieht (GEHEIM): Notizbuch, Erinnerungen,
-//    Beobachtungen, Stimmen und das persönliche Ergebnis.
+//    Nie übertragen werden Passwörter. Alles andere sieht die Spielleitung,
+//    auch Notizbuch und Stimmen. So hat Knox es am 29.12.2026 entschieden.
 //
 //    Wer zuschauen darf, entscheidet die Datenbank (zuschauen.sql). Den
 //    Namen des Kanals erfahren nur die Spielleitung und dieser Spieler.
@@ -28,7 +27,6 @@
 "use strict";
 const SCHAU_WEGE = { iceServers: [{ urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] }] };
 const SCHAU_DIREKT = { takt: 170, breit: 900, guete: .55 }, SCHAU_FUNK = { takt: 1500, breit: 620, guete: .4 };
-const GEHEIM = "#notizbuch .buch, #runde-karte .lohn.privat, #runde-karte .eigen, #runde-karte .leute, #runde-karte .leitung";
 
 // Wartet, bis alle Wege gesammelt sind, dann reicht eine einzige Nachricht
 const schauGesammelt = (pc) => new Promise((fertig) => {
@@ -132,9 +130,6 @@ function schauSeite(doc, weg, s, m, art) {
       if (el.type === "checkbox") k.toggleAttribute("checked", el.checked);
     }
   });
-  if (!weg) klon.querySelectorAll(GEHEIM).forEach((k) => {
-    k.innerHTML = '<p style="margin:auto;padding:24px;text-align:center;font:15px sans-serif">Das sieht nur ' + (FIGUREN[MEINE_FIGUR] || {}).name + ".</p>";
-  });
   fort.forEach((k) => k.remove());
   const h = klon.outerHTML, g = win.innerWidth + "x" + win.innerHeight;
   if (s.seiten[weg] === h + g) return;
@@ -167,7 +162,12 @@ if (ADMIN) (function schauAdmin() {
   #admin-maus { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid #f0c173; border-radius: 50%; background: rgba(240,193,115,.25); display: none; pointer-events: none; transition: left .15s, top .15s; }
   #admin-tor { max-width: 380px; margin: 60px auto; padding: 22px 24px; background: #131210; border: 1px solid #5a4a1c; border-radius: 12px; } #admin-tor h2 { margin: 0 0 6px; font-size: 19px; font-weight: 500; color: #f0c173; }
   #admin-tor p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; } #admin-tor input { width: 100%; margin: 0 0 10px; padding: 9px 11px; background: #0c0b09; color: #ded6c2; border: 1px solid #3a352c; border-radius: 7px; font: 16px sans-serif; } #admin-tor .sagt { color: #e8907a; min-height: 20px; margin: 0; }
-  body.zu #buehne, body.zu #admin-leute, body.zu #admin-schau { display: none; }
+  #admin-stand { margin: 16px 0 0; font-size: 14px; color: #ded6c2; } #admin-stand h2 { margin: 0 0 8px; font-size: 17px; font-weight: 500; color: #f0c173; } #admin-stand .tab { overflow-x: auto; }
+  #admin-stand table { width: 100%; border-collapse: collapse; } #admin-stand th { padding: 6px 10px; text-align: left; font-size: 12px; font-weight: 500; color: #a39b8a; } #admin-stand td { padding: 8px 10px; border-top: 1px solid #262218; vertical-align: top; }
+  #admin-stand td b { font-weight: 500; color: #f0c173; } #admin-stand .frei td, #admin-stand .frei b, #admin-stand .spaeter { color: #7d766a; } #admin-stand .ja { color: #8fd49a; } #admin-stand .nein { color: #e8b07a; }
+  #admin-stand summary { cursor: pointer; } #admin-stand details p { max-width: 380px; margin: 6px 0; font-size: 13px; line-height: 1.45; } #admin-stand details i { font-style: normal; color: #a39b8a; } #admin-stand .leise { font-size: 13px; color: #a39b8a; } #admin-stand .warnt { color: #e8907a; font-weight: 500; }
+  #admin-stand button { padding: 4px 10px; background: transparent; color: #a39b8a; border: 1px solid #3a352c; border-radius: 6px; font: inherit; font-size: 13px; cursor: pointer; } #admin-stand .weiter { padding: 8px 16px; background: #3a2f12; color: #f0c173; border-color: #5a4a1c; font-size: 14px; }
+  body.zu #admin-stand, body.zu #buehne, body.zu #admin-leute, body.zu #admin-schau { display: none; }
   @media (max-width: 760px) { #admin-leute { grid-template-columns: repeat(3, minmax(0, 1fr)); } }`;
   document.head.appendChild(s);
   document.body.classList.add("admin");
@@ -177,10 +177,11 @@ if (ADMIN) (function schauAdmin() {
   leute.id = "admin-leute"; feld.id = "admin-schau";
   feld.innerHTML = '<div id="admin-kopf"><b></b><span></span><button type="button">Zurück zum Haus</button></div><div id="admin-feld"></div>';
   $("buehne").before(leute, feld);
+  const stand = document.createElement("div"); stand.id = "admin-stand"; $("buehne").after(stand);
   // Hier läuft keine Figur, also hört das Haus auf keine Taste
   ["keydown", "keyup"].forEach((art) => addEventListener(art, (e) => {
     if (art === "keydown" && e.key === "Escape") zu();
-    if (!e.target.closest || !e.target.closest("#admin-tor")) e.stopImmediatePropagation();
+    if (!e.target.closest || !e.target.closest("#admin-tor, #admin-stand")) e.stopImmediatePropagation();
   }, true));
 
   // ---------- Wer ist gerade wo ----------
@@ -211,6 +212,55 @@ if (ADMIN) (function schauAdmin() {
   }, 400);
   setInterval(belegungLaden, 60000);
 
+  // ---------- Fortschritt und Aktwechsel ----------
+  // Nur Zahlen. Wer pausiert, zählt beim Aktwechsel nicht mit, unbesetzte Figuren auch nicht.
+  let lage0 = null, sicher = false, sagtStand = "";
+  const vor = (s) => (s < 90 ? "gerade eben" : s < 5400 ? "vor " + Math.round(s / 60) + " Min." : s < 129600 ? "vor " + Math.round(s / 3600) + " Std." : "vor " + Math.round(s / 86400) + " Tagen");
+  const jeAkt = (n) => [1, 2, 3].map((a) => Math.max(0, Math.min(3, n - 3 * (a - 1))) + "/3");
+  async function rufen(wie, was) {
+    try { const { data, error } = await inventarKlient.rpc(wie, Object.assign({ p_sitzung: meineSchluessel[LEITUNG] }, was)); return error ? null : data; } catch (e) { return null; }
+  }
+  async function standHolen() {
+    if (!meineSchluessel[LEITUNG] || document.visibilityState === "hidden") return;
+    const l = await rufen("valentin_uebersicht", {});
+    if (l) { lage0 = l; standMalen(); }
+  }
+  const brauchtZeit = () => Object.keys(FIGUREN).filter((f) => lage0.spieler[f] && !lage0.spieler[f].pausiert && lage0.spieler[f].hinweise < 3 * lage0.akt);
+  function standMalen() {
+    const l = lage0, spielt = Object.keys(FIGUREN).filter((f) => l.spieler[f]), dabei = spielt.filter((f) => !l.spieler[f].pausiert), offen = brauchtZeit(), wahl = !l.phase.startsWith("akt") && l.phase !== "ende";
+    const alle = Object.keys(FUNDE), zeile = (f) => {
+      const s = l.spieler[f], a = da(f), name = "<td><b>" + fzeichen(wer(f)) + "</b></td>";
+      if (!s) return "<tr class='frei'>" + name + "<td colspan='8'>noch frei, zählt nicht mit</td></tr>";
+      const bereit = s.hinweise >= 3 * l.akt, je = jeAkt(s.hinweise), geloest = s.funde.filter((id) => FUNDE[id]);
+      return "<tr" + (s.pausiert ? " class='frei'" : "") + ">" + name + "<td>" + (s.pausiert ? "pausiert" : a ? "online" : "offline, " + vor(s.gesehen)) + "</td><td>" + new Date(s.dabei).toLocaleDateString("de-CH", { day: "numeric", month: "numeric" }) + "</td>" +
+        je.map((t, i) => "<td class='" + (i >= l.akt ? "spaeter" : t === "3/3" ? "ja" : "nein") + "'>" + t + "</td>").join("") +
+        "<td><details data-f='" + f + "'" + (auf0.has(f) ? " open" : "") + "><summary>" + geloest.length + " von " + alle.length + "</summary><p><i>Gelöst:</i> " + (geloest.map((id) => FUNDE[id].name).join(", ") || "nichts") + "</p><p><i>Offen:</i> " + alle.filter((id) => !geloest.includes(id)).map((id) => FUNDE[id].name).join(", ") + "</p></details></td>" +
+        "<td>" + (s.funde.includes("tuer") ? "offen" : s.funde.includes("tuercode") ? "Code gelöst" : "zu") + "</td><td>" + (wahl ? (s.gestimmt ? "hat abgestimmt" : "Stimme fehlt") : bereit ? "bereit" : "braucht noch Zeit") +
+        " <button type='button' data-p='" + f + "'>" + (s.pausiert ? "wieder dabei" : "pausieren") + "</button></td></tr>";
+    };
+    const fehltStimme = wahl ? dabei.filter((f) => !l.spieler[f].gestimmt) : [], warnt = wahl ? fehltStimme : offen, w = WEITER[l.phase];
+    stand.innerHTML = "<h2>" + PHASE_NAME[l.phase] + " · " + (wahl ? dabei.length - fehltStimme.length + " von " + dabei.length + " haben abgestimmt" : dabei.length - offen.length + " von " + dabei.length + " bereit") + "</h2>" +
+      "<div class='tab'><table><tr><th>Spieler</th><th>Zuletzt</th><th>Dabei seit</th><th>Akt 1</th><th>Akt 2</th><th>Akt 3</th><th>Rätsel</th><th>Tür</th><th>Stand</th></tr>" + Object.keys(FIGUREN).map(zeile).join("") + "</table></div>" +
+      "<p class='leise'>Die Zahlen je Akt gelten für eigene Erinnerungen und für Beobachtungen, beide kommen immer zusammen. Rollen und Texte stehen hier nicht.</p>" +
+      (w ? "<p>" + (sicher ? (warnt.length ? "<b class='warnt'>" + warnt.map((f) => fzeichen(wer(f))).join(", ") + (warnt.length === 1 ? " ist" : " sind") + " noch nicht so weit.</b> " : "") + "Das gilt sofort für alle und lässt sich nicht zurücknehmen. " : "") +
+        "<button type='button' class='weiter'>" + (sicher ? "Ja, " + w : w) + "</button>" + (sicher ? " <button type='button' class='doch'>Doch nicht</button>" : "") + "</p>" : "") + (sagtStand ? "<p>" + sagtStand + "</p>" : "");
+    stand.querySelectorAll("[data-p]").forEach((b) => { b.onclick = async () => { b.disabled = true; await rufen("valentin_pause", { p_figur: b.dataset.p, p_an: !l.spieler[b.dataset.p].pausiert }); standHolen(); }; });
+    stand.querySelectorAll("details").forEach((d) => { d.ontoggle = () => { if (d.open) auf0.add(d.dataset.f); else auf0.delete(d.dataset.f); }; });
+    const weiter = stand.querySelector(".weiter"), doch = stand.querySelector(".doch");
+    if (doch) doch.onclick = () => { sicher = false; standMalen(); };
+    if (weiter) weiter.onclick = async () => {
+      if (!sicher) { sicher = true; sagtStand = ""; standMalen(); return; }
+      sicher = false; weiter.disabled = true;
+      const wie = await rufen("valentin_leitung", { p_was: "weiter", p_von: l.phase });
+      sagtStand = wie === "ok" ? "" : wie === "leer" ? "Es hat noch niemand abgestimmt." : wie === "veraltet" ? "Es war schon weitergeschaltet." : "Das hat gerade nicht geklappt.";
+      if (wie === "ok" && netzKanal) try { netzKanal.send({ type: "broadcast", event: "runde", payload: {} }); } catch (e) {}
+      await standHolen(); if (lage0) standMalen();
+    };
+  }
+  const auf0 = new Set();
+  setTimeout(standHolen, 1200);
+  setInterval(() => { if (!sicher) standHolen(); }, 15000);
+
   // ---------- Figuren im Haus anklicken ----------
   function unter(e) {
     const r = leinwand.getBoundingClientRect(), d = leinwand.width / r.width, H = leinwand.height, L = lage(), m = massstabMerk;
@@ -240,7 +290,7 @@ if (ADMIN) (function schauAdmin() {
       e.preventDefault();
       const wie = await figurAnmelden(LEITUNG, tor.querySelector("[type=password]").value);
       if (wie !== "ok") { tor.querySelector(".sagt").textContent = ANMELDE_GRUND[wie] || ANMELDE_GRUND.offline; return; }
-      tor.remove(); tor = null; document.body.classList.remove("zu"); groesseAnpassen();
+      tor.remove(); tor = null; document.body.classList.remove("zu"); groesseAnpassen(); standHolen();
     };
     $("huelle").appendChild(tor);
   }

@@ -289,7 +289,7 @@ var FUNDE = {
     gut: "Die Tür ist offen.",
     titel: "Die Klinke",
     text: "Neben der Klinke sind mehrere Fingerabdrücke und ältere Schuhspuren im Staub zu sehen. Die Tür ist nicht verriegelt worden; sie ist lediglich mit dem Zahlenschloss ins Schloss gefallen.",
-    regel: "Mit den Pfeilen neben den Rädern stellst du die Zahlen ein, alle liegen zwischen 1 und 9. Ein Bild wählst du per Klick oder mit den Zifferntasten. Stimmt etwas nicht, erfahrt ihr nur, wie viele Räder falsch stehen.",
+    regel: "Mit den Pfeilen neben den Rädern stellst du die Zahlen ein, alle liegen zwischen 1 und 9. Ein Bild wählst du per Klick oder mit den Zifferntasten. Stimmt etwas nicht, klemmt die Klinke ein paar Sekunden. Welches Rad falsch steht, verrät sie nicht. Beim dritten Mal verstellt sich das Schloss, und ihr bekommt neue Fragen.",
     hilfe: "Für den Code sammelt jeder seine vier Ziffernfunde. Beim zweiten Schloss lest ihr euch die Fragen vor. Der Partner schaut durchs Schlüsselloch nach und nennt die Anzahl. Wenn ihr beide fertig seid, drückt gemeinsam die Klinke.",
     bar: "Die Tür sieht ganz normal aus. Wahrscheinlich stand sie gestern offen und ist später zugefallen."
   },

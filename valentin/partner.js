@@ -21,6 +21,7 @@ const EINL_GILT = 45000;                 // so lange steht eine Einladung offen
 let einlMein = null;                     // { an, id, name, seit }  von mir
 let einlDa = [];                         // { von, id, name, seit }  an mich
 let einlBau = null, partnerSpielt = null;
+let partnerLust = false;                 // «Für ein Rätsel verfügbar», freiwillig
 
 const partnerImSpiel = () => klavierOffen || ttOffen || automatOffen || aufgabeOffen || labyrinthOffen;
 const partnerRaetsel = (id) => id === "tischtennis" || !!FUNDE[id];
@@ -29,7 +30,9 @@ const partnerPunkt = (p, id) => p.aufgabe === id || (id === "klavier" && p.klavi
 const partnerRaum = (id) => RAEUME.find((r) => (r.punkte || []).some((p) => partnerPunkt(p, id)));
 
 function partnerStand() {
+  if (partnerImSpiel()) partnerLust = false;               // hat jemanden gefunden
   return {
+    lust: partnerLust,
     tut: partnerImSpiel() ? { a: partnerSpielt && partnerSpielt.id || "", m: partnerSpielt && partnerSpielt.name || "" }
       : lobbyOffen && lobbyZustand ? { w: lobbyZustand.raum } : null,
     zu: hatFund("tuer") ? 2 : hatFund("tuercode") ? 1 : 0,
@@ -168,8 +171,8 @@ function partnerListe(z) {
     const woran = a.hier ? "" : partnerWoran(a), zugang = partnerZugang(z.raum, a.zu || 0, a.name), grund = woran || zugang;
     if (grund) return { rang: 5, html: '<li class="weg"><span>' + name + "<small>" + fzeichen(grund) + '</small></span><span class="stand">' + (woran ? "im Rätsel" : "gesperrt") + "</span></li>" };
     frei++;
-    const wahl = meiner === a.id, kennt = partnerKennt(a, z.raum) ? "<small>kennt es schon und kann dir helfen</small>" : "";
-    return { rang: a.will ? 0 : a.hier ? 1 : 2, html: '<li data-id="' + a.id + '" class="waehlbar' + (wahl ? " ich" : "") + '"><span>' + name + kennt +
+    const wahl = meiner === a.id, lust = a.lust ? "<small style='color:#8fd49a'>möchte gerade ein Rätsel spielen</small>" : "", kennt = partnerKennt(a, z.raum) ? "<small>kennt es schon und kann dir helfen</small>" : "";
+    return { rang: a.will ? 0 : a.hier ? 1 : a.lust ? 1.5 : 2, html: '<li data-id="' + a.id + '" class="waehlbar' + (wahl ? " ich" : "") + '"><span>' + name + lust + kennt +
       '</span><span class="stand ja">' + (wahl ? "eingeladen · zurückziehen" : a.will ? "will mit dir · annehmen" : a.hier ? "wartet hier · auswählen" : "frei · einladen") + "</span></li>" };
   });
   return { html: zeilen.sort((a, b) => a.rang - b.rang).map((q) => q.html).join(""), frei, da };

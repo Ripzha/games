@@ -11,20 +11,24 @@
 <script src="funde.js"></script>
 <script src="gemeinsam.js"></script>
 <script>
+// Raten soll sich nicht lohnen: Klemmt die Klinke, sagt das Schloss nur,
+// dass etwas nicht stimmt, und steht ein paar Sekunden still. Beim dritten
+// Mal verstellt es sich und fragt nach anderen Dingen.
+//
 // Eine Tür mit sechs Zahlenrädern. Zu jedem Rad gehört eine Frage, etwas
 // im Haus zu zählen. Die Fragen liest der eine, der andere schaut durch
 // ein Schlüsselloch in die Räume. Man sieht immer nur einen kleinen
 // Ausschnitt und muss den richtigen Raum erst finden.
-//   Die Zahlen sind auf den Raumbildern nachgezählt. Wird ein Bild
+//   Die Zahlen hat Knox am 29.12.2026 auf den Raumbildern nachgezählt. Wird ein Bild
 //   ausgetauscht, müssen sie neu stimmen.
 const RAUM = {
   salon: ["salon.jpg", [["Über einer Bar und zwei Sofas hängen grosse Lampen. Wie viele?", 3], ["Vor einer langen Theke stehen Hocker. Wie viele?", 4], ["In einem roten Raum stehen Sessel mit Streifen. Wie viele?", 2]]],
   schlafzimmer: ["schlafzimmer.jpg", [["Zwei Löwen schauen auf ein Bett. Wie viele Flammen hat der Leuchter darüber?", 6]]],
-  bambusbad: ["bambusbad.jpg", [["Über einer schwarzen Wanne liegen gefaltete Handtücher. Wie viele?", 5], ["Neben einer Dusche steht ein Tischchen mit grossen Bechern. Wie viele?", 3]]],
+  bambusbad: ["bambusbad.jpg", [["Über einer schwarzen Wanne liegen gefaltete Handtücher. Wie viele?", 4], ["Neben einer Dusche steht ein Tischchen mit grossen Zylindern. Wie viele?", 3]]],
   rotes: ["rotes-zimmer.jpg", [["An einem Leuchter stecken rote Kerzen. Wie viele davon brennen?", 4]]],
   spielzimmer: ["spielzimmer.jpg", [["Über einem Kamin sind hohe Fenster nebeneinander. Wie viele?", 4], ["Auf dem Boden, ganz am Rand, liegen Bälle. Wie viele?", 2]]],
-  kueche: ["kueche.jpg", [["Auf einer Kochinsel steht ein Tablett mit Fläschchen. Wie viele?", 3], ["Nicht weit von einem Herd steht ein grünes Sofa. Wie viele Kissen liegen darauf?", 3]]],
-  garten: ["garten.jpg", [["Draussen steht ein Tisch. Wie viele Stühle und Bänke sind es zusammen?", 4], ["Zwischen Blumen leuchten Laternen. Wie viele?", 2]]],
+  kueche: ["kueche.jpg", [["Auf einer Kochinsel steht ein Tablett mit gleich grossen Behältern. Wie viele?", 3], ["Nicht weit von einem Herd steht ein grünes Sofa. Wie viele Kissen liegen darauf?", 4]]],
+  garten: ["garten.jpg", [["Draussen steht ein Tisch. Wie viele Stühle und Bänke sind es zusammen?", 4], ["Zwischen Blumen leuchten Lampen. Wie viele?", 2]]],
   bad: ["bad.jpg", []]
 };
 const ORTE = Object.keys(RAUM), LOCH = { x: 30, y: 60, b: 560, h: 330 }, R = 92, BREIT = 1700;
@@ -34,16 +38,17 @@ const meine = (s) => (A.allein ? s.raum[0].concat(s.raum[1]) : s.raum[A.seite]);
 let wahl = 0, blick = [280, 165];
 A.starten({
   id: "tuer", titel: FUNDE.tuer.name, chatImmer: true, chatText: "Was siehst du durchs Schlüsselloch?", bild: ["geheimraum.jpg", 60, 14, 10, 40], dunkel: .9,
-  neu() {
+  neu() { return this.frisch(); },
+  frisch() {
     const l = A.mischen(ORTE.filter((o) => o !== "bad")), raum = [l.slice(0, 3), l.slice(3, 6)], rad = [];
     raum.forEach((q, k) => q.forEach((o) => { const [f, n] = RAUM[o][1][A.zufall(RAUM[o][1].length)]; rad.push({ f, n, wer: 1 - k, w: 1 }); }));   // k sieht, der andere fragt
-    const rest = A.mischen([l[6], "bad"]); return { raum: raum.map((q, k) => A.mischen(q.concat(rest[k]))), rad: A.mischen(rad), ja: [false, false], falsch: 0, wieviel: 0, zug: 0, auf: 0 };
+    const rest = A.mischen([l[6], "bad"]); return { raum: raum.map((q, k) => A.mischen(q.concat(rest[k]))), rad: A.mischen(rad), ja: [false, false], falsch: 0, versuche: 0, neu: 0, zug: 0, auf: 0 };
   },
   anfang() { wahl = 0; },
-  schritt(s, dt) { if (s.falsch) s.falsch = Math.max(0, s.falsch - dt); if (s.auf) { s.auf += dt; if (s.auf > 2.6) s.fertig = "gut"; } },
+  schritt(s, dt) { if (s.falsch) { s.falsch = Math.max(0, s.falsch - dt); if (!s.falsch && s.versuche >= 3) { Object.assign(s, this.frisch(), { neu: 6 }); return; } } if (s.neu) s.neu = Math.max(0, s.neu - dt); if (s.auf) { s.auf += dt; if (s.auf > 2.6) s.fertig = "gut"; } },
   tu(s, wer, z) {
-    if (s.auf) return; if (s.rad[z.i] && z.d) { s.rad[z.i].w = (s.rad[z.i].w - 1 + Math.sign(z.d) + 9) % 9 + 1; s.ja = [false, false]; s.zug++; }
-    if (z.ja) { s.ja[wer] = !s.ja[wer]; if (A.allein ? s.ja[wer] : s.ja[0] && s.ja[1]) { s.wieviel = s.rad.filter((r) => r.w !== r.n).length; s.ja = [false, false]; if (s.wieviel) s.falsch = 4; else s.auf = .01; } }
+    if (s.auf || s.falsch) return; if (s.rad[z.i] && z.d) { s.rad[z.i].w = (s.rad[z.i].w - 1 + Math.sign(z.d) + 9) % 9 + 1; s.ja = [false, false]; s.zug++; }
+    if (z.ja) { s.ja[wer] = !s.ja[wer]; if (A.allein ? s.ja[wer] : s.ja[0] && s.ja[1]) { const zu = s.rad.some((r) => r.w !== r.n); s.ja = [false, false]; if (zu) { s.falsch = 6; s.versuche++; } else s.auf = .01; } }
   },
   zieh(x, y) { if (A.drin(LOCH, x, y)) blick = [x - LOCH.x, y - LOCH.y]; },
   druck(x, y) { this.zieh(x, y); const s = A.s; meine(s).forEach((o, i) => { if (A.drin(BILD(s, i), x, y)) { wahl = i; A.ton(500, .06, "square", .04); } }); s.rad.forEach((r, i) => { if (A.drin(AUF(i), x, y)) A.tu({ i, d: -1 }); if (A.drin(AB(i), x, y)) A.tu({ i, d: 1 }); }); if (A.drin(KLINKE, x, y)) A.tu({ ja: 1 }); },
@@ -62,7 +67,7 @@ A.starten({
       if (mein) { c.font = "14px sans-serif"; const w = r.f.split(" "), z = [""]; w.forEach((q) => { const n = z[z.length - 1] ? z[z.length - 1] + " " + q : q; if (c.measureText(n).width > 200) z.push(q); else z[z.length - 1] = n; }); const g = z.length > 3 ? 12.5 : 14; if (z.length > 3) { z.length = 0; z.push(""); c.font = "12.5px sans-serif"; w.forEach((q) => { const n = z[z.length - 1] ? z[z.length - 1] + " " + q : q; if (c.measureText(n).width > 204) z.push(q); else z[z.length - 1] = n; }); } z.forEach((q, n) => A.text(q, 758, k.y + 32 + (n - (z.length - 1) / 2) * (g + 3), g, "#efe4cc", "left")); }
       else A.text("Die Frage dazu hat " + A.er + ".", 758, k.y + 32, 14, "#8d826e", "left");
     });
-    A.knopf(KLINKE, "Klinke drücken", s.ja[A.seite]); if (!A.allein && s.ja[1 - A.seite]) A.text(A.er + " drückt schon.", 795, 470, 14, "#8fd49a"); if (s.falsch) A.text(s.wieviel === 1 ? "Es klemmt. Ein Rad steht falsch." : "Es klemmt. " + s.wieviel + " Räder stehen falsch.", 300, 540, 18, "#ef9a86", "center", true);
+    A.knopf(KLINKE, "Klinke drücken", s.ja[A.seite]); if (!A.allein && s.ja[1 - A.seite]) A.text(A.er + " drückt schon.", 795, 470, 14, "#8fd49a"); if (s.falsch) A.text(s.versuche >= 3 ? "Es klemmt wieder. Das Schloss verstellt sich …" : "Es klemmt. Etwas stimmt noch nicht. Zählt nochmals nach.", 300, 540, 17, "#ef9a86", "center", true); else if (s.neu) A.text("Neue Fragen, neue Räume. Fangt nochmals an zu zählen.", 300, 540, 17, "#f0c173", "center", true);
     if (s.auf) A.meldung("Klack, klack, klack", "Die Tür springt auf.");
   }
 });

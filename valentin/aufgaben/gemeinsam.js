@@ -53,7 +53,7 @@ var A = (function () {
     host: !KANAL || String(ICH) < String(PARTNER),
     seite: !KANAL || String(ICH) < String(PARTNER) ? 0 : 1,
     FARBE: ["#8cc3e6", "#f0c173"],
-    RUHIG: q.get("ruhig") === "1",
+    RUHIG: q.get("ruhig") === "1", LAUT: Math.max(.2, Math.min(1, Number(q.get("toene") || 100) / 100)),
     figur: [], er: (q.get("partnername") || "der andere").slice(0, 20)
   };
   A.figur[A.seite] = q.get("figur") || "chase";
@@ -292,7 +292,7 @@ var A = (function () {
       const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
       o.type = art || "sine"; o.frequency.setValueAtTime(f, t);
       if (bis) o.frequency.exponentialRampToValueAtTime(bis, t + dauer);
-      g.gain.setValueAtTime((laut || .12) * (A.RUHIG ? .4 : 1), t); g.gain.exponentialRampToValueAtTime(.0001, t + dauer);
+      g.gain.setValueAtTime((laut || .12) * (A.RUHIG ? .4 : 1) * A.LAUT, t); g.gain.exponentialRampToValueAtTime(.0001, t + dauer);
       o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dauer);
     } catch (e) {}
   };

@@ -335,7 +335,8 @@ function klTon(freq, dauerMs, leise, staerkeMal) {
   filter.type = "lowpass";
   filter.frequency.value = 3200;
   filter.Q.value = 0.5;
-  filter.connect(c.destination);
+  const stark = c.createGain(); stark.gain.value = Math.max(.2, Math.min(1, Number(adresse.get("toene") || 100) / 100));
+  filter.connect(stark); stark.connect(c.destination);
   const laut = (leise ? 0.45 : 1) * (staerkeMal === undefined ? 1 : staerkeMal / 0.45);
   // Grundton und zwei Obertöne, das klingt nach Klavier genug
   [[1, 0.20], [2, 0.07], [3, 0.025]].forEach(([mal, staerke]) => {
