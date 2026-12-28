@@ -301,7 +301,7 @@ pruefe(roh.includes("const malenAllein = malen;") && roh.includes("const sagenAl
        "Zeichnen und Sprechen sind eingehängt, ohne das Bestehende zu \u00e4ndern");
 pruefe(roh.includes("  netzAndereImRaum(raum);\n  vordergrundAllein(raum);"),
        "die anderen werden im Raum gezeichnet, nicht auf dem Bildschirm");
-pruefe(roh.includes("function netzFigurMalen(a, raum)"),
+pruefe(roh.includes("function netzFigurMalen(a, raum, schrittDazu)"),
        "die fremde Figur bekommt den Raum mitgegeben");
 pruefe(roh.includes("if (!NETZ_SCHLUESSEL ||"),
        "ohne Schl\u00fcssel startet nichts und das Spiel l\u00e4uft allein weiter");

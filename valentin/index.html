@@ -1373,6 +1373,8 @@ function nachbar(i, richtung) {
 // ======================================================================
 let raumNr = 0;
 const figur = { x: 50, blickt: 1, schritt: 0 };
+let andereJetzt = [];                   // Mitspieler und Figuren ohne Spieler
+let andereBereit = false;               // das erste Bild kommt, bevor das Netz geladen ist
 let blenden = 0, blendZiel = null;
 let letzteBewegung = Date.now();
 let weite = 0;
@@ -1635,6 +1637,7 @@ function malen(untaetig) {
   stift.setTransform(massstab, 0, 0, massstab,
                      B / 2 - kameraX * massstab, H / 2 - kameraY * massstab);
 
+  if (andereBereit) andereVorbereiten();
   RAEUME.forEach((raum, i) => {
     // Alles malen, was gerade im Bild liegt
     const links = (L.x[i] - kameraX) * massstab + B / 2;
@@ -1667,6 +1670,7 @@ function malen(untaetig) {
     }
     stift.restore();
   });
+  uebergaengeMalen();
 
   stift.setTransform(1, 0, 0, 1, 0, 0);
   if (blendZiel) {
@@ -1846,8 +1850,8 @@ function zeichenMalen(raum) {
   const f = bereich(raum);
   const nahe = nahePunkte();
   (raum.punkte || []).forEach((p) => {
-    // Streifen auf dem Boden sichtbar machen
-    if (p.von !== undefined) {
+    // Der Streifen am Boden, auf dem ein Punkt reagiert: nur im Bearbeiten zu sehen
+    if (editModus && p.von !== undefined) {
       const sx = f.x + (p.von / 100) * f.b;
       const sb = ((p.bis - p.von) / 100) * f.b;
       const sy = f.y + ((raum.boden - 1.5) / 100) * f.h;
@@ -3040,6 +3044,7 @@ function netzStarten() {
       if (d.figur && d.figur === MEINE_FIGUR) return;
       const alt = netzAndere[id] || {};
       neu[id] = Object.assign({ x: 50, raum: 0, blickt: 1, hoch: 0, schritt: 0 }, alt, d);
+      if (alt.posZeit && Date.now() - alt.posZeit < 3000) neu[id].raum = alt.raum;
     });
     netzAndere = neu;
     if (wahlOffen) wahlMalen();
@@ -3049,6 +3054,7 @@ function netzStarten() {
     if (!payload || payload.id === netzIch) return;
     const a = netzAndere[payload.id] || (netzAndere[payload.id] = {});
     Object.assign(a, payload);
+    a.posZeit = Date.now();
   });
 
   // Die Spielleitung hat etwas umgestellt
@@ -3109,7 +3115,7 @@ function netzSagen(text) {
 // Die anderen zeichnen. Läuft nach dem eigenen Bild, damit nichts
 // am bestehenden Zeichnen geändert werden muss.
 // ----------------------------------------------------------------------
-function netzFigurMalen(a, raum) {
+function netzFigurMalen(a, raum, schrittDazu) {
   if (!raum) return;
   const satz = FIGUREN[a.figur] || FIGUREN[MEINE_FIGUR];
   const f = bereich(raum);
@@ -3122,7 +3128,7 @@ function netzFigurMalen(a, raum) {
   // Der Schritt kommt übers Netz mit. Ändert er sich, läuft der andere.
   if (a.schritt !== a.schrittVorher) { a.schrittVorher = a.schritt; a.liefZuletzt = performance.now(); }
   const laeuft = performance.now() - (a.liefZuletzt || -9999) < FIGUR_STEHT_NACH + NETZ_TAKT;
-  const bild = figurBildJetzt(satz, laeuft, a.schritt || 0, hoch > 0.02);
+  const bild = figurBildJetzt(satz, laeuft, (a.schritt || 0) + (schrittDazu || 0), hoch > 0.02);
   stift.fillStyle = "rgba(0,0,0," + (0.42 - hoch * 0.24).toFixed(3) + ")";
   stift.beginPath();
   stift.ellipse(x, boden - h * 0.012, h * (laeuft && !hoch ? 0.17 : 0.105) * (1 - hoch * 0.3),
@@ -3184,12 +3190,62 @@ function netzBlaseMalen(text, x, y, h) {
 // zugeschnitten. Deshalb müssen die anderen innerhalb dieser Verschiebung
 // gezeichnet werden — danach klebten sie am Bildschirm statt im Haus.
 function netzAndereImRaum(raum) {
-  if (!netzAn) return;
   const nr = RAEUME.indexOf(raum);
-  if (nr < 0) return;
-  Object.values(netzAndere).forEach((a) => {
-    if (a.raum !== nr) return;
-    netzFigurMalen(a, raum);
+  andereJetzt.forEach((a) => { if (a.raum === nr && !a.weg) netzFigurMalen(a, raum); });
+}
+
+// ----------------------------------------------------------------------
+// Von Raum zu Raum
+//
+//    Zwischen zwei Räumen liegt ein Stück Wand, und die Böden sind auf den
+//    Bildern nicht gleich hoch. Damit niemand springt, läuft jeder das Stück
+//    sichtbar hinüber und gleicht dabei die Höhe aus. Auf Treppen und
+//    Leitern verschwindet er unten und taucht oben wieder auf.
+//
+//    Währenddessen gehört er zu keinem Raum und wird am Schluss über das
+//    ganze Haus gemalt. Merken muss man sich nur, wo er zuletzt stand.
+// ----------------------------------------------------------------------
+const GANG_TEMPO = 0.55;                // Bildhöhen pro Sekunde
+andereBereit = true;
+
+function andereVorbereiten() {
+  andereJetzt = (netzAn ? Object.values(netzAndere) : [])
+    .concat(typeof gaesteJetzt === "function" ? gaesteJetzt() : [])
+    .filter((a) => RAEUME[a.raum] && FIGUREN[a.figur]);
+  const H = leinwand.height, L = lage(), jetzt = performance.now();
+  const ort = (nr, x) => [(L.x[nr] + x / 100 * L.breit[nr]) / H, weltY(nr) / H + RAEUME[nr].boden / 100];
+  andereJetzt.forEach((a) => {
+    const v = a.zuletzt;
+    if (v && v.raum !== a.raum && jetzt - v.zeit < 500 && !verschlossen(RAEUME[v.raum]) && !verschlossen(RAEUME[a.raum])) {
+      const [x0, y0] = ort(v.raum, v.x), [x1, y1] = ort(a.raum, a.x);
+      const eben = (RAEUME[v.raum].etage || 0) === (RAEUME[a.raum].etage || 0) && Math.abs(x1 - x0) < 1.5;
+      a.weg = { seit: jetzt, dauer: eben ? Math.max(280, Math.min(1100, Math.abs(x1 - x0) / GANG_TEMPO * 1000)) : 520,
+                eben, dx: x0 - x1, dy: y0 - y1, raum: v.raum, x: v.x };
+    }
+    a.zuletzt = { raum: a.raum, x: a.x, zeit: jetzt };
+    if (a.weg && jetzt - a.weg.seit >= a.weg.dauer) a.weg = null;
+  });
+}
+
+function uebergaengeMalen() {
+  const H = leinwand.height, L = lage();
+  andereJetzt.forEach((a) => {
+    const w = a.weg;
+    if (!w) return;
+    const u = Math.min(1, (performance.now() - w.seit) / w.dauer);
+    stift.save();
+    if (w.eben) {
+      const hoehe = 1 - u * u * (3 - 2 * u);              // sanft an und sanft aus
+      stift.translate(L.x[a.raum] + w.dx * H * (1 - u), weltY(a.raum) + w.dy * H * hoehe);
+      a.liefZuletzt = performance.now();
+      netzFigurMalen(a, RAEUME[a.raum], u * w.dauer / 60);
+    } else {
+      const erst = u < .5, nr = erst ? w.raum : a.raum, rauf = w.dy > 0 ? -1 : 1;
+      stift.globalAlpha = Math.abs(2 * u - 1);
+      stift.translate(L.x[nr], weltY(nr) + rauf * H * .1 * (erst ? 2 * u : 2 * u - 2));
+      netzFigurMalen(erst ? Object.assign({}, a, { x: w.x }) : a, RAEUME[nr]);
+    }
+    stift.restore();
   });
 }
 
@@ -3207,7 +3263,6 @@ malen = function (untaetig) {
 // genau hin: hinter den Vordergrund, aber im richtigen Raum.
 const vordergrundAllein = vordergrundMalen;
 vordergrundMalen = function (raum) {
-  if (typeof gaesteImRaum === "function") gaesteImRaum(raum);
   netzAndereImRaum(raum);
   vordergrundAllein(raum);
 };
@@ -4157,7 +4212,7 @@ function aufgabeStil() {
              color: #f0c173; border: 1px solid #5a4a1c; border-radius: 6px;
              font-size: 13px; cursor: pointer; }
   #aufgabe iframe { flex: 1; width: 100%; border: 0; display: block; min-height: 0; }
-  #tafel .bar-bild { float: right; height: 130px; margin: -4px -4px 10px 16px; }
+  #tafel .bar-bild { float: right; height: 150px; margin: -4px -4px 10px 16px; }
   #tafel .bar-frage { clear: both; display: block; width: 100%; text-align: left; margin: 6px 0 0; }
   #tafel .bar-frage.alt { opacity: .6; }
   #tafel .code { display: flex; gap: 14px; margin: 4px 0 16px; }
@@ -4264,7 +4319,7 @@ let barTipp = 0;
 function barZeigen(satz, wahl) {
   aufgabeStil();
   const t = document.getElementById("tafel");
-  t.innerHTML = '<img class="bar-bild" src="' + WIRT_BILD + '" alt="">' +
+  t.innerHTML = '<img class="bar-bild" src="bilder/figuren/barkeeper-ganz.webp" alt="">' +
     "<h2>Der Barkeeper</h2><p>" + satz + "</p>";
   wahl.forEach(([text, tun, alt]) => {
     const b = document.createElement("button");

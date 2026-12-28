@@ -83,7 +83,7 @@ const kritzel = (d, farbe, klasse) => '<svg class="kritzel ' + (klasse || "") + 
 function notizFund(id) {
   const f = FUNDE[id], z = notizZahl(id), schraeg = (z % 5 - 2) * .7;
   return '<div class="eintrag' + (z % 2 ? " rechts" : "") + '" style="transform:rotate(' + schraeg + 'deg)">' +
-    kritzel(SKIZZE[id] || FRAGE) + '<h3>' + f.titel + "</h3><p>" + f.text + "</p>" +
+    kritzel(SKIZZE[id] || FRAGE) + '<small class="art">gemeinsamer Fund</small><h3>' + f.titel + "</h3><p>" + f.text + "</p>" +
     '<span class="rand r' + z % 3 + '">' + (RAND[id] || "") + "</span>" +
     (f.zahl === undefined ? "" : '<span class="ziffer"><i>' + f.zeichen + "</i><b>" + f.zahl + "</b></span>") + "</div>";
 }
@@ -110,8 +110,8 @@ function notizSeiten() {
     '<div class="anfang"><h3>Was ich noch weiss</h3><ul><li>Valentinsparty. Château Le Baux.</li><li>es gab Punsch</li><li><s>zwei</s> <s>drei</s> ??? Gläser</li><li><s>getanzt mit</s> &nbsp;keine Ahnung</li><li class="dick">und dann NICHTS mehr.</li></ul>' + kritzel(FRAGE, "#a5283a", "frage") +
       '<p class="stand">' + (da.length ? "bis jetzt gefunden: " + '<b>' + "<span>||||</span>".repeat(Math.floor(da.length / 5)) + "|".repeat(da.length % 5) + "</b>" : "bis jetzt gefunden: nichts. Umschauen!") + "</p></div>"];
   const r = RUNDE || {}, zeugen = r.zeugen || [];
-  notizListe(s, "Über mich", (r.akte || []).map(notizText), "niemandem zeigen!");
-  notizListe(s, "Über die anderen", (r.beob || []).map((b) => notizText(b.text) + (b.geteilt ? ' <span class="geteilt">allen erzählt</span>'
+  notizListe(s, "Meine Erinnerungen", (r.akte || []).map(notizText), "nur für mich!");
+  notizListe(s, "Private Beobachtungen", (r.beob || []).map((b) => notizText(b.text) + (b.geteilt ? ' <span class="geteilt">allen erzählt</span>'
     : ' <button class="teilen" data-id="' + b.id + '">mit der Gruppe teilen</button>')), "sagen oder behalten?");
   notizListe(s, "Was erzählt wird", (r.geteilt || []).filter((t) => !(r.beob || []).some((b) => b.text === t)).map(notizText), "stimmt das alles?");
   [2, 3].forEach((akt) => notizListe(s, "Zeugennotizen, " + (akt === 2 ? "erstes Stück" : "Zugabe"),
@@ -154,6 +154,7 @@ function notizStil() {
   #notizbuch.ruhe .blatt { animation: none; }
   #notizbuch .kritzel { overflow: visible; }
   #notizbuch h3 { margin: 0 0 .15em; font-size: 1.6em; line-height: .95; font-weight: 700; text-decoration: underline wavy rgba(165,40,58,.65) .06em; text-underline-offset: .18em; }
+  #notizbuch .art { display: block; font: .78em Randnotiz, cursive; color: #7a6a4a; }
   #notizbuch .eintrag { position: relative; padding-bottom: 2.1em; }
   #notizbuch .eintrag .kritzel { float: left; width: 7.6em; margin: 0 .7em .1em 0; }
   #notizbuch .eintrag.rechts .kritzel { float: right; margin: 0 0 .1em .7em; }

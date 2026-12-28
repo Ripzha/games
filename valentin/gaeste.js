@@ -113,14 +113,12 @@ function gastFrei(f) {
 }
 
 const gastBild = {};                             // merkt sich je Figur, was die Zeichnung braucht
-function gaesteImRaum(raum) {
-  if (!HAUS || editModus || umrissModus) return;
-  const nr = RAEUME.indexOf(raum), sek = (Date.now() + hausVersatz) / 1000;
-  Object.keys(FIGUREN).forEach((f) => {
-    if (!gastFrei(f)) return;
-    const s = gastStand(HAUS.saat, f, sek);
-    if (s.raum !== nr) return;
-    netzFigurMalen(Object.assign(gastBild[f] || (gastBild[f] = {}), { figur: f, name: FIGUREN[f].name, raum: nr, x: s.x, blickt: s.blickt, schritt: s.geht ? s.schritt : gastBild[f].schrittVorher || 0, hoch: 0 }), raum);
+function gaesteJetzt() {
+  if (!HAUS || editModus || umrissModus) return [];
+  const sek = (Date.now() + hausVersatz) / 1000;
+  return Object.keys(FIGUREN).filter(gastFrei).map((f) => {
+    const s = gastStand(HAUS.saat, f, sek), b = gastBild[f] || (gastBild[f] = {});
+    return Object.assign(b, { figur: f, name: FIGUREN[f].name, raum: s.raum, x: s.x, blickt: s.blickt, schritt: s.geht ? s.schritt : b.schrittVorher || 0, hoch: 0 });
   });
 }
 hausHolen();

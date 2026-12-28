@@ -146,7 +146,7 @@ var A = (function () {
     else A.klang([220, 196, 165], .16);
     tafel("<h2>" + (gut ? (f && f.gut || "Geschafft") : "Nochmal") + "</h2>" +
       (gut ? (!f ? "" : hatte ? "<p>Den Fund von hier hast du schon: <b class=\"warm\">" + f.titel + "</b>. Der Barkeeper sagt dir gern etwas dazu." + fundZahl(def.id) + "</p>"
-                 : '<p class="fund"><b>' + f.titel + "</b>" + f.text + fundZahl(def.id) + "</p>")
+                 : '<p class="fund"><small>Gemeinsamer Fund</small><b>' + f.titel + "</b>" + f.text + fundZahl(def.id) + "</p>")
            : "<p>" + (f && f.fehl || def.verloren(A.s)) + "</p>") + '<p class="klein" id="wartet"></p>',
       [[gut ? "Noch einmal spielen" : "Nochmal versuchen", klar], ["Zurück ins Haus", () => melden({ art: "fertig" })]]);
   }
