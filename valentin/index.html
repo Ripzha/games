@@ -1262,6 +1262,10 @@ RAEUME.forEach((r) => (r.punkte || []).forEach((p) => {
   p.text = p.titel === "Die Tränke" && p.von > 50 ? f.haus2 : f.haus;
 }));
 
+// Mit ?admin schaut die Spielleitung von aussen zu, ohne eigene Figur.
+// Alles dazu steht in zuschauen.js.
+const ADMIN = new URLSearchParams(location.search).has("admin");
+
 const RUHIG_FACH = "valentin_ruhig";
 let RUHIG = false;
 try { RUHIG = localStorage.getItem(RUHIG_FACH) === "1"; } catch (e) {}
@@ -1278,10 +1282,15 @@ function ruhigAnhang() { return RUHIG ? "&ruhig=1" : ""; }
 // Der Anzeigename der eigenen Figur für den Chat in den Aufgaben. Die
 // Aufgabenseiten kennen die Figurentabelle nicht, deshalb kommt der Name
 // aus dem Haus mit.
-function namensAnhang() {
-  const satz = FIGUREN[MEINE_FIGUR];
-  return "&name=" + encodeURIComponent((satz && satz.name) || MEINE_FIGUR);
+function namensAnhang() { return "&name=" + encodeURIComponent(meinName()); }
+
+// Der Gamertag, siehe name.js. Solange keiner da ist, der Name der Figur.
+function meinName() {
+  const n = typeof HAUS !== "undefined" && HAUS && HAUS.namen;
+  return n && n[MEINE_FIGUR] || (FIGUREN[MEINE_FIGUR] || {}).name || MEINE_FIGUR;
 }
+// Namen kommen von anderen Rechnern und landen auch in HTML
+function nameSauber(t) { return String(t || "").replace(/[<>&"'`\\]/g, "").slice(0, 20); }
 
 const FIGURHOEHE    = 30;      // Höhe der Figur in Prozent der Bildhöhe
 const TEMPO         = 32;      // Prozent der Bildbreite pro Sekunde
@@ -1477,7 +1486,7 @@ function punktOeffnen(p) {
 // selbst hat, kann den Code eingeben, und erst danach kommt das Rätsel mit
 // den Schlüssellöchern. Beides wird pro Figur gemerkt.
 const TUERCODE = ["loewen", "kerzen", "raetsel", "spiegel"];
-function verschlossen(raum) { return !!raum.geheim && !hatFund("tuer"); }
+function verschlossen(raum) { return !ADMIN && !!raum.geheim && !hatFund("tuer"); }
 function codeZeigen(meldung) {
   aufgabeStil();
   const da = TUERCODE.filter(hatFund).length, alle = da === TUERCODE.length;
@@ -1561,7 +1570,7 @@ function schritt(jetzt) {
   schrittZuletzt = uhr;
   const raum = RAEUME[raumNr];
 
-  if (!blendZiel && !offenerPunkt) {
+  if (!blendZiel && !offenerPunkt && !ADMIN) {
     let dx = 0;
     if (tasten["a"]) dx -= 1;
     if (tasten["d"]) dx += 1;
@@ -1587,7 +1596,7 @@ function schritt(jetzt) {
 
   const tippt = document.activeElement === satzfeld;
   const redet = Date.now() < blasenBis;
-  const untaetig = !tippt && !redet && !offenerPunkt && !editModus &&
+  const untaetig = ADMIN || !tippt && !redet && !offenerPunkt && !editModus &&
                    (Date.now() - letzteBewegung > UNTAETIG_NACH);
 
   malen(untaetig);
@@ -1659,13 +1668,13 @@ function malen(untaetig) {
     }
     hintergrundMalen(raum);
     if (raum.wirt) wirtMalen(raum, i === raumNr);
-    if (i === raumNr && !film) figurMalen(raum);
+    if (i === raumNr && !film && !ADMIN) figurMalen(raum);
     vordergrundMalen(raum);
     if (i === raumNr && !untaetig && !film) zeichenMalen(raum);
 
     stift.globalAlpha = 1;
     if (weite > 0.02) {
-      stift.strokeStyle = i === raumNr ? "rgba(240,193,115,0.5)" : "rgba(255,255,255,0.08)";
+      stift.strokeStyle = i === raumNr && !ADMIN ? "rgba(240,193,115,0.5)" : "rgba(255,255,255,0.08)";
       stift.lineWidth = 3 / massstab;
       stift.strokeRect(0, 0, rb, H);
     }
@@ -2219,6 +2228,7 @@ function figurSatz(name, farbe, datei, oben) {
     name, farbe,
     stehen: pfad("stehen"), gehen: [pfad("gehen1"), pfad("gehen2")],
     sprung: pfad("sprung"), zu: pfad("zu"),
+    portrait: "bilder/portraits/" + datei + ".webp",
     anker: 0.386, seiten: 378 / 640, groesse: 1.184, oben
   };
 }
@@ -2530,7 +2540,7 @@ const LOBBY_QUELLE = {
         Object.keys(stand).forEach((id) => {
           if (id === netzIch) return;
           const d = stand[id][0] || {};
-          andere.push({ id: id, name: d.name, figur: d.figur, seite: d.seite,
+          andere.push({ id: id, name: nameSauber(d.name), figur: d.figur, seite: d.seite,
                         bereit: !!d.bereit, partner: d.partner || null });
         });
         if (this._melden) this._melden(andere);
@@ -2545,11 +2555,10 @@ const LOBBY_QUELLE = {
 
   _senden() {
     if (!this._kanal) return;
-    const satz = FIGUREN[MEINE_FIGUR];
     try {
       this._kanal.track({
         id: netzIch,
-        name: (satz && satz.name) || MEINE_FIGUR,
+        name: meinName(),
         figur: MEINE_FIGUR,
         seite: this._seite || null,
         bereit: this._ich.bereit,
@@ -2746,7 +2755,7 @@ function lobbyMalen() {
   });
 
   const k = (id, tun) => { const b = document.getElementById(id); if (b) b.onclick = tun; };
-  k("lobby-uebung", () => { const los = z.beiStart; lobbySchliessen(); los(true); });
+  k("lobby-uebung", () => { const los = z.beiStart; partnerSpielt = { id: z.raum, name: "dem Übungspartner" }; lobbySchliessen(); los(true); });
   k("lobby-weg",    () => { const zurueck = z.beiZurueck; lobbySchliessen(); zurueck(); });
 }
 
@@ -2846,7 +2855,7 @@ function automatStarten() {
   // Der Automat gibt den Namen der gespielten Figur mit, damit in der
   // oberen Hälfte steht, wer dort fährt.
   const satzA = FIGUREN[MEINE_FIGUR];
-  const wer = (satzA && satzA.name) || MEINE_FIGUR;
+  const wer = meinName();
   automatBau.rahmen.src = AUTOMAT_SPIEL + "?oben=" + encodeURIComponent(wer) +
                           ruhigAnhang();
   setTimeout(() => { try { automatBau.rahmen.contentWindow.focus(); } catch (e) {} }, 60);
@@ -2903,9 +2912,8 @@ function wahlStil() {
        font-size: 14px; }
   .wahl-feld:hover { border-color: #5a4a1c; }
   .wahl-feld.gewaehlt { border-color: #f0c173; background: #1a1610; }
-  .wahl-bild { height: 124px; display: flex; align-items: flex-end;
-       justify-content: center; margin-bottom: 7px; }
-  .wahl-bild img { max-height: 124px; max-width: 100%; object-fit: contain; }
+  .wahl-bild { margin-bottom: 7px; }
+  .wahl-bild img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
   .wahl-klotz { width: 34px; height: 76px; border-radius: 5px 5px 2px 2px; }
   .wahl-feld small { display: block; color: #6d6659; font-size: 11px; margin-top: 2px; }
   .wahl-weg { margin-top: 7px; padding: 3px 10px; background: #2a2720;
@@ -2943,7 +2951,7 @@ function figurWahlSchliessen() {
 
 // Diese beiden brauchen die Anmeldung weiter unten (Abschnitt 19).
 function anmeldungNoetig() {
-  try { return belegtGeladen && !meineSchluessel[MEINE_FIGUR] && !editModus && !umrissModus; }
+  try { return !ADMIN && belegtGeladen && !meineSchluessel[MEINE_FIGUR] && !editModus && !umrissModus; }
   catch (e) { return false; }
 }
 async function figurAnklicken(name) {
@@ -2973,7 +2981,7 @@ function wahlMalen() {
     feld.innerHTML =
       '<div class="wahl-bild">' +
       (hatBild
-        ? '<img src="' + satz.stehen + '" alt="">'
+        ? '<img src="' + satz.portrait + '" alt="">'
         : '<div class="wahl-klotz" style="background:' + satz.farbe + '"></div>') +
       "</div>" + satz.name +
       (hatBild ? "" : "<small>noch ohne Bilder</small>");
@@ -2998,7 +3006,7 @@ addEventListener("keydown", (e) => {
 // Beim Betreten fragen — ausser die Figur steht in der Adresse. Ob schon
 // einmal gewählt wurde, entscheidet der Block weiter unten; er schliesst
 // die Auswahl gleich wieder, wenn ein Stand gemerkt ist.
-if (!editModus && !umrissModus &&
+if (!editModus && !umrissModus && !ADMIN &&
     !new URLSearchParams(location.search).get("figur")) {
   figurWahlOeffnen();
 }
@@ -3048,9 +3056,9 @@ let netzKanal = null;
 const NETZ_ICH_FACH = "valentin_kennung";
 let netzIch = null;
 try { netzIch = localStorage.getItem(NETZ_ICH_FACH); } catch (e) {}
-if (!netzIch) {
+if (!netzIch || ADMIN) {
   netzIch = Math.random().toString(36).slice(2, 10);
-  try { localStorage.setItem(NETZ_ICH_FACH, netzIch); } catch (e) {}
+  if (!ADMIN) try { localStorage.setItem(NETZ_ICH_FACH, netzIch); } catch (e) {}
 }
 let netzAndere = {};            // id -> { name, figur, raum, x, blickt, hoch, schritt, satz, satzBis }
 let netzLetztGesendet = 0;
@@ -3076,24 +3084,33 @@ function netzStarten() {
       const d = stand[id][0] || {};
       // Sicherheitsnetz: Wer dieselbe Figur spielt wie ich, bin ich —
       // eine Figur ist nur einmal vergeben.
-      if (d.figur && d.figur === MEINE_FIGUR) return;
+      if (d.figur && d.figur === MEINE_FIGUR && !ADMIN) return;
       const alt = netzAndere[id] || {};
+      d.name = nameSauber(d.name);
       neu[id] = Object.assign({ x: 50, raum: 0, blickt: 1, hoch: 0, schritt: 0 }, alt, d);
       if (alt.posZeit && Date.now() - alt.posZeit < 3000) neu[id].raum = alt.raum;
     });
+    if (typeof netzGeaendert === "function") netzGeaendert(netzAndere, neu);
     netzAndere = neu;
     if (wahlOffen) wahlMalen();
   });
 
   netzKanal.on("broadcast", { event: "pos" }, ({ payload }) => {
     if (!payload || payload.id === netzIch) return;
-    const a = netzAndere[payload.id] || (netzAndere[payload.id] = {});
-    Object.assign(a, payload);
+    // Wer sich gerade abgemeldet hat, soll nicht als Schatten stehen bleiben
+    const a = netzAndere[payload.id];
+    if (!a) return;
+    ["raum", "x", "blickt", "hoch", "schritt"].forEach((k) => { a[k] = payload[k]; });
     a.posZeit = Date.now();
   });
 
   // Die Spielleitung hat etwas umgestellt
   netzKanal.on("broadcast", { event: "runde" }, () => setTimeout(inventarLaden, 300));
+
+  // Die Spielleitung möchte zuschauen, siehe zuschauen.js
+  netzKanal.on("broadcast", { event: "schau" }, ({ payload }) => {
+    if (payload && payload.figur === MEINE_FIGUR && typeof schauGefragt === "function") schauGefragt();
+  });
 
   netzKanal.on("broadcast", { event: "einladung" }, ({ payload }) => einlAuf(payload));
 
@@ -3115,16 +3132,16 @@ function netzStarten() {
 
 // Wer noch vor der Anmeldung steht, taucht im Haus nicht auf
 function netzDarf() {
+  if (ADMIN) return false;
   try { return hereinGeprueft && !anmeldungNoetig(); } catch (e) { return false; }
 }
 
 function netzAnmelden() {
   if (!netzAn || !netzKanal) return;
   if (!netzDarf()) { netzKanal.untrack(); return; }
-  const satz = FIGUREN[MEINE_FIGUR];
   netzKanal.track({
     id: netzIch,
-    name: (satz && satz.name) || MEINE_FIGUR,
+    name: meinName(),
     figur: MEINE_FIGUR,
     raum: raumNr,
     ...(typeof partnerStand === "function" ? partnerStand() : {})     // siehe partner.js
@@ -3194,24 +3211,24 @@ function netzFigurMalen(a, raum, schrittDazu) {
 
   // Name über der Figur, damit man weiss, wer da steht
   const kopfHoehe = (satz && satz.oben) || 1;
-  stift.font = Math.round(h * 0.10) + "px -apple-system, sans-serif";
+  stift.font = Math.round(Math.max(h * 0.10, ADMIN ? 12 * (window.devicePixelRatio || 1) / massstabMerk : 0)) + "px -apple-system, sans-serif";
   stift.textAlign = "center";
   stift.fillStyle = "rgba(237,230,214,0.78)";
   stift.fillText(a.name || "", x, y - h * kopfHoehe - h * 0.03);
 
   // Sprechblase, nur wenn man in Hörweite ist
   if (!film && a.satz && Date.now() < a.satzBis &&
-      a.raum === raumNr && Math.abs(a.x - figur.x) < HOERWEITE) {
-    netzBlaseMalen(a.satz, x, y - h * kopfHoehe - h * 0.12, h);
+      (ADMIN || a.raum === raumNr && Math.abs(a.x - figur.x) < HOERWEITE)) {
+    netzBlaseMalen(a.satz, x, y - h * kopfHoehe - (ADMIN ? h * .05 + 16 * (window.devicePixelRatio || 1) / massstabMerk : h * 0.12), h);
   }
 }
 
 function netzBlaseMalen(text, x, y, h) {
   // In einer Szene soll man den Satz auch auf dem Handy lesen können
-  const groesse = film ? Math.max(h * 0.11, 12 * (window.devicePixelRatio || 1)) : h * 0.1;
+  const groesse = film ? Math.max(h * 0.11, 12 * (window.devicePixelRatio || 1)) : ADMIN ? Math.max(h * .1, 12 * (window.devicePixelRatio || 1) / massstabMerk) : h * 0.1;
   stift.font = groesse + "px -apple-system, sans-serif";
   // Lange Sätze auf mehrere Zeilen verteilen, statt sie zu quetschen
-  const platz = Math.min(h * 2.4, leinwand.width * 0.8), zeilen = [""];
+  const platz = Math.min(ADMIN ? Math.max(h * 2.4, groesse * 16) : h * 2.4, leinwand.width * (ADMIN ? .3 / massstabMerk : .8)), zeilen = [""];
   String(text).split(" ").forEach((w) => {
     const z = zeilen[zeilen.length - 1], neu = z ? z + " " + w : w;
     if (z && stift.measureText(neu).width > platz) zeilen.push(w); else zeilen[zeilen.length - 1] = neu;
@@ -3405,7 +3422,7 @@ const MERK_SCHLUESSEL = "valentin_stand";
 const MERK_TAKT = 1500;              // Millisekunden zwischen zwei Sicherungen
 
 function standSichern() {
-  if (wahlOffen || film) return;     // noch nichts gewählt, nichts zu merken
+  if (wahlOffen || film || ADMIN) return;     // noch nichts gewählt, nichts zu merken
   try {
     localStorage.setItem(MERK_SCHLUESSEL, JSON.stringify({
       figur: MEINE_FIGUR,
@@ -3424,9 +3441,8 @@ function standLesen() {
     if (!d || !FIGUREN[d.figur]) return null;
     if (typeof d.raum !== "number" || !RAEUME[d.raum]) return null;
     const raum = RAEUME[d.raum];
-    // In einem Geheimraum wieder aufzuwachen, dessen Tür wieder zu ist,
-    // wäre unschön — dann lieber von vorne.
-    if (raum.geheim) return null;
+    // Ist die Tür zu einem Geheimraum inzwischen wieder zu, geht es im
+    // Salon weiter. Das entscheidet ortPruefen, sobald das Inventar da ist.
     // Nur innerhalb der Anschläge des Raums, falls die inzwischen
     // verschoben wurden.
     const x = Math.max(raum.links, Math.min(raum.rechts, Number(d.x) || 50));
@@ -3466,7 +3482,7 @@ if (standAlt && wahlOffen) figurWahlSchliessen();
 // Hat inzwischen jemand anderes die eigene Figur, muss neu gewählt werden.
 let wahlGeprueft = false;
 setInterval(() => {
-  if (!netzAn || wahlOffen || wahlGeprueft) return;
+  if (!netzAn || wahlOffen || wahlGeprueft || ADMIN) return;
   const weg = netzVergeben();
   if (!weg[MEINE_FIGUR]) return;
   wahlGeprueft = true;
@@ -3560,7 +3576,7 @@ try {
 
 async function inventarLaden() {
   const wer = MEINE_FIGUR, sitzung = meineSchluessel[wer];
-  if (!inventarKlient || !sitzung) return;
+  if (!inventarKlient || !sitzung || ADMIN) return;
   try {
     const { data, error } = await inventarKlient.rpc("valentin_stand", { p_sitzung: sitzung });
     if (error) throw error;
@@ -3573,6 +3589,7 @@ async function inventarLaden() {
     inventar = {};
     jetzt.forEach((g) => { inventar[g] = true; });
     inventarMalen();
+    if (typeof ortPruefen === "function") ortPruefen();
     if (typeof rundeBekommen === "function") rundeBekommen(data);
     nachreichen();
   } catch (e) { /* nicht erreichbar, dann bleibt es bei dem, was da ist */ }
@@ -3598,7 +3615,7 @@ function eintragen(was) {
 
 let reichtNach = false;
 async function nachreichen() {
-  if (reichtNach) return;
+  if (reichtNach || ADMIN) return;
   reichtNach = true;
   try {
     for (;;) {
@@ -3777,6 +3794,7 @@ async function sitzungVorbei(name) {
 
 async function figurAbmelden(name) {
   const s = meineSchluessel[name];
+  if (name === MEINE_FIGUR) await ortSenden(true);
   sitzungVergessen(name);
   try { await inventarKlient.rpc("valentin_abmelden", { p_sitzung: s }); } catch (e) {}
 }
@@ -3822,7 +3840,7 @@ function anmeldungStil() {
        border: 1px solid #5a4a1c; border-radius: 12px; padding: 20px 24px; }
   #wahl-karte.passwort #anmeldung { display: flex; }
   #wahl-karte.passwort > :not(#anmeldung) { display: none !important; }
-  #anmeldung img { height: 190px; flex: none; }
+  #anmeldung img { height: 210px; flex: none; border-radius: 8px; }
   #anmeldung form { flex: 1; min-width: 0; margin: 0; }
   #anmeldung h2 { margin: 0 0 6px; }
   #anmeldung p { margin: 0 0 12px; line-height: 1.5; color: #ded6c2; }
@@ -3863,7 +3881,7 @@ function anmeldungZeigen(name, satz) {
   }
   const alt = !!alteSchluessel[name] && belegt[name];
   const neu = !belegt[name] || alt, f = FIGUREN[name];
-  el.innerHTML = (f.stehen ? '<img src="' + f.stehen + '" alt="">' : "") +
+  el.innerHTML = (f.stehen ? '<img src="' + f.portrait + '" alt="">' : "") +
     "<form><h2>" + f.name + "</h2><p>" +
     (alt ? "Die Figur gehört dir schon. Neu ist, dass du ein Passwort dafür setzt. Deine Funde bleiben."
       : neu ? "Noch frei. Setz ein Passwort, dann gehört die Figur dir, auch auf dem Handy. " +
@@ -3901,9 +3919,12 @@ function anmeldungZeigen(name, satz) {
       anmeldungZu();
       // Wer eine Figur neu übernimmt, fängt im Salon an, egal wo sie gerade war
       if (neu) { raumNr = 0; figur.x = 52; figur.blickt = -1; blendZiel = null; blenden = 0; }
+      ortBereit = false;
       figurMerken(name);
+      if (neu) { await hausHolen(); ortBereit = true; } else await ortHolen(true);     // sonst dort, wo man war
       wahlMalen();
       figurWahlSchliessen();
+      if (!tagDa()) await tagFragen();
       if (neu && !alt && typeof rundeAnfang === "function") rundeAnfang();
       return;
     }
@@ -4014,11 +4035,14 @@ wahlMalen = function () {
 // Beim Betreten: erst schauen, was vergeben ist, dann die eigene Sitzung
 // prüfen. Ohne Sitzung kommt die Anmeldung.
 (async function hereinkommen() {
+  // Erst wenn auch die Dateien am Ende der Seite geladen sind
+  if (document.readyState === "loading") await new Promise((los) => addEventListener("DOMContentLoaded", los, { once: true }));
   await belegungLaden();
   hereinGeprueft = true;
   if (belegtGeladen && !meineSchluessel[MEINE_FIGUR]) hereinbitten();
-  else inventarLaden();
+  else { if (!ADMIN) { await ortHolen(false); if (!belegtGeladen) ortPruefen(); } inventarLaden(); }
   netzAnmelden();
+  if (meineSchluessel[MEINE_FIGUR] && HAUS && !tagDa()) tagFragen();      // spielt schon länger mit
 })();
 
 // War die Datenbank beim Laden nicht da, wird es weiter versucht.
@@ -4093,7 +4117,7 @@ function labyrinthStarten(rolle, mit) {
   labyrinthOffen = true;
   labyrinthBau.wurzel.classList.add("auf");
   const satz = FIGUREN[MEINE_FIGUR];
-  const wer = (satz && satz.name) || MEINE_FIGUR;
+  const wer = meinName();
   // Der Kanalname hängt an beiden Kennungen in fester Reihenfolge —
   // dadurch kommen beide auf denselben, egal wer zuerst da ist. Ohne
   // Partner gibt es keinen Kanal, dann spielt man allein.
@@ -4257,7 +4281,7 @@ sagen = function () {
   sagenVorVerlauf();
   if (t) {
     const satz = FIGUREN[MEINE_FIGUR];
-    verlaufEintragen("ich", (satz && satz.name) || MEINE_FIGUR, t.slice(0, 120));
+    verlaufEintragen("ich", meinName(), t.slice(0, 120));
   }
 };
 
@@ -4265,7 +4289,7 @@ sagen = function () {
 // fremden Figur gesetzt — hier nur zusätzlich mitgeschrieben, wenn man
 // in Hörweite ist.
 function verlaufGehoert(a, text) {
-  if (!a) return;
+  if (!a || ADMIN) return;
   if (a.raum !== raumNr) return;
   if (Math.abs(a.x - figur.x) >= HOERWEITE) return;
   verlaufEintragen("andere", a.name || "Jemand", text);
@@ -4515,8 +4539,11 @@ function schrittHoeren() {
 <script src="partner.js"></script>
 <script src="runde.js"></script>
 <script src="gaeste.js"></script>
+<script src="name.js"></script>
 <script src="notizbuch.js"></script>
 <script src="hilfe.js"></script>
 <script src="film.js"></script>
+<script src="musik.js"></script>
+<script src="zuschauen.js"></script>
 </body>
 </html>

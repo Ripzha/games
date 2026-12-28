@@ -51,7 +51,7 @@ function partnerWoran(a) {
 
 function einlSenden(art, an, id) {
   if (!netzAn || !netzKanal) return;
-  try { netzKanal.send({ type: "broadcast", event: "einladung", payload: { art, an, von: netzIch, id, name: FIGUREN[MEINE_FIGUR].name } }); } catch (e) {}
+  try { netzKanal.send({ type: "broadcast", event: "einladung", payload: { art, an, von: netzIch, id, name: meinName() } }); } catch (e) {}
 }
 
 // ---------- Der Einladende ----------
@@ -76,7 +76,7 @@ function einlVorbei(text) {
 // ---------- Der Eingeladene ----------
 function einlAuf(p) {
   if (!p || p.an !== netzIch || p.von === netzIch) return;
-  const name = String(p.name || "").slice(0, 20);
+  const name = nameSauber(p.name);
   if (p.art === "frage") {
     if (!partnerRaetsel(p.id) || !netzDarf()) return;
     if (partnerImSpiel()) { einlSenden("beschaeftigt", p.von, p.id); return; }
@@ -162,10 +162,10 @@ function partnerListe(z) {
   z.andere.forEach((a) => { if (FIGUREN[a.figur]) online[a.figur] = Object.assign({}, online[a.figur], { id: a.id, figur: a.figur, name: a.name, hier: true, will: a.partner === netzIch }); });
   let frei = 0, da = 0;
   const zeilen = Object.keys(FIGUREN).filter((f) => f !== MEINE_FIGUR).map((f) => {
-    const a = online[f], name = FIGUREN[f].name;
+    const a = online[f], rolle = FIGUREN[f].name, name = !a || a.name === rolle ? rolle : a.name + " · " + rolle;
     if (!a) return { rang: 9, html: '<li class="weg"><span>' + name + '</span><span class="stand">' + (belegt[f] ? "offline" : "wird nicht gespielt") + "</span></li>" };
     da++;
-    const woran = a.hier ? "" : partnerWoran(a), zugang = partnerZugang(z.raum, a.zu || 0, name), grund = woran || zugang;
+    const woran = a.hier ? "" : partnerWoran(a), zugang = partnerZugang(z.raum, a.zu || 0, a.name), grund = woran || zugang;
     if (grund) return { rang: 5, html: '<li class="weg"><span>' + name + "<small>" + fzeichen(grund) + '</small></span><span class="stand">' + (woran ? "im Rätsel" : "gesperrt") + "</span></li>" };
     frei++;
     const wahl = meiner === a.id, kennt = partnerKennt(a, z.raum) ? "<small>kennt es schon und kann dir helfen</small>" : "";

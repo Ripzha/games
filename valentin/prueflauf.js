@@ -308,7 +308,7 @@ pruefe(roh.includes("if (!NETZ_SCHLUESSEL ||"),
        "ohne Schl\u00fcssel startet nichts und das Spiel l\u00e4uft allein weiter");
 pruefe(roh.includes('localStorage.getItem(NETZ_ICH_FACH)'),
        "die eigene Kennung bleibt \u00fcber das Neuladen hinweg dieselbe");
-pruefe(roh.includes("if (d.figur && d.figur === MEINE_FIGUR) return;"),
+pruefe(roh.includes("if (d.figur && d.figur === MEINE_FIGUR && !ADMIN) return;"),
        "wer dieselbe Figur spielt wie ich, wird nicht als Fremder gezeichnet");
 
 // ---------- Wiederkommen ----------
@@ -317,7 +317,7 @@ pruefe(typeof aus.standLesen === "function" && typeof aus.standSichern === "func
        "Standort merken und lesen sind da");
 pruefe(roh.includes('addEventListener("pagehide", standSichern)'),
        "beim Weggehen wird gesichert");
-pruefe(roh.includes("if (raum.geheim) return null;"),
+pruefe(/function ortPruefen\(\) \{\s+if \(film \|\| blendZiel \|\| !verschlossen/.test(fs.readFileSync(path0.join(path0.dirname(datei), "gaeste.js"), "utf8")) && roh.includes("ortPruefen()"),
        "im Geheimraum wacht niemand hinter verschlossener T\u00fcr auf");
 pruefe(roh.includes("Math.max(raum.links, Math.min(raum.rechts"),
        "der gemerkte Platz wird auf die Anschl\u00e4ge des Raums begrenzt");
