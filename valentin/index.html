@@ -457,8 +457,8 @@ const RAEUME = [
     "spalte": 1,
     "treppenhaus": true,
     "breite": 0.11,
-    "bild": "",
-    "boden": 80,
+    "bild": "bilder/treppe-rechts.webp",
+    "boden": 94.5,
     "links": 14,
     "rechts": 86,
     "vorne": [],
@@ -482,8 +482,8 @@ const RAEUME = [
     "spalte": 1,
     "treppenhaus": true,
     "breite": 0.11,
-    "bild": "",
-    "boden": 80,
+    "bild": "bilder/treppe-links.webp",
+    "boden": 94.5,
     "links": 14,
     "rechts": 86,
     "vorne": [],
@@ -634,8 +634,8 @@ const RAEUME = [
     "spalte": 1,
     "treppenhaus": true,
     "breite": 0.11,
-    "bild": "",
-    "boden": 80,
+    "bild": "bilder/leiter.webp",
+    "boden": 94.5,
     "links": 14,
     "rechts": 86,
     "vorne": [],
@@ -1062,6 +1062,7 @@ const RAEUME = [
   },
   {
     "name": "Vampirzimmer",
+    "geheim": true,
     "etage": 3,
     "spalte": 4,
     "bild": "bilder/vampirzimmer.jpg",
@@ -1124,8 +1125,8 @@ const RAEUME = [
     "spalte": 5,
     "treppenhaus": true,
     "breite": 0.11,
-    "bild": "",
-    "boden": 80,
+    "bild": "bilder/treppe-rechts.webp",
+    "boden": 94.5,
     "links": 14,
     "rechts": 86,
     "vorne": [],
@@ -1149,8 +1150,8 @@ const RAEUME = [
     "spalte": 5,
     "treppenhaus": true,
     "breite": 0.11,
-    "bild": "",
-    "boden": 80,
+    "bild": "bilder/treppe-links.webp",
+    "boden": 94.5,
     "links": 14,
     "rechts": 86,
     "vorne": [],
@@ -1187,8 +1188,8 @@ const RAEUME = [
     "spalte": 5,
     "treppenhaus": true,
     "breite": 0.11,
-    "bild": "",
-    "boden": 80,
+    "bild": "bilder/treppe-rechts.webp",
+    "boden": 94.5,
     "links": 14,
     "rechts": 86,
     "vorne": [],
@@ -1223,9 +1224,10 @@ const RAEUME = [
     "etage": 3,
     "spalte": 5,
     "treppenhaus": true,
+    "geheim": true,
     "breite": 0.11,
-    "bild": "",
-    "boden": 80,
+    "bild": "bilder/treppe-links.webp",
+    "boden": 94.5,
     "links": 14,
     "rechts": 86,
     "vorne": [],
@@ -1432,6 +1434,9 @@ function punktOeffnen(p) {
   // Eine Treppe mit Aufgabe ist eine verschlossene Tür. Wer den Fund dazu
   // hat, geht einfach durch.
   const offenSchon = p.aufgabe && hatFund(p.aufgabe) && (p.treppe || (p.gibt && !hat(p.gibt)));
+  if (p.aufgabe === "tuer" && !offenSchon && !hatFund("tuercode")) {
+    offenerPunkt = p; codeZeigen(); letzteBewegung = Date.now(); return;
+  }
   if (p.aufgabe && !offenSchon) {
     offenerPunkt = p;
     aufgabeLobby(p.aufgabe);
@@ -1455,6 +1460,37 @@ function punktOeffnen(p) {
   document.getElementById("fenster").classList.add("auf");
   document.getElementById("zu").onclick = fensterZu;
   letzteBewegung = Date.now();
+}
+// Die Tür im Nebengebäude. Vier Rätsel im offenen Teil des Hauses geben je
+// eine Ziffer her (zahl und zeichen in funde.js). Erst wer alle vier Funde
+// selbst hat, kann den Code eingeben, und erst danach kommt das Rätsel mit
+// den Schlüssellöchern. Beides wird pro Figur gemerkt.
+const TUERCODE = ["loewen", "kerzen", "raetsel", "spiegel"];
+function verschlossen(raum) { return !!raum.geheim && !hatFund("tuer"); }
+function codeZeigen(meldung) {
+  aufgabeStil();
+  const da = TUERCODE.filter(hatFund).length, alle = da === TUERCODE.length;
+  document.getElementById("tafel").innerHTML = "<h2>Die verschlossene Tür</h2>" +
+    "<p>" + (alle ? "Vier Zeichen, darunter je ein Rad. Du hast alle Zahlen gesehen. Der Barkeeper erinnert dich daran, wenn du ihm die Funde zeigst."
+      : "Vier Zeichen, darunter je ein Rad. Die Zahlen dazu müssen irgendwo im Haus sein. Du hast " + (da ? da + " von " + TUERCODE.length : "noch keine") + " gefunden.") + "</p>" +
+    '<div class="code">' + TUERCODE.map((id) => "<label><span>" + FUNDE[id].zeichen + "</span>" +
+      (alle ? '<input inputmode="numeric" maxlength="1" aria-label="' + FUNDE[id].zeichen + '">' : '<i>' + (hatFund(id) ? "✓" : "?") + "</i>") + "</label>").join("") + "</div>" +
+    (meldung ? "<p><b>" + meldung + "</b></p>" : "") +
+    (alle ? "<button id='code-los'>Drehen</button> " : "") + "<button id='zu'>Zurück</button>";
+  document.getElementById("fenster").classList.add("auf");
+  document.getElementById("zu").onclick = fensterZu;
+  if (!alle) return;
+  const felder = [...document.querySelectorAll("#tafel .code input")];
+  const pruefen = () => {
+    if (felder.every((f, i) => f.value === String(FUNDE[TUERCODE[i]].zahl))) { fundMerken("tuercode"); fensterZu(); aufgabeLobby("tuer"); }
+    else codeZeigen("Die Räder drehen sich zurück. Das war es nicht.");
+  };
+  felder.forEach((f, i) => {
+    f.oninput = () => { f.value = f.value.replace(/\D/g, ""); if (f.value && felder[i + 1]) felder[i + 1].focus(); };
+    f.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") pruefen(); if (e.key === "Escape") fensterZu(); if (e.key === "Backspace" && !f.value && i) felder[i - 1].focus(); };
+  });
+  document.getElementById("code-los").onclick = pruefen;
+  felder[0].focus();
 }
 function fensterZu() {
   offenerPunkt = null;
@@ -1603,6 +1639,12 @@ function malen(untaetig) {
     stift.beginPath(); stift.rect(0, 0, rb, H); stift.clip();
     if (blendZiel && i === raumNr) stift.globalAlpha = 1 - blenden;
 
+    // Hinter der verschlossenen Tür ist alles schwarz, für jeden einzeln,
+    // bis er sie selbst aufbekommen hat. Auch wer dort ist, bleibt unsichtbar.
+    if (verschlossen(raum)) {
+      stift.fillStyle = "#060505"; stift.fillRect(0, 0, rb, H);
+      stift.restore(); return;
+    }
     hintergrundMalen(raum);
     if (raum.wirt) wirtMalen(raum, i === raumNr);
     if (i === raumNr) { figurMalen(raum); }
@@ -3978,7 +4020,7 @@ const AUFGABEN = {
   duft:       ["Der Nachttisch", "Einer riecht und umschreibt, der andere sucht die Flasche. Ein paar Wörter sind verboten."],
   bett:       ["Unter dem Himmelbett", "Einer leuchtet, einer greift. Und weckt die Katze nicht."],
   becher:     ["Die drei Becher", "Die Becher tauschen die Plätze, aber es dampft, und nur einer von euch sieht etwas."],
-  tuer:       ["Die verschlossene Tür", "Einer liest, was zu zählen ist, der andere schaut durchs Schlüsselloch. Dahinter liegen zwei Zimmer."],
+  tuer:       ["Die verschlossene Tür", "Der Code stimmt, aber sie klemmt noch. Einer liest, was zu zählen ist, der andere schaut durchs Schlüsselloch."],
   spiegel:    ["Der Spiegel", "Eine Figur im Zimmer, eine im Spiegel, und beide bewegen sich zugleich. Jeder sieht nur eine Seite."],
   tv:         ["Die Quizshow", "Zehn Fragen über gestern Abend, bis zur Million. Eine Antwort gilt erst, wenn ihr euch einig seid."]
 };
@@ -4003,6 +4045,13 @@ function aufgabeStil() {
   #tafel .bar-bild { float: right; height: 130px; margin: -4px -4px 10px 16px; }
   #tafel .bar-frage { clear: both; display: block; width: 100%; text-align: left; margin: 6px 0 0; }
   #tafel .bar-frage.alt { opacity: .6; }
+  #tafel .code { display: flex; gap: 14px; margin: 4px 0 16px; }
+  #tafel .code label { text-align: center; }
+  #tafel .code span { display: block; margin-bottom: 6px; font-size: 14px; color: #f0c173; }
+  #tafel .code input, #tafel .code i { display: block; width: 58px; height: 64px; line-height: 60px;
+             text-align: center; font: 600 30px/60px sans-serif; background: #0c0b09; color: #f3e3bd;
+             border: 2px solid #5a4a1c; border-radius: 8px; }
+  #tafel .code input:focus { outline: none; border-color: #f0c173; }
   `;
   document.head.appendChild(s);
 }
@@ -4109,7 +4158,9 @@ function barOeffnen() {
       .concat([["Zurück", fensterZu]]));
 }
 function barWasTun() {
-  const offen = mitFund().filter((id) => !hatFund(id) && FUNDE[id]);
+  // Was hinter der Tür liegt, verrät er erst, wenn sie offen ist
+  const oben = new Set(RAEUME.filter(verschlossen).flatMap((q) => (q.punkte || []).map((p) => p.aufgabe)));
+  const offen = mitFund().filter((id) => !hatFund(id) && FUNDE[id] && !oben.has(id));
   if (!offen.length) { barOeffnen(); return; }
   const id = offen[barTipp++ % offen.length];
   barZeigen("„" + FUNDE[id].ort + "“",
@@ -4117,7 +4168,7 @@ function barWasTun() {
 }
 function barFunde() {
   barZeigen("„Zeigt her.“", mitFund().filter(hatFund).map((id) =>
-    [FUNDE[id].titel, () => barZeigen(FUNDE[id].text + "</p><p>„" + FUNDE[id].bar + "“",
+    [FUNDE[id].titel, () => barZeigen(FUNDE[id].text + fundZahl(id) + "</p><p>„" + FUNDE[id].bar + "“",
       [["Noch einen Fund zeigen", barFunde], ["Zurück", fensterZu]])])
     .concat([["Noch etwas anderes", barOeffnen], ["Zurück", fensterZu]]));
 }

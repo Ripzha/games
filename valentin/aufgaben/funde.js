@@ -11,6 +11,8 @@
 //    titel   so heisst der Fund
 //    text    steht auf der Endtafel der Aufgabe
 //    bar     das sagt der Barkeeper, wenn man ihm den Fund zeigt
+//    zahl, zeichen   eine Ziffer für die Tür im Nebengebäude. Der Reihe
+//            nach ergeben sie 2310, also zehn nach elf
 //    ort     so umschreibt er die Aufgabe, solange sie noch offen ist
 // ======================================================================
 var FUNDE = {
@@ -45,6 +47,7 @@ var FUNDE = {
     ort: "Im Schlafzimmer liegen zwei Kissen, die eine Abreibung verdient haben."
   },
   loewen: {
+    zahl: 2, zeichen: "Löwe",
     titel: "Ein Korken mit Wachs",
     text: "Das Wasser spült etwas aus dem Löwenmaul. Ein winziger Korken mit rotem Wachs. Er gehört auf kein Weinglas und in keine Bierflasche.",
     bar: "Rotes Wachs. So verschliesst man etwas, das man nicht aus Versehen trinken soll.",
@@ -57,6 +60,7 @@ var FUNDE = {
     ort: "Einer der Löwen im Schlafzimmer trinkt nicht alles. Der rechte will sein Wasser heiss."
   },
   kerzen: {
+    zahl: 3, zeichen: "Kerze",
     titel: "Der angebrannte Zettel",
     text: "Im Licht sieht man ihn endlich. Unter dem Leuchter klemmt ein Zettel, halb verbrannt: <i>… dann lass ich es eben. Ich verlasse mich darauf, dass du es auch …</i> Der Rest ist Asche.",
     bar: "Klingt nach einer Abmachung. Klingt auch danach, als hätte sie keiner von beiden eingehalten.",
@@ -93,6 +97,7 @@ var FUNDE = {
     ort: "Heizt die Sauna ein. Auf kalten Fenstern liest man nichts."
   },
   raetsel: {
+    zahl: 1, zeichen: "Tasse",
     titel: "Das zerrissene Kreuzworträtsel",
     text: "Drei Wörter passten zu keiner Frage. Jemand hat sie gestern beim Kaffee eingetragen und das Blatt über den Tisch geschoben. Am Rand steht in einer anderen Schrift die Antwort: <i>Nur wenn du es auch lässt.</i>",
     bar: "Da sassen gestern also zwei am selben Tisch, mit demselben Einfall. Und jeder hat sich auf den anderen verlassen.",
@@ -171,6 +176,7 @@ var FUNDE = {
     ort: "Im Nebengebäude ist auf der Treppe eine Tür mit Zahlenrädern. Dahinter wird es erst richtig spannend."
   },
   spiegel: {
+    zahl: 0, zeichen: "Spiegel",
     titel: "Der Fleck am Kragen",
     text: "Jetzt seht ihr es. An beiden Kragen klebt derselbe rosa Fleck, Punsch und Zucker. Alle haben aus derselben Schale getrunken, auch die, die etwas hineingetan haben. Jeder rechnete ja nur mit seiner eigenen Portion.",
     bar: "Darum weiss es keiner mehr. Nicht einmal die, die es wissen müssten.",
@@ -183,3 +189,8 @@ var FUNDE = {
     ort: "Im Spielzimmer läuft der Fernseher. Die suchen da immer noch zwei Kandidaten."
   }
 };
+// Der Satz mit der Ziffer, für die Endtafel und für den Barkeeper
+function fundZahl(id) {
+  const f = FUNDE[id];
+  return !f || f.zahl === undefined ? "" : '</p><p class="fund-zahl">Daneben ist ein Zeichen eingeritzt, <b>' + f.zeichen + "</b>, und dahinter eine <b>" + f.zahl + "</b>.";
+}
