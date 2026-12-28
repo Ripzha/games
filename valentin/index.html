@@ -2877,7 +2877,7 @@ function figurWahlOeffnen() {
     wurzel.id = "figurwahl";
     wurzel.innerHTML =
       '<div id="wahl-karte"><h2>Wen spielst du?</h2>' +
-      "<p>Die Wahl merkt sich der Browser. Mit F kannst du sie später ändern.</p>" +
+      "<p></p>" +
       '<div id="wahl-gitter"></div></div>';
     document.getElementById("buehne").appendChild(wurzel);
     wahlBau = { wurzel, gitter: wurzel.querySelector("#wahl-gitter") };
@@ -2888,26 +2888,24 @@ function figurWahlOeffnen() {
 }
 
 function figurWahlSchliessen() {
+  if (anmeldungNoetig()) return;      // ohne Anmeldung geht es nicht ins Haus
   wahlOffen = false;
   if (wahlBau) wahlBau.wurzel.classList.remove("auf");
   letzteBewegung = Date.now();
 }
 
-// Die Figurenbelegung steht weiter unten in der Datei und ist beim
-// ersten Aufbau der Auswahl noch nicht angelegt. Deshalb wird hier
-// geschützt zugegriffen — ohne Belegung gibt es eben nichts abzugeben.
-function habeSchluessel(name) {
-  try { return !!meineSchluessel[name]; } catch (e) { return false; }
+// Diese beiden brauchen die Anmeldung weiter unten (Abschnitt 19).
+function anmeldungNoetig() {
+  try { return belegtGeladen && !meineSchluessel[MEINE_FIGUR] && !editModus && !umrissModus; }
+  catch (e) { return false; }
 }
-function istBelegt(name) {
-  try { return !!belegt[name]; } catch (e) { return false; }
-}
-
-// Irgendeine Figur, die noch frei ist — damit man nach dem Abgeben
-// nicht ohne dasteht.
-function ersteFreie() {
-  const frei = Object.keys(FIGUREN).filter((k) => !istBelegt(k));
-  return frei[0] || Object.keys(FIGUREN)[0];
+async function figurAnklicken(name) {
+  // Kurz nachfragen, die Figur kann inzwischen vergeben oder wieder frei sein
+  if (belegtGeladen && !meineSchluessel[name]) await belegungLaden();
+  if (belegtGeladen && !meineSchluessel[name]) { anmeldungZeigen(name); return; }
+  figurMerken(name);
+  wahlMalen();
+  figurWahlSchliessen();
 }
 
 function wahlMalen() {
@@ -2924,34 +2922,9 @@ function wahlMalen() {
         : '<div class="wahl-klotz" style="background:' + satz.farbe + '"></div>') +
       "</div>" + satz.name +
       (hatBild ? "" : "<small>noch ohne Bilder</small>");
-    feld.onclick = () => {
-      figurMerken(schluessel);
-      wahlMalen();
-      figurWahlSchliessen();
-    };
+    feld.onclick = () => figurAnklicken(schluessel);
     wahlBau.gitter.appendChild(feld);
 
-    // Wer eine Figur eingetragen hat, kann sie auch wieder hergeben.
-    // Der Knopf steht nur bei den eigenen.
-    if (habeSchluessel(schluessel)) {
-      const weg = document.createElement("button");
-      weg.className = "wahl-weg";
-      weg.textContent = "abgeben";
-      weg.onclick = async (e) => {
-        e.stopPropagation();
-        weg.disabled = true;
-        weg.textContent = "…";
-        const stand = await figurAbgeben(schluessel);
-        if (stand === "ok") {
-          if (MEINE_FIGUR === schluessel) figurMerken(ersteFreie());
-          wahlMalen();
-        } else {
-          weg.disabled = false;
-          weg.textContent = stand === "offline" ? "kein Netz" : "ging nicht";
-        }
-      };
-      feld.appendChild(weg);
-    }
   });
 }
 
@@ -3078,8 +3051,14 @@ function netzStarten() {
   });
 }
 
+// Wer noch vor der Anmeldung steht, taucht im Haus nicht auf
+function netzDarf() {
+  try { return hereinGeprueft && !anmeldungNoetig(); } catch (e) { return false; }
+}
+
 function netzAnmelden() {
   if (!netzAn || !netzKanal) return;
+  if (!netzDarf()) { netzKanal.untrack(); return; }
   const satz = FIGUREN[MEINE_FIGUR];
   netzKanal.track({
     id: netzIch,
@@ -3090,7 +3069,7 @@ function netzAnmelden() {
 }
 
 function netzSenden() {
-  if (!netzAn || !netzKanal) return;
+  if (!netzAn || !netzKanal || !netzDarf()) return;
   const jetzt = Date.now();
   if (jetzt - netzLetztGesendet < NETZ_TAKT) return;
   netzLetztGesendet = jetzt;
@@ -3243,11 +3222,9 @@ wahlMalen = function () {
     if (!weg[schluessel] || schluessel === MEINE_FIGUR) return;
     const feld = felder[i];
     if (!feld) return;
-    feld.style.opacity = "0.45";
-    feld.style.cursor = "not-allowed";
-    feld.onclick = null;
     const hinweis = document.createElement("small");
-    hinweis.textContent = "schon vergeben";
+    hinweis.textContent = "ist gerade im Haus";
+    hinweis.style.color = "#f0c173";
     feld.appendChild(hinweis);
   });
 };
@@ -3261,17 +3238,15 @@ netzStarten();
 //    schliesst und später wiederkommt, steht wieder da, wo er war, mit
 //    derselben Figur — und wird nicht jedes Mal neu gefragt.
 //
-//    Gespeichert wird im Browser, nicht in der Datenbank. Für die Woche
-//    reicht das: ein anderer Rechner heisst neu anfangen, aber dafür
-//    bräuchte es eine Anmeldung, und die will hier niemand. Wenn später
-//    Hinweise und gelöste Aufgaben dazukommen, müssen die in die
-//    Datenbank — die hängen nicht am Browser, sondern an der Figur.
+//    Hier geht es nur um den Standort. Funde und Gegenstände hängen an
+//    der Figur und liegen in der Datenbank, siehe Abschnitt 18 und 19.
 // ======================================================================
 
 const MERK_SCHLUESSEL = "valentin_stand";
 const MERK_TAKT = 1500;              // Millisekunden zwischen zwei Sicherungen
 
 function standSichern() {
+  if (wahlOffen) return;             // noch nichts gewählt, nichts zu merken
   try {
     localStorage.setItem(MERK_SCHLUESSEL, JSON.stringify({
       figur: MEINE_FIGUR,
@@ -3391,9 +3366,9 @@ satzfeld.addEventListener("keydown", (e) => {
 //    Handy weitermacht, soll sein Headset noch haben. Deshalb liegt das
 //    Inventar in der Datenbank und nicht im Speicher des Browsers.
 //
-//    Die Tabelle wird einmal mit inventar.sql angelegt. Fehlt sie oder
-//    ist das Projekt pausiert, läuft das Spiel weiter — dann bleibt das
-//    Inventar nur für diese Sitzung bestehen.
+//    Lesen und Eintragen geht nur mit der Sitzung aus der Anmeldung
+//    (Abschnitt 19). Kommt ein Eintrag gerade nicht durch, bleibt er im
+//    Browser liegen und wird nachgereicht.
 //
 //    Ein Punkt im Haus gibt einen Gegenstand her, wenn bei ihm
 //    "gibt": "headset" steht. Zum Verschieben reicht es, diese Zeile an
@@ -3408,8 +3383,6 @@ const GEGENSTAENDE = {
           "das ganze Grundstück verständigen."
   }
 };
-
-const INVENTAR_TABELLE = "valentin_inventar";
 
 var inventar = {};        // var, weil schon das erste Bild danach fragt              // gegenstand -> true
 let inventarBau = null;
@@ -3427,28 +3400,59 @@ try {
 } catch (e) { inventarKlient = null; }
 
 async function inventarLaden() {
-  if (!inventarKlient) return;
+  const wer = MEINE_FIGUR, sitzung = meineSchluessel[wer];
+  if (!inventarKlient || !sitzung) return;
   try {
-    const { data, error } = await inventarKlient
-      .from(INVENTAR_TABELLE)
-      .select("gegenstand")
-      .eq("figur", MEINE_FIGUR);
+    const { data, error } = await inventarKlient.rpc("valentin_stand", { p_sitzung: sitzung });
     if (error) throw error;
-    inventar = {};
-    (data || []).forEach((z) => { inventar[z.gegenstand] = true; });
+    if (wer !== MEINE_FIGUR || meineSchluessel[wer] !== sitzung) return;
+    if (!data || data.figur !== wer) { sitzungVorbei(wer); return; }
+    data.sachen.concat(wartendes(wer)).forEach((g) => { inventar[g] = true; });
     inventarMalen();
-  } catch (e) { /* ohne Tabelle bleibt es bei dieser Sitzung */ }
+    nachreichen();
+  } catch (e) { /* nicht erreichbar, dann bleibt es bei dem, was da ist */ }
 }
+
+// Was noch nicht in der Datenbank steht: { figur: [gegenstand, …] }
+const WARTE_FACH = "valentin_wartet";
+let warteListe = {};
+try { warteListe = JSON.parse(localStorage.getItem(WARTE_FACH) || "{}") || {}; } catch (e) {}
+function wartendes(wer) { return warteListe[wer] || []; }
+function wartenMerken() {
+  try { localStorage.setItem(WARTE_FACH, JSON.stringify(warteListe)); } catch (e) {}
+}
+
+function eintragen(was) {
+  inventar[was] = true;
+  if (!inventarKlient) return;
+  warteListe[MEINE_FIGUR] = wartendes(MEINE_FIGUR).concat(was);
+  wartenMerken();
+  nachreichen();
+}
+
+let reichtNach = false;
+async function nachreichen() {
+  if (reichtNach) return;
+  reichtNach = true;
+  try {
+    for (;;) {
+      const wer = MEINE_FIGUR, sitzung = meineSchluessel[wer], was = wartendes(wer)[0];
+      if (!sitzung || !was) break;
+      const { data, error } = await inventarKlient
+        .rpc("valentin_eintragen", { p_sitzung: sitzung, p_gegenstand: was });
+      if (error || !data) break;
+      warteListe[wer] = wartendes(wer).filter((g) => g !== was);
+      wartenMerken();
+    }
+  } catch (e) { /* beim nächsten Mal */ }
+  reichtNach = false;
+}
+setInterval(nachreichen, 20000);
 
 async function einstecken(was) {
   if (!GEGENSTAENDE[was] || inventar[was]) return false;
-  inventar[was] = true;
+  eintragen(was);
   inventarMalen();
-  if (!inventarKlient) return true;
-  try {
-    await inventarKlient.from(INVENTAR_TABELLE)
-      .insert([{ figur: MEINE_FIGUR, gegenstand: was }]);
-  } catch (e) { /* schon drin oder nicht erreichbar */ }
   return true;
 }
 
@@ -3523,120 +3527,231 @@ figurMerken = function (name) {
 };
 
 inventarMalen();
-inventarLaden();
 
 // ======================================================================
-// 19. Die Figur gehört dir
+// 19. Die Anmeldung
 //
-//    Ohne Anmeldung kann die Datenbank nicht wissen, wer gerade wer ist.
-//    Deshalb bekommt jeder beim Wählen einen Schlüssel, den sein Browser
-//    behält. Die Figur ist damit eingetragen und für alle anderen weg —
-//    nicht nur solange das Fenster offen ist, sondern bis jemand die
-//    Zeile im Dashboard löscht.
+//    Wer eine freie Figur nimmt, setzt ein Passwort dafür. Damit kommt
+//    man auf jedem Gerät wieder an dieselbe Figur und ihre Funde.
 //
-//    Wer das Gerät wechselt, gibt den Schlüssel einmal ein. Lesen kann
-//    ihn niemand sonst: die Spalte ist für alle gesperrt, und die
-//    Funktion zum Übernehmen antwortet nur mit ja oder nein.
+//    Nach der Anmeldung behält der Browser eine Sitzung, nicht das
+//    Passwort. Die Datenbank erkennt an der Sitzung, wer fragt, und gibt
+//    nur die eigenen Sachen heraus. Die Funktionen dazu stehen in
+//    anmeldung.sql.
 //
-//    Die Tabelle wird einmal mit spieler.sql angelegt. Fehlt sie, läuft
-//    das Spiel wie bisher, nur ohne Belegung.
+//    Ist die Datenbank nicht erreichbar, kommt man ohne Anmeldung ins
+//    Haus. Funde werden nachgereicht, sobald es wieder geht.
 // ======================================================================
 
 const SPIELER_TABELLE = "valentin_spieler";
-const SCHLUESSEL_FACH = "valentin_schluessel";
+const SITZUNG_FACH = "valentin_sitzung";
+const ALT_FACH = "valentin_schluessel";      // achtstellige Schlüssel von früher
 
-let meineSchluessel = {};        // figur -> schluessel
+let meineSchluessel = {};        // figur -> sitzung
+let alteSchluessel = {};         // figur -> früherer Schlüssel
 let belegt = {};                 // figur -> true, aus der Datenbank
-let belegtGeladen = false;
+let belegtGeladen = false;       // false heisst auch: keine Verbindung
+let hereinGeprueft = false;      // die erste Prüfung beim Betreten ist durch
 
-try {
-  meineSchluessel = JSON.parse(localStorage.getItem(SCHLUESSEL_FACH) || "{}") || {};
-} catch (e) { meineSchluessel = {}; }
+try { meineSchluessel = JSON.parse(localStorage.getItem(SITZUNG_FACH) || "{}") || {}; } catch (e) {}
+try { alteSchluessel = JSON.parse(localStorage.getItem(ALT_FACH) || "{}") || {}; } catch (e) {}
 
 function schluesselMerken() {
-  try { localStorage.setItem(SCHLUESSEL_FACH, JSON.stringify(meineSchluessel)); }
-  catch (e) {}
-}
-
-// Acht Zeichen ohne die, die man verwechselt: kein O, kein 0, kein I, kein 1.
-function schluesselBauen() {
-  const zeichen = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let s = "";
-  for (let i = 0; i < 8; i++) s += zeichen[Math.floor(Math.random() * zeichen.length)];
-  return s;
-}
-
-function schluesselSchoen(s) {
-  return s ? s.slice(0, 4) + "-" + s.slice(4) : "";
+  try { localStorage.setItem(SITZUNG_FACH, JSON.stringify(meineSchluessel)); } catch (e) {}
 }
 
 async function belegungLaden() {
   if (!inventarKlient) return;
-  // Nur was schon vor der Anfrage da war, kann verfallen sein. Eine Figur,
-  // die während des Ladens gewählt wurde, fehlt in der Antwort noch.
-  const vorher = Object.assign({}, meineSchluessel);
   try {
-    const { data, error } = await inventarKlient
-      .from(SPIELER_TABELLE).select("figur");
+    const { data, error } = await inventarKlient.from(SPIELER_TABELLE).select("figur");
     if (error) throw error;
     belegt = {};
     (data || []).forEach((z) => { belegt[z.figur] = true; });
     belegtGeladen = true;
-    // Wurde eine Figur im Dashboard freigegeben, gilt der alte Schlüssel
-    // in diesem Browser nicht mehr. Sonst sähe sie hier aus wie die eigene,
-    // obwohl sie jeder andere nehmen kann.
-    const verfallen = Object.keys(meineSchluessel).filter((n) => !belegt[n] && vorher[n] === meineSchluessel[n]);
-    verfallen.forEach((n) => delete meineSchluessel[n]);
-    if (verfallen.length) schluesselMerken();
-    if (wahlOffen) wahlMalen();
   } catch (e) { belegtGeladen = false; }
+  if (wahlOffen) wahlMalen();
 }
 
-// Gibt zurück: "ok", "schon-meins", "vergeben" oder "offline"
-async function figurBelegen(name) {
-  if (meineSchluessel[name]) return "schon-meins";
+// Gibt "ok" zurück oder den Grund, warum es nicht ging
+async function sitzungHolen(name, wie, angaben) {
   if (!inventarKlient) return "offline";
-  const s = schluesselBauen();
   try {
-    const { error } = await inventarKlient.from(SPIELER_TABELLE)
-      .insert([{ figur: name, schluessel: s }]);
-    if (error) { await belegungLaden(); return "vergeben"; }
-    meineSchluessel[name] = s;
-    schluesselMerken();
+    const { data, error } = await inventarKlient.rpc(wie, Object.assign({ p_figur: name }, angaben));
+    if (error || !data) return "offline";
+    if (!data.sitzung) return data.grund || "offline";
+    meineSchluessel[name] = data.sitzung;
     belegt[name] = true;
+    schluesselMerken();
     return "ok";
   } catch (e) { return "offline"; }
 }
+function figurRegistrieren(name, passwort) {
+  return sitzungHolen(name, "valentin_registrieren",
+                      { p_passwort: passwort, p_alt: alteSchluessel[name] || null });
+}
+function figurAnmelden(name, passwort) {
+  return sitzungHolen(name, "valentin_anmelden", { p_passwort: passwort });
+}
 
-// Eine Figur wieder freigeben. Geht nur mit dem Schlüssel, den man
-// beim Eintragen bekommen hat — sonst könnte jeder jede Figur
-// freiräumen. Die Funktion in der Datenbank löscht die Zeile nur, wenn
-// der Schlüssel stimmt.
-async function figurAbgeben(name) {
+function sitzungVergessen(name) { delete meineSchluessel[name]; schluesselMerken(); }
+
+// Die Sitzung gilt nicht mehr, zum Beispiel weil die Figur freigegeben wurde
+async function sitzungVorbei(name) {
+  sitzungVergessen(name);
+  inventar = {};
+  inventarMalen();
+  await belegungLaden();
+  hereinbitten();
+}
+
+async function figurAbmelden(name) {
   const s = meineSchluessel[name];
-  if (!s) return "nicht-meins";
+  sitzungVergessen(name);
+  try { await inventarKlient.rpc("valentin_abmelden", { p_sitzung: s }); } catch (e) {}
+}
+
+// Eine Figur wieder freigeben. Ihre Funde bleiben in der Datenbank, damit
+// jemand anders mit ihr weiterspielen kann.
+async function figurAbgeben(name) {
+  if (!meineSchluessel[name]) return "nicht-meins";
   if (!inventarKlient) return "offline";
   try {
     const { data, error } = await inventarKlient
-      .rpc("valentin_abgeben", { p_figur: name, p_schluessel: s });
-    if (error || !data) return "ging-nicht";
-    delete meineSchluessel[name];
-    schluesselMerken();
+      .rpc("valentin_freigeben", { p_sitzung: meineSchluessel[name] });
+    if (error) return "offline";
+    if (!data) return "ging-nicht";
+    sitzungVergessen(name);
     belegt[name] = false;
     return "ok";
   } catch (e) { return "offline"; }
 }
 
-async function figurUebernehmen(name, s) {
-  if (!inventarKlient) return false;
-  try {
-    const { data, error } = await inventarKlient
-      .rpc("valentin_uebernehmen", { p_figur: name, p_schluessel: s });
-    if (error || !data) return false;
-    meineSchluessel[name] = s;
-    schluesselMerken();
-    return true;
-  } catch (e) { return false; }
+// ----------------------------------------------------------------------
+// Die Tafel mit dem Passwort
+// ----------------------------------------------------------------------
+const ANMELDE_GRUND = {
+  falsch: "Das Passwort stimmt nicht.",
+  gesperrt: "Zu oft falsch. Warte eine Minute und versuch es dann nochmals.",
+  laenge: "Das Passwort braucht mindestens sechs Zeichen und höchstens etwa siebzig.",
+  vergeben: "Die Figur hat gerade jemand anderes genommen.",
+  frei: "Die Figur ist wieder frei. Setz ein neues Passwort.",
+  offline: "Keine Verbindung. Versuch es gleich nochmals."
+};
+
+let anmeldeFigur = null;
+
+function anmeldungStil() {
+  if (document.getElementById("anmeldung-stil")) return;
+  const s = document.createElement("style");
+  s.id = "anmeldung-stil";
+  s.textContent = `
+  #figurwahl { overflow-y: auto; }
+  #wahl-karte { margin: auto; }
+  #anmeldung { display: none; gap: 22px; align-items: center; background: #131210;
+       border: 1px solid #5a4a1c; border-radius: 12px; padding: 20px 24px; }
+  #wahl-karte.passwort #anmeldung { display: flex; }
+  #wahl-karte.passwort > :not(#anmeldung) { display: none !important; }
+  #anmeldung img { height: 190px; flex: none; }
+  #anmeldung form { flex: 1; min-width: 0; margin: 0; }
+  #anmeldung h2 { margin: 0 0 6px; }
+  #anmeldung p { margin: 0 0 12px; line-height: 1.5; color: #ded6c2; }
+  #anmeldung input.pw { display: block; width: 100%; box-sizing: border-box; margin: 0 0 8px;
+       background: #0c0b09; color: #ded6c2; border: 1px solid #3a352c; border-radius: 7px;
+       padding: 9px 11px; font: inherit; font-size: 16px; }
+  #anmeldung input.pw:focus { outline: none; border-color: #f0c173; }
+  #anmeldung label { font-size: 13px; color: #a39b8a; cursor: pointer; }
+  #anmeldung .sagt { min-height: 20px; margin: 8px 0; font-size: 13px; color: #e8907a; }
+  #anmeldung button { padding: 8px 18px; margin-right: 8px; border-radius: 7px; font: inherit;
+       background: #3a2f12; color: #f0c173; border: 1px solid #5a4a1c; cursor: pointer; }
+  #anmeldung button.still { background: transparent; color: #8a857a; border-color: #332f24; }
+  #anmeldung button:disabled { opacity: .5; cursor: default; }
+  @media (max-width: 520px), (max-height: 420px) { #anmeldung img { height: 110px; } #anmeldung { padding: 12px 14px; gap: 12px; } }
+  `;
+  document.head.appendChild(s);
+}
+
+function anmeldungZu() {
+  anmeldeFigur = null;
+  wahlBau.wurzel.querySelector("#wahl-karte").classList.remove("passwort");
+}
+
+function anmeldungZeigen(name, satz) {
+  anmeldungStil();
+  anmeldeFigur = name;
+  const karte = wahlBau.wurzel.querySelector("#wahl-karte");
+  let el = karte.querySelector("#anmeldung");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "anmeldung";
+    karte.appendChild(el);
+    // Tippen im Passwort soll die Figur nicht laufen lassen
+    ["keydown", "keyup"].forEach((art) => el.addEventListener(art, (e) => {
+      if (e.key === "Escape") { if (art === "keydown") anmeldungZu(); }
+      e.stopPropagation();
+    }));
+  }
+  const alt = !!alteSchluessel[name] && belegt[name];
+  const neu = !belegt[name] || alt, f = FIGUREN[name];
+  el.innerHTML = (f.stehen ? '<img src="' + f.stehen + '" alt="">' : "") +
+    "<form><h2>" + f.name + "</h2><p>" +
+    (alt ? "Die Figur gehört dir schon. Neu ist, dass du ein Passwort dafür setzt. Deine Funde bleiben."
+      : neu ? "Noch frei. Setz ein Passwort, dann gehört die Figur dir, auch auf dem Handy. " +
+              "Nimm eins, das du sonst nirgends brauchst."
+      : "Diese Figur gehört schon jemandem. Bist du das, dann melde dich an.") + "</p>" +
+    '<input type="text" name="username" autocomplete="username" value="' + f.name + '" hidden>' +
+    '<input class="pw" type="password" name="password" aria-label="Passwort" placeholder="Passwort" maxlength="70" autocomplete="' +
+      (neu ? "new-password" : "current-password") + '">' +
+    (neu ? '<input class="pw" type="password" aria-label="Passwort nochmals" placeholder="Nochmals" maxlength="70" autocomplete="new-password">' : "") +
+    '<label><input type="checkbox"> Passwort zeigen</label>' +
+    '<div class="sagt" role="alert"></div>' +
+    "<button type=\"submit\">" + (neu ? "Figur nehmen" : "Anmelden") + "</button>" +
+    '<button type="button" class="still">Andere Figur</button></form>';
+  karte.classList.add("passwort");
+  const form = el.querySelector("form"), pw = [...el.querySelectorAll(".pw")],
+        sagt = el.querySelector(".sagt"), los = el.querySelector("[type=submit]");
+  sagt.textContent = satz || "";
+  el.querySelector("[type=checkbox]").onchange = (e) =>
+    pw.forEach((p) => { p.type = e.target.checked ? "text" : "password"; });
+  el.querySelector(".still").onclick = anmeldungZu;
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (los.disabled) return;
+    const wort = pw[0].value;
+    if (neu && wort.length < 6) { sagt.textContent = ANMELDE_GRUND.laenge; return; }
+    if (neu && wort !== pw[1].value) { sagt.textContent = "Die beiden Passwörter sind verschieden."; return; }
+    if (!wort) { sagt.textContent = "Hier fehlt noch das Passwort."; return; }
+    los.disabled = true;
+    sagt.textContent = "einen Moment …";
+    const wie = await (neu ? figurRegistrieren(name, wort) : figurAnmelden(name, wort));
+    los.disabled = false;
+    if (wie === "ok") {
+      delete alteSchluessel[name];
+      try { localStorage.setItem(ALT_FACH, JSON.stringify(alteSchluessel)); } catch (e) {}
+      anmeldungZu();
+      figurMerken(name);
+      wahlMalen();
+      figurWahlSchliessen();
+      return;
+    }
+    if (wie === "vergeben" || wie === "frei") {
+      if (wie === "vergeben") delete alteSchluessel[name];
+      await belegungLaden();
+      if (anmeldeFigur === name) anmeldungZeigen(name, ANMELDE_GRUND[wie]);
+      return;
+    }
+    sagt.textContent = ANMELDE_GRUND[wie] || ANMELDE_GRUND.offline;
+    pw[0].select();
+  };
+  setTimeout(() => pw[0].focus(), 50);
+}
+
+// Ohne gültige Sitzung öffnet sich die Auswahl, bei einer bekannten Figur
+// gleich mit dem Passwortfeld.
+function hereinbitten() {
+  if (!anmeldungNoetig()) return;
+  const kennt = standAlt || new URLSearchParams(location.search).get("figur") || alteSchluessel[MEINE_FIGUR];
+  if (!wahlOffen) figurWahlOeffnen();
+  if (kennt && !anmeldeFigur) anmeldungZeigen(MEINE_FIGUR);
 }
 
 // ----------------------------------------------------------------------
@@ -3646,35 +3761,47 @@ const wahlMalenVorBelegung = wahlMalen;
 wahlMalen = function () {
   wahlMalenVorBelegung();
   if (!wahlBau) return;
+  anmeldungStil();
+  wahlBau.wurzel.querySelector("#wahl-karte > p").textContent = !belegtGeladen
+    ? "Gerade keine Verbindung. Du kannst trotzdem ins Haus, deine Funde werden später gespeichert."
+    : meineSchluessel[MEINE_FIGUR] ? "Angemeldet als " + FIGUREN[MEINE_FIGUR].name + "."
+    : "Such dir eine freie Figur aus oder melde dich mit deiner an.";
 
   const felder = wahlBau.gitter.children;
-  Object.keys(FIGUREN).forEach((schluessel, i) => {
+  Object.keys(FIGUREN).forEach((name, i) => {
     const feld = felder[i];
-    if (!feld) return;
-    if (meineSchluessel[schluessel]) {
-      const h = document.createElement("small");
-      h.textContent = "gehört dir";
-      h.style.color = "#8fd49a";
-      feld.appendChild(h);
-      return;
-    }
-    if (!belegt[schluessel]) return;
-    feld.style.opacity = "0.45";
-    feld.style.cursor = "not-allowed";
-    feld.onclick = null;
-    const h = document.createElement("small");
-    h.textContent = "schon vergeben";
+    if (!feld || !belegtGeladen) return;
+    const h = document.createElement("small"), meins = !!meineSchluessel[name];
+    h.textContent = meins ? "gehört dir" : belegt[name] ? "vergeben, mit Passwort" : "noch frei";
+    h.style.color = meins ? "#8fd49a" : "#a39b8a";
+    if (!meineSchluessel[MEINE_FIGUR]) feld.classList.remove("gewaehlt");
+    if (!meins && belegt[name] && !alteSchluessel[name]) feld.style.opacity = "0.6";
     feld.appendChild(h);
+    if (!meins) return;
+    const knopf = (text, tun) => {
+      const b = document.createElement("button");
+      b.className = "wahl-weg";
+      b.textContent = text;
+      b.onclick = (e) => { e.stopPropagation(); tun(b); };
+      feld.appendChild(b);
+    };
+    knopf("abmelden", async (b) => {
+      b.disabled = true;
+      await figurAbmelden(name);
+      if (name === MEINE_FIGUR) { inventar = {}; inventarMalen(); netzAnmelden(); }
+      wahlMalen();
+    });
+    // Zweimal klicken, sonst ist die Figur mit einem Vertipper weg
+    knopf("abgeben", async (b) => {
+      if (b.textContent === "abgeben") { b.textContent = "wirklich abgeben?"; return; }
+      b.disabled = true;
+      const stand = await figurAbgeben(name);
+      if (stand !== "ok") { b.textContent = stand === "offline" ? "kein Netz" : "ging nicht"; return; }
+      if (name === MEINE_FIGUR) { inventar = {}; inventarMalen(); netzAnmelden(); }
+      wahlMalen();
+    });
   });
 
-  // Eigener Schlüssel und das Feld zum Übernehmen
-  let fuss = wahlBau.wurzel.querySelector("#wahl-fuss");
-  if (!fuss) {
-    fuss = document.createElement("div");
-    fuss.id = "wahl-fuss";
-    fuss.style.cssText = "margin-top:14px;font-size:13px;color:#8a857a;line-height:1.6";
-    wahlBau.wurzel.querySelector("#wahl-karte").appendChild(fuss);
-  }
   // Der ruhige Modus steht hier, weil die Auswahl die eine Tafel ist,
   // die jeder am Anfang öffnet.
   let ruhigZeile = wahlBau.wurzel.querySelector("#wahl-ruhig");
@@ -3698,58 +3825,28 @@ wahlMalen = function () {
   ruhigZeile.querySelector("#ruhig-knopf").onclick = () => {
     ruhigSetzen(!RUHIG);
     wahlMalen();
-    belegungAnzeigen();
   };
 
-  const eigen = meineSchluessel[MEINE_FIGUR];
-  fuss.innerHTML =
-    (eigen
-      ? "Dein Schlüssel für " + FIGUREN[MEINE_FIGUR].name + ": <b style='color:#f0c173'>" +
-        schluesselSchoen(eigen) + "</b><br>Schreib ihn dir auf, damit du auf einem " +
-        "anderen Gerät weiterspielen kannst."
-      : "Sobald du wählst, bekommst du einen Schlüssel für deine Figur.") +
-    "<br><br>Schon eine Figur auf einem anderen Gerät? " +
-    '<input id="wahl-code" maxlength="9" placeholder="XXXX-XXXX" ' +
-    'style="width:110px;background:#131210;color:#ded6c2;border:1px solid #332f24;' +
-    'border-radius:6px;padding:5px 8px;font:inherit"> ' +
-    '<button id="wahl-holen" style="padding:5px 12px;background:#3a2f12;color:#f0c173;' +
-    'border:1px solid #5a4a1c;border-radius:6px;font:inherit;cursor:pointer">Übernehmen</button>' +
-    '<span id="wahl-sagt" style="margin-left:8px"></span>';
-
-  const holen = document.getElementById("wahl-holen");
-  if (holen) holen.onclick = async () => {
-    const code = (document.getElementById("wahl-code").value || "")
-      .toUpperCase().replace(/[^A-Z0-9]/g, "");
-    const sagt = document.getElementById("wahl-sagt");
-    if (code.length !== 8) { sagt.textContent = "Der Schlüssel hat acht Zeichen."; return; }
-    sagt.textContent = "einen Moment …";
-    let gefunden = null;
-    for (const name of Object.keys(FIGUREN)) {
-      if (await figurUebernehmen(name, code)) { gefunden = name; break; }
-    }
-    if (!gefunden) { sagt.textContent = "Kein Treffer."; return; }
-    figurMerken(gefunden);
-    wahlMalen();
-    figurWahlSchliessen();
-  };
 };
 
-// Beim Wählen wird belegt. Geht das nicht, bleibt die alte Figur.
-const figurMerkenVorBelegung = figurMerken;
-figurMerken = function (name) {
-  const vorher = MEINE_FIGUR;
-  figurMerkenVorBelegung(name);
-  figurBelegen(name).then((wie) => {
-    if (wie !== "vergeben") return;
-    figurMerkenVorBelegung(vorher);
-    belegungLaden();
-    figurWahlOeffnen();
-    const sagt = document.getElementById("wahl-sagt");
-    if (sagt) sagt.textContent = "Die war gerade eben schon weg.";
-  });
-};
+// Beim Betreten: erst schauen, was vergeben ist, dann die eigene Sitzung
+// prüfen. Ohne Sitzung kommt die Anmeldung.
+(async function hereinkommen() {
+  await belegungLaden();
+  hereinGeprueft = true;
+  if (belegtGeladen && !meineSchluessel[MEINE_FIGUR]) hereinbitten();
+  else inventarLaden();
+  netzAnmelden();
+})();
 
-belegungLaden();
+// War die Datenbank beim Laden nicht da, wird es weiter versucht.
+setInterval(async () => {
+  if (belegtGeladen || !inventarKlient) return;
+  await belegungLaden();
+  if (!belegtGeladen) return;
+  if (meineSchluessel[MEINE_FIGUR]) inventarLaden();
+  else hereinbitten();
+}, 15000);
 
 // ======================================================================
 // 20. Das Labyrinth
@@ -4124,12 +4221,7 @@ const mitFund = () => Object.keys(AUFGABEN).concat("klavier");
 function hatFund(id) { return !!(inventar && inventar["fund-" + id]); }
 async function fundMerken(id) {
   if (hatFund(id)) return;
-  inventar["fund-" + id] = true;
-  if (!inventarKlient) return;
-  try {
-    await inventarKlient.from(INVENTAR_TABELLE)
-      .insert([{ figur: MEINE_FIGUR, gegenstand: "fund-" + id }]);
-  } catch (e) { /* schon drin oder nicht erreichbar */ }
+  eintragen("fund-" + id);
 }
 
 // ======================================================================

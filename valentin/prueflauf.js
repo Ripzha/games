@@ -82,9 +82,9 @@ globalThis.__aus = { RAEUME, klavierStarten, klavierGeloest, KLAVIER_SEITE,
                      AUTOMAT_SPIEL, automatStarten, figurWahlOeffnen,
                      LABYRINTH_SEITE, labyrinthStarten,
                      MERK_SCHLUESSEL, standSichern, standLesen,
-                     GEGENSTAENDE, INVENTAR_TABELLE, hat, AUFGABEN, FUNDE, einstecken,
-                     SPIELER_TABELLE, SCHLUESSEL_FACH, schluesselBauen, schluesselSchoen,
-                     figurBelegen, figurUebernehmen, figurAbgeben, belegungLaden,
+                     GEGENSTAENDE, hat, AUFGABEN, FUNDE, einstecken,
+                     SPIELER_TABELLE, SITZUNG_FACH, figurRegistrieren, figurAnmelden,
+                     figurAbmelden, figurAbgeben, belegungLaden, nachreichen,
                      NETZ_URL, NETZ_SCHLUESSEL, NETZ_TAKT, HOERWEITE,
                      netzStarten, netzSenden, netzAndereImRaum, netzVergeben,
                      LOBBY_QUELLE, lobbyOeffnen, lobbyWaehlen, lobbySchliessen, lobbyLosgehen,
@@ -515,48 +515,29 @@ if (fs.existsSync(path.join(wurzel, "inventar.sql"))) {
   const sql = fs.readFileSync(path.join(wurzel, "inventar.sql"), "utf8");
   pruefe(sql.includes("enable row level security"), "die Tabelle ist gesch\u00fctzt");
   pruefe(!/for update|for delete/.test(sql), "\u00e4ndern und l\u00f6schen sind niemandem erlaubt");
-  pruefe(sql.includes(aus.INVENTAR_TABELLE), "SQL und Spiel meinen dieselbe Tabelle");
 }
 pruefe(roh.includes("const punktOeffnenAllein = punktOeffnen;"),
        "das Aufheben h\u00e4ngt sich an, ohne das Bestehende zu \u00e4ndern");
 
-// ---------- Figurenbelegung ----------
-console.log("Figurenbelegung");
-pruefe(typeof aus.figurBelegen === "function" && typeof aus.figurUebernehmen === "function",
-       "Belegen und \u00dcbernehmen sind da");
-pruefe(typeof aus.figurAbgeben === "function", "eine Figur l\u00e4sst sich abgeben");
-pruefe(roh.includes('rpc("valentin_abgeben"'),
-       "das Abgeben l\u00e4uft \u00fcber eine Funktion in der Datenbank");
-pruefe(roh.includes('if (!s) return "nicht-meins";'),
-       "ohne eigenen Schl\u00fcssel geht es nicht — sonst r\u00e4umt jeder jede Figur frei");
-const abgSql = path.join(wurzel, "abgeben.sql");
-pruefe(fs.existsSync(abgSql), "die SQL-Datei daf\u00fcr liegt daneben");
-if (fs.existsSync(abgSql)) {
-  const abg = fs.readFileSync(abgSql, "utf8");
-  pruefe(abg.includes("security definer"), "die Funktion l\u00e4uft mit erh\u00f6hten Rechten");
-  pruefe(/where figur = p_figur and schluessel = p_schluessel/.test(abg),
-         "gel\u00f6scht wird nur mit dem richtigen Schl\u00fcssel");
-  pruefe(abg.includes("grant execute on function public.valentin_abgeben"),
-         "anon darf sie aufrufen");
-}
-const probe = aus.schluesselBauen();
-pruefe(probe.length === 8, "der Schl\u00fcssel hat acht Zeichen (" + probe + ")");
-pruefe(!/[O0I1]/.test(probe), "keine Zeichen, die man verwechselt");
-const viele = new Set();
-for (let i = 0; i < 4000; i++) viele.add(aus.schluesselBauen());
-pruefe(viele.size === 4000, "4000 Schl\u00fcssel, kein einziger doppelt");
-pruefe(aus.schluesselSchoen("ABCD2345") === "ABCD-2345", "er wird lesbar getrennt");
-pruefe(fs.existsSync(path.join(wurzel, "spieler.sql")), "das SQL zum Anlegen liegt dabei");
-if (fs.existsSync(path.join(wurzel, "spieler.sql"))) {
-  const sql = fs.readFileSync(path.join(wurzel, "spieler.sql"), "utf8");
-  pruefe(sql.includes("figur      text        primary key"),
-         "die Figur ist Prim\u00e4rschl\u00fcssel — zweimal vergeben geht nicht");
-  pruefe(sql.includes("grant select (figur, gewaehlt)") && !/grant select \([^)]*schluessel/.test(sql),
-         "den Schl\u00fcssel darf niemand lesen");
-  pruefe(sql.includes("security definer") && sql.includes("returns boolean"),
-         "das \u00dcbernehmen antwortet nur mit ja oder nein");
-  pruefe(!/for update|for delete/.test(sql), "\u00e4ndern und l\u00f6schen sind niemandem erlaubt");
-  pruefe(sql.includes(aus.SPIELER_TABELLE), "SQL und Spiel meinen dieselbe Tabelle");
+// ---------- Anmeldung ----------
+console.log("Anmeldung");
+{
+  const sql = fs.readFileSync(path.join(wurzel, "anmeldung.sql"), "utf8");
+  const rufe = [...new Set([...roh.matchAll(/"(valentin_[a-z]+)"/g)].map((m) => m[1]))]
+    .filter((n) => ["valentin_registrieren", "valentin_anmelden", "valentin_abmelden", "valentin_stand",
+                    "valentin_eintragen", "valentin_freigeben"].includes(n));
+  pruefe(rufe.length === 6, "das Spiel ruft alle sechs Funktionen auf");
+  rufe.forEach((n) => pruefe(new RegExp("grant execute[^;]*public\\." + n + "\\(").test(sql), "  " + n + " ist freigegeben"));
+  pruefe(!/\.from\("?(valentin_inventar|INVENTAR)/.test(roh), "das Inventar wird nie direkt gelesen");
+  pruefe(/revoke all on public\.valentin_inventar/.test(sql) && /revoke all on public\.valentin_sitzungen/.test(sql),
+         "an die Tabellen kommt niemand direkt");
+  pruefe(sql.includes("extensions.crypt(") && !/localStorage[^;]*passwort/i.test(roh),
+         "das Passwort liegt nirgends im Klartext");
+  const namen = sql.match(/p_figur not in \(([^)]*)\)/)[1].replace(/[' ]/g, "").split(",").sort().join();
+  pruefe(namen === Object.keys(aus.FIGUREN).sort().join(), "SQL und Spiel kennen dieselben Figuren");
+  const muster = new RegExp(sql.match(/!~ '([^']+)'/)[1]);
+  pruefe(Object.keys(aus.FUNDE).concat("tuercode").map((f) => "fund-" + f).concat(Object.keys(aus.GEGENSTAENDE)).every((g) => muster.test(g)),
+         "jeder Fund und jeder Gegenstand lässt sich eintragen");
 }
 
 // ---------- Die Platte ----------
