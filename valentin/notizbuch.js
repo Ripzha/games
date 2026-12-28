@@ -191,7 +191,7 @@ function notizMalen() {
   notizBau.classList.remove("wende"); void notizBau.offsetWidth; notizBau.classList.add("wende");
 }
 function notizBlaettern(r) { const v = notizBlatt; notizBlatt += r * (NOTIZ_SCHMAL() ? 1 : 2); if (notizBlatt < 0 || notizBlatt >= notizSeiten().length) { notizBlatt = v; return; } notizMalen(); }
-function notizZu() { notizBau.classList.remove("auf"); if (offenerPunkt && offenerPunkt.notizbuch) offenerPunkt = null; }
+function notizZu() { notizBau.classList.remove("auf"); if (offenerPunkt && offenerPunkt.notizbuch) offenerPunkt = null; rundeNachNotiz(); }
 const notizOffen = () => !!notizBau && notizBau.classList.contains("auf");
 const notizGesperrt = () => offenerPunkt || klavierOffen || ttOffen || lobbyOffen || automatOffen || wahlOffen || aufgabeOffen || labyrinthOffen || rundeOffen();
 function notizAuf() {

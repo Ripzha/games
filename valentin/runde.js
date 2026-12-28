@@ -134,6 +134,18 @@ function rundeZu() {
   letzteBewegung = Date.now();
 }
 
+// Während einer Abstimmung nachschlagen. Schliesst man das Notizbuch, steht
+// man wieder vor der Abstimmung, und die Auswahl ist noch da.
+let notizDannWahl = false;
+const wahlSteht = () => rundeOffen() && rundeSeite < 0 && !rundeLohn && !!RUNDE && !!RUNDE.wahl;
+function rundeNachschlagen() {
+  if (!wahlSteht()) return;
+  rundeZu();
+  notizAuf();
+  if (notizOffen()) notizDannWahl = true; else rundeAuf();
+}
+function rundeNachNotiz() { if (notizDannWahl) { notizDannWahl = false; rundeAuf(); } }
+
 // Der Einstieg. Danach geht das Notizbuch auf.
 function rundeAnfang() { rundeSeite = 0; rundeAuf(); }
 
@@ -206,6 +218,7 @@ function rundeMalen() {
   }
   rundeKnoepfe([
     r.wahl && ["Stimme abgeben", rundeStimme, false, rundeWahl.length !== r.wahl.plaetze],
+    r.wahl && ["Notizbuch · N", rundeNachschlagen, true],
     ["Spielanleitung", () => { rundeSeite = 0; rundeLohn = null; rundeMalen(); }, true],
     ["Zurück", rundeZu, true]]);
   if (r.leitung) {
@@ -245,5 +258,6 @@ async function rundeLeiten(was) {
 addEventListener("keydown", (e) => {
   if (!rundeOffen()) return;
   if (e.key === "Escape" && rundeSeite < 0) { rundeZu(); e.preventDefault(); }
+  if (e.key.toLowerCase() === "n" && !e.metaKey && !e.ctrlKey && !e.altKey && wahlSteht()) { rundeNachschlagen(); e.preventDefault(); }
   e.stopImmediatePropagation();
 }, true);
