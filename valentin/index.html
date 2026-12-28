@@ -1381,6 +1381,7 @@ let weite = 0;
 let kameraMerk = 0;              // letzte Kameramitte, für den Himmel
 let massstabMerk = 1;            // letzter Massstab, für den Einrichtmodus
 let offenerPunkt = null;
+let film = null;                        // die laufende Szene, siehe film.js
 
 const tasten = {};
 addEventListener("keydown", (e) => {
@@ -1658,9 +1659,9 @@ function malen(untaetig) {
     }
     hintergrundMalen(raum);
     if (raum.wirt) wirtMalen(raum, i === raumNr);
-    if (i === raumNr) { figurMalen(raum); }
+    if (i === raumNr && !film) figurMalen(raum);
     vordergrundMalen(raum);
-    if (i === raumNr && !untaetig) zeichenMalen(raum);
+    if (i === raumNr && !untaetig && !film) zeichenMalen(raum);
 
     stift.globalAlpha = 1;
     if (weite > 0.02) {
@@ -3094,7 +3095,7 @@ function netzAnmelden() {
 }
 
 function netzSenden() {
-  if (!netzAn || !netzKanal || !netzDarf()) return;
+  if (!netzAn || !netzKanal || !netzDarf() || film) return;
   const jetzt = Date.now();
   if (jetzt - netzLetztGesendet < NETZ_TAKT) return;
   netzLetztGesendet = jetzt;
@@ -3117,7 +3118,8 @@ function netzSagen(text) {
 // ----------------------------------------------------------------------
 function netzFigurMalen(a, raum, schrittDazu) {
   if (!raum) return;
-  const satz = FIGUREN[a.figur] || FIGUREN[MEINE_FIGUR];
+  if (a.wach) { wachMalen(a, raum); return; }     // liegt oder steht gerade auf, siehe film.js
+  const satz = a.satzBild || FIGUREN[a.figur] || FIGUREN[MEINE_FIGUR];
   const f = bereich(raum);
   const h = f.h * (FIGURHOEHE / 100) * ((satz && satz.groesse) || 1);
   const x = f.x + f.b * (a.x / 100);
@@ -3209,6 +3211,7 @@ const GANG_TEMPO = 0.55;                // Bildhöhen pro Sekunde
 andereBereit = true;
 
 function andereVorbereiten() {
+  if (film) { andereJetzt = filmSchritt(vergangen); return; }
   andereJetzt = (netzAn ? Object.values(netzAndere) : [])
     .concat(typeof gaesteJetzt === "function" ? gaesteJetzt() : [])
     .filter((a) => RAEUME[a.raum] && FIGUREN[a.figur]);
@@ -3283,7 +3286,7 @@ figurMerken = function (name) {
 // Raumwechsel weitermelden, damit die anderen wissen, wo man ist
 let netzLetzterRaum = -1;
 setInterval(() => {
-  if (netzAn && raumNr !== netzLetzterRaum) { netzLetzterRaum = raumNr; netzAnmelden(); }
+  if (netzAn && !film && raumNr !== netzLetzterRaum) { netzLetzterRaum = raumNr; netzAnmelden(); }
 }, 400);
 
 // Die Figurenauswahl zeigt vergebene Figuren an
@@ -3321,7 +3324,7 @@ const MERK_SCHLUESSEL = "valentin_stand";
 const MERK_TAKT = 1500;              // Millisekunden zwischen zwei Sicherungen
 
 function standSichern() {
-  if (wahlOffen) return;             // noch nichts gewählt, nichts zu merken
+  if (wahlOffen || film) return;     // noch nichts gewählt, nichts zu merken
   try {
     localStorage.setItem(MERK_SCHLUESSEL, JSON.stringify({
       figur: MEINE_FIGUR,
@@ -4427,5 +4430,6 @@ function schrittHoeren() {
 <script src="runde.js"></script>
 <script src="gaeste.js"></script>
 <script src="notizbuch.js"></script>
+<script src="film.js"></script>
 </body>
 </html>

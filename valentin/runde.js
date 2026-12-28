@@ -97,12 +97,14 @@ function rundeBekommen(d) {
   }
   // Im Notizbuch melden, wenn etwas dazugekommen ist
   if (typeof notizNeu === "function") notizNeu(vorher, d);
-  if (rundeOffen() && rundeSeite < 0) rundeMalen();
+  if (rundeOffen() && rundeSeite < 0) { if (filmFaellig()) rundeAuf(); else rundeMalen(); }
 }
 
 function rundeAuf() {
   rundeBauen();
   if (!RUNDE && rundeSeite < 0) return;
+  // Vor dem Ende kommt einmal die Verhaftung
+  if (rundeSeite < 0 && filmFaellig()) { rundeZu(); filmVerhaftung(RUNDE.ende.beschuldigt, rundeAuf); return; }
   rundeLohn = null;
   rundeBau.wurzel.classList.add("auf");
   offenerPunkt = offenerPunkt || { runde: true };
@@ -146,8 +148,8 @@ function rundeNachschlagen() {
 }
 function rundeNachNotiz() { if (notizDannWahl) { notizDannWahl = false; rundeAuf(); } }
 
-// Der Einstieg. Danach geht das Notizbuch auf.
-function rundeAnfang() { rundeSeite = 0; rundeAuf(); }
+// Der Einstieg: aufwachen, dann die Erklärung. Danach geht das Notizbuch auf.
+function rundeAnfang() { filmAufwachen(() => { rundeSeite = 0; rundeAuf(); }); }
 
 function rundeKnoepfe(l) {
   const d = document.createElement("div");
