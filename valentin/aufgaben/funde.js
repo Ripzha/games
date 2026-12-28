@@ -88,7 +88,7 @@ var FUNDE = {
   },
   raetsel: {
     titel: "Das zerrissene Kreuzworträtsel",
-    text: "Drei Wörter passten zu keiner Frage. Hintereinander steht da: <i>LASS DAS SEIN</i>. Jemand hat sie gestern beim Kaffee eingetragen und das Blatt über den Tisch geschoben. Am Rand steht in einer anderen Schrift die Antwort: <i>Nur wenn du es auch lässt.</i>",
+    text: "Drei Wörter passten zu keiner Frage. Jemand hat sie gestern beim Kaffee eingetragen und das Blatt über den Tisch geschoben. Am Rand steht in einer anderen Schrift die Antwort: <i>Nur wenn du es auch lässt.</i>",
     bar: "Da sassen gestern also zwei am selben Tisch, mit demselben Einfall. Und jeder hat sich auf den anderen verlassen.",
     ort: "Im Garten liegt die Zeitung von gestern. Setzt euch hin, trinkt einen Kaffee und löst die Rätsel."
   },

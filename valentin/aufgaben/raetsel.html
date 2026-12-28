@@ -19,7 +19,8 @@
 //   2  Kreuzworträtsel         Blau hat waagrecht, Gelb senkrecht
 // Jemand hat gestern schon angefangen. Im Kreuzworträtsel stehen drei
 // Wörter, die nicht zur Frage passen. Der Reihe nach gelesen sind sie
-// eine Nachricht, und die kommt am Schluss im Fund vor.
+// eine Nachricht. Sie steht nur klein unter "Ausradiert", am Schluss
+// wird sie nicht wiederholt.
 const TINTE = "#2b2620", BLEI = "#77716a", STIFT = ["#2468a8", "#a8630a"], PAPIER = "#efe6d0", ZEITUNG = "Georgia, 'Times New Roman', serif", HAND = "'Bradley Hand', 'Segoe Print', 'Comic Sans MS', cursive";
 const schrift = (t, x, y, g, f, wo, art) => { const c = A.c; c.font = (art || "") + " " + g + "px " + ((art || "").includes("hand") ? HAND : ZEITUNG); if ((art || "").includes("hand")) c.font = g + "px " + HAND; c.fillStyle = f || TINTE; c.textAlign = wo || "left"; c.textBaseline = "middle"; c.fillText(t, x, y); };
 function umbruch(t, x, y, breit, g, f, art) { const c = A.c; let z = ""; c.font = (art || "") + " " + g + "px " + ZEITUNG; for (const w of t.split(" ")) { if (z && c.measureText(z + " " + w).width > breit) { schrift(z, x, y, g, f, "left", art); y += g * 1.25; z = w; c.font = (art || "") + " " + g + "px " + ZEITUNG; } else z = z ? z + " " + w : w; } schrift(z, x, y, g, f, "left", art); return y + g * 1.25; }
@@ -103,7 +104,7 @@ const PL = (r, p) => ({ x: 112 + p * 122, y: 214 + r * 92, b: 114, h: 60 });
 
 // ---------- 2: Kreuzworträtsel ----------
 const KREUZ = [
-  { w: [["HERZ", 7, 0, 0, "Schlägt, ohne wehzutun"],
+  { w: [["HERZ", 7, 0, 0, "Klopft schneller, wenn man verliebt ist"],
          ["EULE", 8, 0, 1, "Vogel, der nachts wach ist"],
          ["ZIMT", 10, 0, 1, "Gewürz aus Baumrinde"],
          ["GABEL", 4, 2, 0, "Besteck mit Zinken"],
@@ -178,7 +179,7 @@ A.starten({
   schritt(s, dt) {
     if (s.nix && (s.nix[2] -= dt) <= 0) s.nix = null;
     s.mark.forEach((m, k) => { if (m && (m[2] -= dt) <= 0) s.mark[k] = null; });   // alte Markierungen verschwinden
-    if (s.pause) { s.pause += dt; if (s.pause > (s.nr === 2 ? 5 : 2.6)) { if (s.nr === 2) s.fertig = "gut"; else { s.nr++; s.pause = 0; } } }
+    if (s.pause) { s.pause += dt; if (s.pause > (s.nr === 2 ? 3.5 : 2.6)) { if (s.nr === 2) s.fertig = "gut"; else { s.nr++; s.pause = 0; } } }
   },
   tu(s, wer, z) {
     if (s.pause) return;
@@ -223,8 +224,7 @@ A.starten({
     c.globalAlpha = .13; c.beginPath(); c.arc(905, 470, 58, .3, 6); c.strokeStyle = "#6b3f14"; c.lineWidth = 9; c.stroke(); c.globalAlpha = 1;
     schrift("RÄTSELSEITE", 40, 28, 15, "#8a7f6a", "left", "bold"); schrift("Seite 12", 960, 28, 14, "#8a7f6a", "right", "italic"); A.strich([[40, 42], [960, 42]], TINTE, 1.5); schrift(TITEL[s.nr], 40, 64, 27, TINTE, "left", "bold");
     this["blatt" + s.nr](c, s, t);
-    if (s.pause) { const w = s.nr === 2; A.kasten(270, w ? 200 : 236, 460, w ? 150 : 84, 10, "rgba(43,38,32,.95)", "#c9a06a"); schrift(["Alle gefunden", "Alle sitzen richtig", "Gelöst"][s.nr], 500, w ? 234 : 278, 28, "#f3e3bd", "center", "bold");
-      if (w) { schrift("Ausradiert habt ihr", 500, 272, 17, "#d8ccb0", "center", "italic"); schrift(FALSCH.join("  "), 500, 312, 34, "#f0c173", "center", "hand"); } }
+    if (s.pause) { A.kasten(270, 236, 460, 84, 10, "rgba(43,38,32,.95)", "#c9a06a"); schrift(["Alle gefunden", "Alle sitzen richtig", "Gelöst"][s.nr], 500, 278, 28, "#f3e3bd", "center", "bold"); }
   },
   blatt0(c, s, t) {
     schrift(A.allein ? "Sechs Stellen sind verschieden. Klick sie an." : "Sechs Stellen sind verschieden. Beschreibt euch eure Bilder.", 350, 66, 16, "#5d5548", "left", "italic");
