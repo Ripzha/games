@@ -33,8 +33,7 @@ function zimmer(s, r) {
 const KN = [["a", "◀", 60, 0], ["d", "▶", 150, 0], ["w", "▲", 770, 1], ["s", "▼", 860, 1]].map(([t, z, x, k]) => ({ t, z, k, x, y: 492, b: 80, h: 52 }));
 let seh = null;
 A.starten({
-  id: "spiegel", titel: "Der Spiegel", chatImmer: true, chatText: "Was steht auf deiner Seite?", bild: ["bad.jpg", 40, 26, 14, 34], dunkel: .82, geschafft: "Der Dunst verzieht sich",
-  text: (s) => "<p>Links ist das Zimmer, rechts das Spiegelbild. Jeder Schritt bewegt <b>beide Figuren zugleich</b>, im Spiegel seitenverkehrt. Bringt beide im selben Moment auf ihr Licht.</p><p>" + (A.allein ? "Du steuerst alles mit den Pfeiltasten und siehst beide Seiten." : "Du bestimmst " + (s ? '<b class="warm">hoch und runter</b>' : '<b class="blau">links und rechts</b>') + ", " + A.sicher(A.er) + " den Rest. Du siehst nur, was " + (s ? "im Spiegel" : "im Zimmer") + " steht, die andere Seite ist beschlagen. Warnt einander.") + "</p><p>Steht ein Möbel im Weg, bleibt diese Figur stehen, und die andere geht weiter. Das braucht ihr. <b>Scherben</b> schicken beide zurück an den Anfang.</p>",
+  id: "spiegel", titel: FUNDE.spiegel.name, chatImmer: true, chatText: "Was steht auf deiner Seite?", bild: ["bad.jpg", 40, 26, 14, 34], dunkel: .82,
   neu: () => zimmer({ zug: 0, autsch: 0 }, 0), anfang() { seh = null; },
   schritt(s, dt) { if (!s.pause) return; s.pause += dt; if (s.pause > 2.6) { if (s.runde === 2) s.fertig = "gut"; else zimmer(s, s.runde + 1); } },
   tu(s, wer, z) { if (s.pause) return; if (z.neu) { s.p = s.start.slice(); s.zug++; return; } const d = ZUG[z.t]; if (!d || !(A.allein || (d[0] ? 0 : 1) === wer)) return; const q = geh(s, s.p, d); s.zug++; s.schritte++; if (!q) { s.p = s.start.slice(); s.autsch++; return; } s.p = q; if (q[0] === s.ziel[0] && q[1] === s.ziel[1]) s.pause = .01; },

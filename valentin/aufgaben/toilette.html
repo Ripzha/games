@@ -38,8 +38,7 @@ function sache(c, n, x, y, dreh) {
   c.restore();
 }
 A.starten({
-  id: "toilette", titel: "Die Toilette", bild: ["bad.jpg", 66, 18, 30, 72], dunkel: .7, geschafft: "Frei!",
-  text: () => "<p>Verstopft. Ihr habt je einen Pümpel und müsst <b>abwechselnd</b> drücken, schön im Takt. Leertaste oder klicken." + (A.allein ? " Dein Übungspartner pümpelt mit." : "") + "</p><p>Mit jedem Fund wird sie zickiger. Wenn sie <b>rülpst, Finger weg</b>. Und wenn etwas klemmt, müsst ihr <b>beide gleichzeitig</b> drücken. Läuft die Schüssel über, war es das.</p>",
+  id: "toilette", titel: FUNDE.toilette.name, bild: ["bad.jpg", 66, 18, 30, 72], dunkel: .7,
   neu: () => ({ gut: 0, wasser: 40, dran: 0, seit: 9, pech: 0, grund: "", pump: [0, 0], raus: 0, pause: 0, n: 0, gz: 0, rp: 0, rz: naechster(), ruelps: 0, hau: 0, hz: [0, 0] }),
   anfang() { flug = null; spritzer = []; },
   schritt(s, dt) {
@@ -84,7 +83,6 @@ A.starten({
   },
   druck() { A.tu({}); }, taste(k, an) { if (an && k === " ") A.tu({}); },
   kopf: (s) => "Wasser <b>" + Math.round(s.wasser) + " %</b> · rausgeholt <b>" + s.raus + "</b> von " + SACHEN.length,
-  verloren: () => "Es läuft über. Alles. Auch auf eure Schuhe. Bleibt im Takt, und wenn sie rülpst, lasst die Finger weg.",
   malen(c, s, t) {
     A.wenn("p0", s.pump[0], () => { stoss = t; A.ton(150, .18, "sine", .22, 60); }); A.wenn("p1", s.pump[1], () => { stoss = t; A.ton(180, .18, "sine", .22, 70); });
     A.wenn("pech", s.pech, () => { A.ton(500, .25, "sawtooth", .05, 120); if (!A.RUHIG) for (let i = 0; i < 16; i++) spritzer.push([500 + (Math.random() - .5) * 120, 235, (Math.random() - .5) * 300, -200 - Math.random() * 260, t]); });

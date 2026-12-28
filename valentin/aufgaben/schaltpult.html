@@ -39,8 +39,7 @@ function pultBauen(s) {
 }
 const erledigt = (s, seite, i, wert) => s.b.findIndex((b) => b && b.seite === seite && b.i === i && (s.pult[seite][i].art === "taste" || b.wert === wert));
 A.starten({
-  id: "schaltpult", titel: "Das Schaltpult", chatImmer: true, chatText: "Schreib deine Anweisung hier rein", bild: ["geheimraum.jpg", 2, 8, 50, 82], dunkel: .8, geschafft: "Strom ist da",
-  text: () => "<p>Drei Bildschirme brauchen Strom. Oben steht deine Anweisung. " + (A.allein ? "Such den passenden Schalter auf einem der beiden Pulte." : "Den Schalter dazu hat aber meistens " + A.sicher(A.er) + ". Schreib sie in den Chat, und lies mit, was du drücken sollst.") + "</p><p>Ab dem zweiten Bildschirm werden die Anweisungen rätselhaft. Beim dritten schlägt der Blitz ein. Dann müsst ihr " + (A.allein ? "die <b>Leertaste halten</b>" : "<b>beide gleichzeitig die Leertaste halten</b>") + " oder auf den Blitz drücken.</p>",
+  id: "schaltpult", titel: FUNDE.schaltpult.name, chatImmer: true, chatText: "Schreib deine Anweisung hier rein", bild: ["geheimraum.jpg", 2, 8, 50, 82], dunkel: .8,
   neu: () => pultBauen({ stufe: 0, gut: 0, falsch: 0, pause: 0 }),
   loslassen() { if (A.laeuft) A.tu({ halt: false }); },
   schritt(s, dt) {
@@ -71,7 +70,6 @@ A.starten({
     }));
   },
   kopf: (s) => "Bildschirm <b>" + (s.stufe + 1) + "</b> von 3 · Strom <b>" + Math.max(0, s.strom) + "</b> von " + VOLL[s.stufe],
-  verloren: () => "Der Strom ist weg, die Bildschirme bleiben schwarz. Schickt eure Anweisung sofort los, dann reicht die Zeit.",
   malen(c, s, t) {
     A.wenn("g", s.gut, () => A.klang([660, 880], .07)); A.wenn("f", s.falsch, () => A.ton(120, .5, "sawtooth", .09, 60)); A.wenn("bl", s.blitz > 0, (v) => { if (!v) return; A.ton(60, .8, "sawtooth", .12, 30); try { document.getElementById("bild").focus(); } catch (e) {} }); A.wenn("st", s.pause > 0, (v) => v && A.klang([392, 523, 659, 784], .1));
     // Drei Bildschirme, jeder springt an, wenn er genug Strom hat

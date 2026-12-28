@@ -97,10 +97,7 @@ function flasche(c, f, x, y, hell) {
 }
 let kreuz = {}, kreuzFuer = "";          // eigene Notizen, gehen niemanden etwas an
 A.starten({
-  id: "traenke", titel: "Die Tränke", chatImmer: true, chatText: "Sag, was auf deiner Seite steht", bild: ["vampirzimmer.jpg", 60, 25, 38, 60], dunkel: .78, geschafft: "Er riecht süss",
-  text: () => "<p>" + (A.allein ? "Im Buch steht, in welcher Reihenfolge die Zutaten hinein müssen. Buch und Regalzettel geben zu jeder Zutat je einen Hinweis, zusammen passen sie auf nur eine Flasche." :
-    "Jeder weiss nur die Hälfte. <b>Wer das Buch hat</b>, knobelt aus, welche Zutat wann drankommt. <b>Wer am Regal steht</b>, findet heraus, welche Flasche das ist. Dazu braucht er den Hinweis aus dem Buch und den von seinem Zettel. Danach wird getauscht.") +
-    "</p><p>Pro Trank dürft ihr einmal danebengreifen. Mit einem Klick unter eine Flasche streichst du sie für dich aus.</p>",
+  id: "traenke", titel: FUNDE.traenke.name, chatImmer: true, chatText: "Sag, was auf deiner Seite steht", bild: ["vampirzimmer.jpg", 60, 25, 38, 60], dunkel: .78,
   neu: () => ({ runde: 0, fehler: 0, pause: 0, gut: 0, ...brauen(0) }), anfang() { kreuz = {}; },
   schritt(s, dt) {
     if (!s.pause) return; s.pause -= dt; if (s.pause > 0) return; s.pause = 0;

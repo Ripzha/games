@@ -42,8 +42,7 @@ function fangMalen(c, n, x, y, w) {
 function lenken(x, y) { const v = [x, y]; [0, 1].forEach((k) => { if (!A.darf(k)) return; const w = Math.round(Math.max(k ? W.y0 : W.x0, Math.min(k ? W.y1 : W.x1, v[k]))); if (Math.abs(w - gesch[k]) > 3) { gesch[k] = w; A.tu({ k, w, als: k }); } }); }
 const rot = (s, k) => s.zug[k] > 0 && s.dauer[k] - s.zug[k] > .5;
 A.starten({
-  id: "angeln", titel: "Angeln in der Wanne", bild: ["bambusbad.jpg", 60, 10, 27, 86], dunkel: .66, geschafft: "Alles draussen",
-  text: (se) => "<p><b>Auswerfen:</b> Ihr führt den Haken zusammen. " + (A.allein ? "Bewege ihn mit der Maus oder A D W S" : se ? 'Du bewegst ihn <b class="warm">rauf und runter</b>' : 'Du bewegst ihn <b class="blau">nach links und rechts</b>') + ". Trefft den Schatten mit dem Ring, der Rest ist Haar und anderes, was man nicht anfassen will.</p><p><b>Drillen:</b> Gedrückt halten zieht ein, Maus oder Leertaste. Wird deine Schnur <b style='color:#e8776a'>rot, sofort loslassen</b>. Reissen darf sie insgesamt dreimal.</p>",
+  id: "angeln", titel: FUNDE.angeln.name, bild: ["bambusbad.jpg", 60, 10, 27, 86], dunkel: .66,
   neu() { const s = { nr: 0, halt: [false, false], riss: 0, igitt: 0, flutsch: 0, pause: 0, meld: "", leben: SCHNUERE, gefangen: 0 }; auswurf(s); return s; },
   anfang() { meins = false; pos = 100; tasten = {}; gesch = [0, 0]; hk = [500, 320]; }, loslassen() { halteAlle(false); tasten = {}; },
   schritt(s, dt) {
@@ -78,7 +77,6 @@ A.starten({
   druck(x, y) { if (A.s.art === "wurf") lenken(x, y); halteAlle(true); }, zieh(x, y) { if (A.s.art === "wurf" && performance.now() - letzt > 60) { letzt = performance.now(); lenken(x, y); } }, los() { halteAlle(false); },
   taste(k, an) { if (k === " ") halteAlle(an); else tasten[k] = an; },
   kopf: (s) => "Fang <b>" + (s.nr + 1) + "</b> von " + FANG.length + " · Schnüre <b>" + s.leben + "</b>",
-  verloren: () => "Keine Schnur mehr. Lasst los, sobald sie rot wird. Der andere hält so lange für euch beide.",
   malen(c, s, t) {
     A.wenn("riss", s.riss, () => A.ton(700, .25, "sawtooth", .08, 90)); A.wenn("m", s.gefangen, () => A.klang([523, 659, 784], .1)); A.wenn("ig", s.igitt, () => A.ton(140, .4, "sawtooth", .07, 80)); A.wenn("fl", s.flutsch, () => A.ton(400, .25, "sine", .14, 1300)); A.wenn("biss", !!s.biss, (v) => v && A.ton(300, .3, "square", .08, 600));
     if (s.art === "wurf" && (tasten.a || tasten.d || tasten.w || tasten.s)) lenken((gesch[0] || 500) + ((tasten.d ? 1 : 0) - (tasten.a ? 1 : 0)) * 6, (gesch[1] || 320) + ((tasten.s ? 1 : 0) - (tasten.w ? 1 : 0)) * 6);

@@ -29,8 +29,7 @@ const G = (s, i) => { const h = 440 / (s.n / s.sp), b = Math.min(400 / s.sp, h *
 const FACH = (k, f) => ({ x: 640 + f * 106, y: A.allein ? 330 + k * 108 : 380, b: 98, h: 84 });
 let hand = [0, 0];
 A.starten({
-  id: "fenster", titel: "Das bunte Fenster", chatImmer: true, chatText: "Wer nimmt welche Farbe?", bild: ["kueche.jpg", 4, 24, 12, 46], dunkel: .78, geschafft: "Das Licht fällt hinein",
-  text: (s) => "<p>Das Küchenfenster hat keine Scheiben mehr. Oben rechts seht ihr, wie es war.</p><p>Jedes Feld besteht aus <b>zwei Scheiben hintereinander</b>. Rot und Gelb ergibt Orange, Gelb und Blau Grün, Rot und Blau Violett. Für reines Rot braucht es zweimal Rot.</p><p>" + (A.allein ? "Du legst beide Schichten ein." : "Du legst die " + (s ? "vordere" : "hintere") + " Scheibe ein, " + A.sicher(A.er) + " die andere. Jeder hat nur wenige Scheiben, und ihr seht nicht, was der andere übrig hat. Teilt euch auf, wer welche Farbe nimmt.") + "</p>",
+  id: "fenster", titel: FUNDE.fenster.name, chatImmer: true, chatText: "Wer nimmt welche Farbe?", bild: ["kueche.jpg", 4, 24, 12, 46], dunkel: .78,
   neu: () => fenster({ zug: 0 }, 0), anfang() { hand = [0, 0]; },
   schritt(s, dt) { if (!s.pause) return; s.pause += dt; if (s.pause > 3) { if (s.runde === 2) s.fertig = "gut"; else fenster(s, s.runde + 1); } },
   tu(s, wer, z) {

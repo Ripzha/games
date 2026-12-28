@@ -36,8 +36,7 @@ function flasche(s, nr) {
 const FL = (i) => ({ x: 48 + (i % 3) * 306, y: 122 + ((i / 3) | 0) * 126, b: 292, h: 114 }), GLASF = ["#d77fa1", "#8f7fd0", "#6fb0c9", "#d0a55a", "#7fbf8c", "#c96f5e", "#b58fd0", "#5f8fd0", "#c9b86f"];
 function flakon(x, y, i, m) { const c = A.c; c.save(); c.translate(x, y); c.scale(m, m); A.kasten(-9, -44, 18, 14, 3, "#d9b469", "#5a431a", 1.5); A.kasten(-5, -31, 10, 9, 1, "#e9dcc0"); if (i % 3 === 0) A.kasten(-24, -22, 48, 56, 10, GLASF[i], "#2a2018", 2); if (i % 3 === 1) A.kreis(0, 6, 28, GLASF[i], "#2a2018", 2); if (i % 3 === 2) { c.beginPath(); c.moveTo(0, -24); c.lineTo(28, 34); c.lineTo(-28, 34); c.closePath(); c.fillStyle = GLASF[i]; c.fill(); c.strokeStyle = "#2a2018"; c.lineWidth = 2; c.stroke(); } A.strich([[-10, 0], [-10, 16]], "rgba(255,255,255,.55)", 4); c.restore(); }
 A.starten({
-  id: "duft", titel: "Der Nachttisch", chatImmer: true, chatText: "Umschreib den Duft", bild: ["schlafzimmer.jpg", 34, 58, 12, 22], dunkel: .8, geschafft: "Eine feine Nase",
-  text: () => "<p>Auf dem Nachttisch stehen Parfüms ohne Etikett, und eines riecht seltsamer als das andere.</p><p>" + (A.allein ? "Dein Übungspartner riecht daran und umschreibt den Duft. Klick auf die passende Flasche." : "Einer <b>riecht</b> und umschreibt den Duft im Chat, ohne die verbotenen Wörter. Der andere klickt auf die passende <b>Flasche</b>. Danach tauscht ihr.") + "</p><p>Von sechs Düften braucht ihr <b>fünf</b>. Eine falsche Flasche kostet fünfzehn Sekunden.</p>",
+  id: "duft", titel: FUNDE.duft.name, chatImmer: true, chatText: "Umschreib den Duft", bild: ["schlafzimmer.jpg", 34, 58, 12, 22], dunkel: .8,
   neu: () => flasche({ gut: 0, schlecht: 0 }, 0),
   schritt(s, dt) {
     if (s.pause) { s.pause += dt; if (s.pause > 3) { if (s.gut >= NOETIG) s.fertig = "gut"; else if (s.schlecht > KARTEN - NOETIG) s.fertig = "schlecht"; else flasche(s, s.nr + 1); } return; }
@@ -47,7 +46,6 @@ A.starten({
   sagt(s, wer, t) { if (s.pause || A.allein || wer !== riecht(s)) return; if (LISTE[s.ziel][1].split(",").some((w) => glatt(t).includes(glatt(w)))) { s.schlecht++; s.pause = .01; s.meld = "Das Wort war verboten"; } },
   druck(x, y) { const s = A.s; if (!A.allein && riecht(s) === A.seite) return; const i = s.wahl.findIndex((q, k) => A.drin(FL(k), x, y)); if (i >= 0) A.tu({ i: s.wahl[i] }); },
   kopf: (s) => "Duft <b>" + (s.nr + 1) + "</b> von " + KARTEN + " · erkannt <b>" + s.gut + "</b> · noch " + Math.ceil(s.zeit) + " Sekunden",
-  verloren: () => "Zu viele daneben. Lüftet einmal durch und versucht es noch einmal.",
   malen(c, s, t) {
     A.wenn("gut", s.gut, () => A.klang([659, 784, 988], .09)); A.wenn("sch", s.schlecht, () => A.ton(180, .5, "sawtooth", .06, 90)); A.wenn("weg", s.weg.length, (v) => v && A.ton(220, .2, "triangle", .08, 140));
     const ichRieche = !A.allein && riecht(s) === A.seite, d = LISTE[s.ziel]; A.balken(300, 16, 400, 14, s.zeit / DAUER, s.zeit < 20 ? "#d0554a" : "#c9a06a");

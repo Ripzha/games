@@ -1,5 +1,8 @@
 -- Anmeldung für das Valentinsspiel
 --
+-- Stand vor der Runde. valentin_stand und valentin_eintragen sind inzwischen
+-- durch neuere ersetzt, diese Datei also nicht noch einmal ausführen.
+--
 -- Baut auf spieler.sql und inventar.sql auf. Ist in „SFRPG Games“ schon
 -- eingespielt und liegt hier zum Nachlesen.
 --

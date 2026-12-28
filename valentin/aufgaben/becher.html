@@ -26,8 +26,7 @@ const sieht = (s) => (s.ph < 0 ? 0 : s.ph % 2), raten = (s) => s.ph >= RUNDE[s.r
 const kennt = (s, k) => A.allein || k === A.seite;
 const PX = (s, i) => 500 + (i - (RUNDE[s.runde].n - 1) / 2) * 168, WEITER = { x: 380, y: 478, b: 240, h: 50 };
 A.starten({
-  id: "becher", titel: "Die drei Becher", chatImmer: true, chatText: "Wo liegt die Kugel jetzt?", bild: ["bambusbad.jpg", 8, 40, 24, 44], dunkel: .72, geschafft: "Erwischt",
-  text: () => "<p>Unter einem Becher liegt eine Kugel. Dann tauschen sie die Plätze, und jemand hat das heisse Wasser laufen lassen.</p><p>" + (A.allein ? "Behalt den Becher im Auge und klick ihn am Schluss an." : "Es sieht immer nur <b>einer</b> von euch zu, beim anderen ist alles voller <b>Dampf</b>. Nach jedem Abschnitt haltet ihr an. Sag " + A.sicher(A.er) + ", unter welchem Becher die Kugel liegt. Am Schluss müsst ihr <b>denselben</b> anklicken.") + "</p><p>Bei der letzten Runde sind es zwei Kugeln.</p>",
+  id: "becher", titel: FUNDE.becher.name, chatImmer: true, chatText: "Wo liegt die Kugel jetzt?", bild: ["bambusbad.jpg", 8, 40, 24, 44], dunkel: .72,
   neu: () => tisch({ zug: 0, daneben: 0 }, 0),
   schritt(s, dt) {
     if (s.pause) { s.pause += dt; if (s.pause > 3) { if (s.meld) tisch(s, s.runde); else if (s.runde === 2) s.fertig = "gut"; else tisch(s, s.runde + 1); } return; }

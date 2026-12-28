@@ -49,8 +49,7 @@ function kater(c, x, y, t, frech) {
   if (frech) A.strich([[-24, 16], [-34, 30]], "#fff6ea", 11); c.restore();
 }
 A.starten({
-  id: "kochen", titel: "Der Punsch", chatImmer: true, bild: ["kueche.jpg", 12, 12, 55, 70], dunkel: .74, geschafft: "Prost",
-  text: (s) => "<p>Drei Töpfe Punsch, und jeder wird anstrengender. Was hinein muss, steht oben auf dem Zettel.</p><p>" + (A.allein ? "Früchte aufs Brett, Gewürze in den Mörser. Du machst alles selbst, deshalb hast du mehr Zeit." : "Was " + A.sicher(A.er) + " braucht, liegt bei dir, und umgekehrt. Reicht es euch über die Mitte.") + "</p><p><b>Schneiden:</b> klick, wenn der Strich im grünen Feld ist. <b>Mörsern:</b> gedrückt halten und Kreise ziehen. Leere Hand auf den Topf heisst umrühren.</p>",
+  id: "kochen", titel: FUNDE.kochen.name, chatImmer: true, bild: ["kueche.jpg", 12, 12, 55, 70], dunkel: .74,
   neu: () => ({ hand: [null, null], platz: { brett: null, moerser: null }, arb: { brett: 0, moerser: 0 }, ablage: [null, null, null], zettel: bestellung(0), topf: 0, zeit: ZEIT * (A.allein ? 1.6 : 1), koch: 0, rein: 0, nein: 0, hitze: 0, ueber: 0, ruehr: 0, kater: null, katerIn: 6, miau: 0, klau: 0, weg: 0, sag: 0 }),
   anfang() { kurz = 0; dreh = null; },
   schritt(s, dt) {
@@ -95,7 +94,6 @@ A.starten({
   },
   los() { dreh = null; }, loslassen() { dreh = null; },
   kopf: (s) => "Topf <b>" + (s.topf + 1) + "</b> von " + TOEPFE + " · noch <b>" + Math.max(0, Math.ceil(s.zeit)) + "</b> Sekunden",
-  verloren: () => "Die Gäste sind schon bei Leitungswasser. Reicht euch früher etwas durch, und rührt um, bevor der Topf pfeift.",
   malen(c, s, t) {
     A.wenn("rein", s.rein, () => A.klang([440, 660], .07)); A.wenn("nein", s.nein, () => { A.ton(120, .2, "square", .06); kurz = t; }); A.wenn("ueber", s.ueber, () => A.ton(900, .8, "sawtooth", .07, 200)); A.wenn("ruehr", s.ruehr, () => A.ton(200, .25, "sine", .1, 320));
     A.wenn("miau", s.miau, () => { A.ton(620, .18, "triangle", .12, 900); setTimeout(() => A.ton(880, .35, "triangle", .12, 480), 170); }); A.wenn("weg", s.weg, () => A.ton(300, .15, "sawtooth", .08, 700)); A.wenn("klau", s.klau, () => A.ton(400, .5, "triangle", .1, 150)); A.wenn("topf", s.topf, (v) => v && A.klang([523, 659, 784], .1));

@@ -33,8 +33,7 @@ function lampe(s, r) { const n = RINGE[r], frei = [...NAMEN.keys()].filter((m) =
 const KN = (s, i) => { const h = Math.min(74, 400 / s.n), y = 96 + i * h; return [{ x: 730, y, b: 84, h: h - 12 }, { x: 890, y, b: 84, h: h - 12 }]; };
 let seh = [];
 A.starten({
-  id: "globus", titel: "Der goldene Globus", chatImmer: true, chatText: "Welcher Ring muss wohin?", bild: ["vampirzimmer.jpg", 18, 26, 16, 40], dunkel: .84, geschafft: "Ein Schatten mit Sinn",
-  text: () => "<p>Hinter dem Globus brennt eine Kerze. Dreht die goldenen Ringe, bis der Schatten an der Wand ein Bild ergibt.</p><p>" + (A.allein ? "Du drehst alle Ringe. Die Mitte und der Rand stehen schon richtig." : "Jeder dreht seine eigenen Ringe, <b>sieht aber nur den Schatten von denen des anderen</b>. Die Mitte und der Rand stehen schon richtig, die seht ihr beide. Sagt euch, wie weit und in welche Richtung.") + "</p>",
+  id: "globus", titel: FUNDE.globus.name, chatImmer: true, chatText: "Welcher Ring muss wohin?", bild: ["vampirzimmer.jpg", 18, 26, 16, 40], dunkel: .84,
   neu: () => lampe({ zug: 0 }, 0), anfang() { seh = []; },
   schritt(s, dt) { if (!s.pause) return; s.pause += dt; if (s.pause > 3.4) { if (s.runde === 2) s.fertig = "gut"; else lampe(s, s.runde + 1); } },
   tu(s, wer, z) { if (s.pause || !(z.i >= 0 && z.i < s.n) || !(A.allein || wem(z.i) === wer)) return; const d = Math.sign(z.d) || 0; s.w[z.i] = (s.w[z.i] + d + SCHRITT) % SCHRITT; if (s.runde === 2 && z.i + 1 < s.n) s.w[z.i + 1] = (s.w[z.i + 1] + d + SCHRITT) % SCHRITT; s.zug++; if (s.w.every((v) => !v)) s.pause = .01; },

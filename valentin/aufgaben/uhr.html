@@ -42,8 +42,7 @@ function stelle(s, r) {
 const KN = [[{ x: 60, y: 480, b: 90, h: 50 }, { x: 160, y: 480, b: 90, h: 50 }], [{ x: 290, y: 480, b: 90, h: 50 }, { x: 390, y: 480, b: 90, h: 50 }]], FERTIG = { x: 640, y: 480, b: 240, h: 50 };
 let seh = null;
 A.starten({
-  id: "uhr", titel: "Die Kaminuhr", chatImmer: true, chatText: "Lies deine Hinweise vor", bild: ["spielzimmer.jpg", 63, 26, 18, 46], dunkel: .74, geschafft: "Sie tickt wieder",
-  text: (s) => "<p>Die Uhr auf dem Kamin ist stehen geblieben. Findet heraus, wann, und stellt sie. Die grossen Striche zählen, dazwischen gibt es nichts.</p><p>" + (A.allein ? "Pfeiltasten links und rechts für den kleinen Zeiger, hoch und runter für den grossen." : "Dir gehört der " + (s ? '<b class="warm">grosse</b>' : '<b class="blau">kleine</b>') + " Zeiger. Die Hinweise dazu hat vor allem " + A.sicher(A.er) + ". Steht alles, stosst ihr <b>beide</b> das Pendel an.") + "</p>",
+  id: "uhr", titel: FUNDE.uhr.name, chatImmer: true, chatText: "Lies deine Hinweise vor", bild: ["spielzimmer.jpg", 63, 26, 18, 46], dunkel: .74,
   neu: () => stelle({ zug: 0 }, 0), anfang() { seh = null; },
   schritt(s, dt) { if (s.falsch) s.falsch = Math.max(0, s.falsch - dt); if (!s.pause) return; s.pause += dt; if (s.pause > 3) { if (s.runde === RUNDEN - 1) s.fertig = "gut"; else stelle(s, s.runde + 1); } },
   tu(s, wer, z) {

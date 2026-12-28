@@ -43,9 +43,7 @@ function lage(x, y, a, b) {
 }
 function bildAnfangen(s, b) { Object.assign(s, { b, i: 0, pause: 0, v: [0, 0], x: BILDER[b].p[0][0], y: BILDER[b].p[0][1] }); if (BILDER[b].zwei) s.st = [0, 1].map((k) => ({ x: weg(k)[0][0], y: weg(k)[0][1], v: [0, 0], da: false })); return s; }
 A.starten({
-  id: "sterne", titel: "Die Sternkarte", chatImmer: true, chatText: "Sagt euch, wohin", bild: ["vampirzimmer.jpg", 17, 8, 24, 42], dunkel: .86, geschafft: "Die Karte ist vollständig",
-  text: (s) => "<p>Drei Sternbilder, und jedes zeichnet ihr anders. Am Anfang haltet ihr <b>denselben Stift</b>.</p><p>" +
-    (A.allein ? "Pfeiltasten oder W A S D." : s ? 'Du bewegst ihn <b class="warm">hoch und runter</b> mit W und S oder den Pfeiltasten.' : 'Du bewegst ihn <b class="blau">nach links und rechts</b> mit A und D oder den Pfeiltasten.') + " Kommt ihr zu weit ab, geht es beim letzten Stern weiter.</p>",
+  id: "sterne", titel: FUNDE.sterne.name, chatImmer: true, chatText: "Sagt euch, wohin", bild: ["vampirzimmer.jpg", 17, 8, 24, 42], dunkel: .86,
   neu: () => bildAnfangen({ ab: 0, riss: 0 }, 0),
   anfang() { halt = {}; zuletzt = ""; zeig = null; ziehen = null; },
   loslassen() { halt = {}; ziehen = null; senden(); },

@@ -6,8 +6,9 @@
 //    Verbindung, Chat, Tafeln und das Alleinspielen stehen hier.
 //
 //    Wer die kleinere Kennung hat, führt den Stand (host). Der andere
-//    schickt seine Züge und bekommt den Stand zurück. Springt einer ab,
-//    macht der andere mit dem letzten Stand allein weiter.
+//    schickt seine Züge und bekommt den Stand zurück. Gespielt wird immer
+//    zu zweit. Springt einer ab, wartet der andere oder geht ins Haus.
+//    Nur zum Testen (Haus mit ?frei) läuft eine Seite ohne Kanal allein.
 //
 //    In der Adresse:
 //      ?ich= &partner= &kanal=       wie bei Klavier und Tischtennis
@@ -16,7 +17,8 @@
 //
 //    A.starten({
 //      id        Name der Aufgabe, zugleich Schlüssel in funde.js
-//      titel, text(seite)            für die Starttafel
+//      titel                         Überschrift. Einladung, Starttafel, Fund und
+//                                    der Text nach dem Lösen stehen in funde.js
 //      bild      [Datei, x, y, b, h] Ausschnitt in Prozent, als Hintergrund
 //      chatImmer true, wenn man sich während des Spiels absprechen muss
 //      neu()                         -> Stand am Anfang
@@ -28,7 +30,8 @@
 //      taste(k, an)                  Tastatur
 //      kopf(s)                       Text oben
 //      sagt(s, wer, text)            hört beim Chat mit
-//      verloren(s)                   Text, wenn es schiefging
+//      verloren(s)                   Text, wenn es schiefging und in funde.js
+//                                    bei "fehl" nichts steht
 //    })
 //    Beendet wird mit s.fertig = "gut" oder "schlecht".
 // ======================================================================
@@ -132,11 +135,6 @@ var A = (function () {
     if (!A.allein) startText();
     vielleichtLos();
   }
-  function alleinWeiter() {
-    A.allein = true; A.host = true;
-    $("hinweis").classList.remove("auf");
-    if (A.laeuft) chatSperre(); else klar();
-  }
   function ende() {
     if (!A.laeuft) return;
     A.laeuft = false; beendet = runde;
@@ -144,12 +142,12 @@ var A = (function () {
     chatSperre();
     const gut = A.s.fertig === "gut", f = typeof FUNDE !== "undefined" && FUNDE[def.id];
     const hatte = hab; if (gut) hab = true;
-    if (gut) { melden({ art: "geloest" }); A.klang([523, 659, 784, 1047], .11); }
+    if (gut) { melden({ art: "geloest", schluessel: KANAL ? KANAL + "#" + runde : "" }); A.klang([523, 659, 784, 1047], .11); }
     else A.klang([220, 196, 165], .16);
-    tafel("<h2>" + (gut ? (def.geschafft || "Geschafft") : "Nochmal") + "</h2>" +
+    tafel("<h2>" + (gut ? (f && f.gut || "Geschafft") : "Nochmal") + "</h2>" +
       (gut ? (!f ? "" : hatte ? "<p>Den Fund von hier hast du schon: <b class=\"warm\">" + f.titel + "</b>. Der Barkeeper sagt dir gern etwas dazu." + fundZahl(def.id) + "</p>"
                  : '<p class="fund"><b>' + f.titel + "</b>" + f.text + fundZahl(def.id) + "</p>")
-           : "<p>" + def.verloren(A.s) + "</p>") + '<p class="klein" id="wartet"></p>',
+           : "<p>" + (f && f.fehl || def.verloren(A.s)) + "</p>") + '<p class="klein" id="wartet"></p>',
       [[gut ? "Noch einmal spielen" : "Nochmal versuchen", klar], ["Zurück ins Haus", () => melden({ art: "fertig" })]]);
   }
   function tafel(html, knoepfe) {
@@ -158,17 +156,19 @@ var A = (function () {
     knoepfe.forEach(([t, tun], i) => {
       const b = document.createElement("button"); b.textContent = t; b.onclick = tun; if (!i) b.id = "los"; l.appendChild(b);
     });
-    const allein = document.createElement("button");
-    allein.id = "allein"; allein.textContent = "Allein anfangen"; allein.style.display = "none"; allein.onclick = alleinWeiter;
-    l.appendChild(allein);
     $("karte").appendChild(l);
     $("tafel").classList.remove("weg");
     startText();
   }
+  // Starttafel aus funde.js, mit dem Namen des Mitspielers und der eigenen Rolle
+  function startTafel(id) {
+    const f = FUNDE[id], mit = (t) => sicher(t).replace(/\[Partner\]/g, "<b>" + sicher(A.er) + "</b>");
+    const rolle = (n) => (f[n ? "gelb" : "blau"] ? '<p class="rolle ' + (n ? "warm" : "blau") + '">' + mit(f[n ? "gelb" : "blau"]) + "</p>" : "");
+    return "<p>" + mit(f.start) + "</p>" + (A.allein ? rolle(0) + rolle(1) : rolle(A.seite));
+  }
   function startText() {
     const w = $("wartet"); if (!w || A.laeuft) return;
     $("los").disabled = bereit && !A.allein;
-    $("allein").style.display = !A.allein && !erDa ? "" : "none";
     w.textContent = A.allein ? "Du spielst allein."
       : !erDa ? "Warte auf " + A.er + " …"
       : bereit ? "Warte, bis " + A.er + " auch so weit ist …"
@@ -320,8 +320,8 @@ var A = (function () {
       zuletztGesendet = t; dreckig = false; A.senden("stand", { s: A.s, runde });
     }
     if (!A.allein && A.laeuft && letzteSicht && Date.now() - letzteSicht > WEG_NACH && !$("hinweis").classList.contains("auf")) {
-      $("hinweis").innerHTML = sicher(A.er) + " ist weg. "; const b = document.createElement("button");
-      b.textContent = "Allein weiter"; b.onclick = alleinWeiter; $("hinweis").appendChild(b); $("hinweis").classList.add("auf");
+      $("hinweis").innerHTML = sicher(A.er) + " ist weg. Kommt niemand zurück, versucht es später nochmals. "; const b = document.createElement("button");
+      b.textContent = "Zurück ins Haus"; b.onclick = () => melden({ art: "fertig" }); $("hinweis").appendChild(b); $("hinweis").classList.add("auf");
     }
   }
 
@@ -350,7 +350,7 @@ var A = (function () {
     $("schick").onclick = schicken;
     $("rechts").innerHTML = A.allein ? "" : 'Du bist <span class="' + (A.seite ? "warm" : "blau") + '">' + (A.seite ? "Gelb" : "Blau") + "</span>";
     chatSperre();
-    tafel("<h2>" + d.titel + "</h2>" + d.text(A.seite) + '<p class="klein" id="wartet"></p>',
+    tafel("<h2>" + d.titel + "</h2>" + startTafel(d.id) + '<p class="klein" id="wartet"></p>',
       [["Anfangen", klar], ["Zurück ins Haus", () => melden({ art: "fertig" })]]);
     verbinden(); setInterval(takt, 33); requestAnimationFrame(zeichnen);
   };

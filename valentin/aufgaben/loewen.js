@@ -71,11 +71,9 @@ function fluss(s) {
 function netz(nr) { let s; do { const f = nr ? netzZwei() : netzEins(); s = { f, r: f.map(() => A.zufall(4)), art: nr, voll: 0 }; } while (fluss(s).l || fluss(s).r); return s; }
 const WAS = ["trocken", "kalt", "heiss", "lauwarm"];
 let winkel = [], welche = "";
-// d bringt id, titel, geschafft, art und den ersten Absatz der Starttafel mit
+// d bringt id, titel und art mit, die Texte stehen in funde.js
 const loewenSpiel = (d) => ({
   chatImmer: true, bild: ["schlafzimmer.jpg", 18, 15, 72, 80], ...d,
-  text: (s) => "<p>" + d.was + "</p><p>" +
-    (A.allein ? "Du drehst beide Hälften." : "Dir gehört die " + (s ? '<b class="warm">rechte</b>' : '<b class="blau">linke</b>') + " Hälfte, " + A.sicher(A.er) + " die andere. Dein Löwe hängt an Rohren, die du nicht drehen kannst. Redet miteinander.") + "</p>",
   neu: () => netz(d.art), anfang() { winkel = []; },
   schritt(s, dt) {
     if (!fluss(s).gut) return; s.voll += dt; if (s.voll > 2) s.fertig = "gut";

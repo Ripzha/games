@@ -34,8 +34,7 @@ const EIN = (s, i) => ({ x: 500 - s.wort.length * 37 + i * 74, y: 56, b: 66, h: 
 const tabLinks = (s) => !A.allein && s.runde < 2;
 const PLATZ = (s, j) => TAB(j, !tabLinks(s));
 A.starten({
-  id: "funk", titel: "Die Maschine", chatImmer: true, chatText: "Beschreib das Zeichen", bild: ["geheimraum.jpg", 3, 14, 16, 64], dunkel: .78, geschafft: "Empfang",
-  text: () => "<p>Die Maschine hat gestern Abend etwas aufgezeichnet. Sie zeigt aber nur Zeichen.</p><p>" + (A.allein ? "Such jedes Zeichen in der Tabelle und klick es an, der Reihe nach." : "Einer sieht die <b>Zeichen</b>, der andere hat die <b>Tabelle</b> und klickt an, was gemeint ist. Schaut gut hin, sie sehen einander ähnlich. Danach wird getauscht, und in der dritten Runde hat jeder von beidem nur die Hälfte.") + "</p><p>Falsch? Klick oben auf den Buchstaben, dann ist er wieder weg.</p>",
+  id: "funk", titel: FUNDE.funk.name, chatImmer: true, chatText: "Beschreib das Zeichen", bild: ["geheimraum.jpg", 3, 14, 16, 64], dunkel: .78,
   neu: () => empfang({}, 0),
   schritt(s, dt) { if (s.falsch) { s.falsch -= dt; if (s.falsch <= 0) s.falsch = 0; } if (!s.pause) return; s.pause += dt; if (s.pause > 3) { if (s.runde === 2) s.fertig = "gut"; else empfang(s, s.runde + 1); } },
   tu(s, wer, z) {

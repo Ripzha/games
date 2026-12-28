@@ -33,8 +33,7 @@ const BILD = (s, i) => { const n = meine(s).length, b = Math.min(132, 560 / n - 
 const meine = (s) => (A.allein ? s.raum[0].concat(s.raum[1]) : s.raum[A.seite]);
 let wahl = 0, blick = [280, 165];
 A.starten({
-  id: "tuer", titel: "Die verschlossene Tür", chatImmer: true, chatText: "Was siehst du durchs Schlüsselloch?", bild: ["geheimraum.jpg", 60, 14, 10, 40], dunkel: .9, geschafft: "Die Tür geht auf",
-  text: () => "<p>Die Tür im Treppenhaus hat sechs Zahlenräder und mehrere Schlüssellöcher. Durch jedes sieht man in einen anderen Raum im Haus.</p><p>" + (A.allein ? "Neben jedem Rad steht, was du zählen musst." : "Neben <b>deinen</b> Rädern steht, was zu zählen ist. <b>Sehen kann es aber nur " + A.sicher(A.er) + "</b>, und umgekehrt. Lest euch die Fragen vor.") + "</p><p>Führ das Schlüsselloch mit der Maus übers Bild. Stehen alle Räder richtig, drückt ihr " + (A.allein ? "" : "<b>beide</b> ") + "die Klinke.</p>",
+  id: "tuer", titel: FUNDE.tuer.name, chatImmer: true, chatText: "Was siehst du durchs Schlüsselloch?", bild: ["geheimraum.jpg", 60, 14, 10, 40], dunkel: .9,
   neu() {
     const l = A.mischen(ORTE.filter((o) => o !== "bad")), raum = [l.slice(0, 3), l.slice(3, 6)], rad = [];
     raum.forEach((q, k) => q.forEach((o) => { const [f, n] = RAUM[o][1][A.zufall(RAUM[o][1].length)]; rad.push({ f, n, wer: 1 - k, w: 1 }); }));   // k sieht, der andere fragt

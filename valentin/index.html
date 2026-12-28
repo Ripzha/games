@@ -1254,6 +1254,14 @@ const RAEUME = [
 //
 // Er wird im Browser gemerkt und an die Aufgabenseiten weitergereicht,
 // die in eigenen Rahmen laufen und den Speicher des Hauses nicht sehen.
+// Bei allem, was ein Rätsel ist, kommen Name und Text aus aufgaben/funde.js
+RAEUME.forEach((r) => (r.punkte || []).forEach((p) => {
+  const f = FUNDE[p.klavier ? "klavier" : p.aufgabe];
+  if (!f) return;
+  p.titel = f.name;
+  p.text = p.titel === "Die Tränke" && p.von > 50 ? f.haus2 : f.haus;
+}));
+
 const RUHIG_FACH = "valentin_ruhig";
 let RUHIG = false;
 try { RUHIG = localStorage.getItem(RUHIG_FACH) === "1"; } catch (e) {}
@@ -1471,8 +1479,8 @@ function codeZeigen(meldung) {
   aufgabeStil();
   const da = TUERCODE.filter(hatFund).length, alle = da === TUERCODE.length;
   document.getElementById("tafel").innerHTML = "<h2>Die verschlossene Tür</h2>" +
-    "<p>" + (alle ? "Vier Zeichen, darunter je ein Rad. Du hast alle Zahlen gesehen. Der Barkeeper erinnert dich daran, wenn du ihm die Funde zeigst."
-      : "Vier Zeichen, darunter je ein Rad. Die Zahlen dazu müssen irgendwo im Haus sein. Du hast " + (da ? da + " von " + TUERCODE.length : "noch keine") + " gefunden.") + "</p>" +
+    "<p>" + FUNDE.tuer.haus + "</p><p>" + FUNDE.tuer.code + "</p><p>" + (alle ? "Du hast alle vier Funde. Die Ziffern stehen in deinem Notizbuch."
+      : "Du hast " + (da ? da + " von " + TUERCODE.length + " Funden." : "noch keinen der vier Funde.")) + "</p>" +
     '<div class="code">' + TUERCODE.map((id) => "<label><span>" + FUNDE[id].zeichen + "</span>" +
       (alle ? '<input inputmode="numeric" maxlength="1" aria-label="' + FUNDE[id].zeichen + '">' : '<i>' + (hatFund(id) ? "✓" : "?") + "</i>") + "</label>").join("") + "</div>" +
     (meldung ? "<p><b>" + meldung + "</b></p>" : "") +
@@ -2078,6 +2086,7 @@ schritt();
 const KLAVIER_SEITE = "klavier/zwei.html";
 
 let klavierOffen   = false;
+let klavierMit = null;         // mit wem gespielt wird
 let klavierGeloest = false;    // wird wahr, sobald das Stück geschafft ist
 let klavierBau = null;
 
@@ -2102,6 +2111,7 @@ function klavierStil() {
 }
 
 function klavierStarten(mit) {
+  klavierMit = mit || null;
   klavierStil();
   if (!klavierBau) {
     const wurzel = document.createElement("div");
@@ -2143,7 +2153,7 @@ function klavierSchliessen() {
 addEventListener("message", (e) => {
   const d = e.data;
   if (!d || d.klavier !== true) return;
-  if (d.art === "geloest") { klavierGeloest = true; fundMerken("klavier"); }
+  if (d.art === "geloest") { klavierGeloest = true; geloestMelden("klavier", d.schluessel, klavierMit); }
   if (d.art === "fertig") klavierSchliessen();
 });
 
@@ -2447,12 +2457,9 @@ addEventListener("keydown", (e) => {
 //    Vor jedem Spiel zu zweit steht ein Warteraum. Man sieht, wer da ist,
 //    setzt sich auf bereit, und sobald alle bereit sind, geht es los.
 //
-//    Mehrspieler ist noch nicht gebaut. Solange meldet LOBBY_QUELLE
-//    niemanden, und es gibt den Knopf "Mit Übungspartner anfangen", der
-//    das Warten überspringt. Wenn Supabase dran ist, wird nur die Quelle
-//    ausgetauscht: betreten() hängt sich an die Anwesenheit des Raums und
-//    ruft melden() mit der Liste der anderen, bereitSetzen() schreibt den
-//    eigenen Stand hinein. Am Rest ändert sich nichts.
+//    Jedes Rätsel wird mit einem echten Mitspieler gelöst. Den Knopf
+//    "Mit Übungspartner anfangen" gibt es nur zum Testen mit ?frei, und
+//    was man so löst, zählt nicht.
 //
 // ======================================================================
 
@@ -2463,8 +2470,7 @@ let lobbyOffen = false;
 // welcher er steht. Wer wen gewählt hat, steht ebenfalls darin: Sobald
 // zwei einander gewählt haben, geht es für beide los.
 //
-// Ohne Schlüssel oder ohne Verbindung bleibt die Lobby leer, und es
-// geht nur mit dem Übungspartner weiter.
+// Ohne Verbindung bleibt die Lobby leer.
 const LOBBY_QUELLE = {
   _kanal: null,
   _melden: null,
@@ -2639,7 +2645,8 @@ function lobbyLosgehen(partnerId, er) {
   if (!z || lobbyGestartet) return;
   lobbyGestartet = true;
   const los = z.beiStart;
-  const mit = er || z.andere.find((a) => a.id === partnerId) || { id: partnerId };
+  const mit = er || z.andere.find((a) => a.id === partnerId) ||
+    { id: partnerId, figur: (netzAndere[partnerId] || {}).figur, name: (netzAndere[partnerId] || {}).name };
   lobbySchliessen();
   los(false, mit);                     // false = echter Mitspieler
 }
@@ -2682,7 +2689,7 @@ function lobbyMalen() {
   }
 
   const knoepfe =
-    '<button id="lobby-uebung" class="still">Mit Übungspartner anfangen</button>' +
+    (LABYRINTH_FREI ? '<button id="lobby-uebung" class="still">Mit Übungspartner anfangen</button>' : "") +
     '<button id="lobby-weg" class="still">Zurück</button>';
 
   lobbyBau.karte.innerHTML =
@@ -2719,9 +2726,8 @@ addEventListener("keydown", (e) => {
 const klavierDirekt = klavierStarten;
 klavierStarten = function () {
   lobbyOeffnen(
-    "Das Klavier",
-    "Ein Stück für vier Hände. Die Melodie springt zwischen euch hin und her, " +
-    "gewertet wird zusammen.",
+    FUNDE.klavier.name,
+    FUNDE.klavier.haus + "</p><p>" + FUNDE.klavier.lobby,
     (uebung, mit) => klavierDirekt(mit),
     () => fensterZu(),
     "klavier"
@@ -2900,6 +2906,14 @@ function anmeldungNoetig() {
   catch (e) { return false; }
 }
 async function figurAnklicken(name) {
+  // Eine Person, eine Figur. Sonst läse jemand zwei Akten und hätte zwei Stimmen.
+  const schon = Object.keys(meineSchluessel).find((n) => n !== name && FIGUREN[n]);
+  if (schon && belegtGeladen && !LABYRINTH_FREI) {
+    wahlMalen();
+    wahlBau.wurzel.querySelector("#wahl-karte > p").innerHTML = "<b style='color:#f0c173'>Du spielst schon " + FIGUREN[schon].name +
+      ".</b> Melde dich dort zuerst ab, wenn du eine andere Figur nehmen willst.";
+    return;
+  }
   // Kurz nachfragen, die Figur kann inzwischen vergeben oder wieder frei sein
   if (belegtGeladen && !meineSchluessel[name]) await belegungLaden();
   if (belegtGeladen && !meineSchluessel[name]) { anmeldungZeigen(name); return; }
@@ -3034,6 +3048,9 @@ function netzStarten() {
     const a = netzAndere[payload.id] || (netzAndere[payload.id] = {});
     Object.assign(a, payload);
   });
+
+  // Die Spielleitung hat etwas umgestellt
+  netzKanal.on("broadcast", { event: "runde" }, () => setTimeout(inventarLaden, 300));
 
   netzKanal.on("broadcast", { event: "sagt" }, ({ payload }) => {
     if (!payload || payload.id === netzIch) return;
@@ -3188,6 +3205,7 @@ malen = function (untaetig) {
 // genau hin: hinter den Vordergrund, aber im richtigen Raum.
 const vordergrundAllein = vordergrundMalen;
 vordergrundMalen = function (raum) {
+  if (typeof gaesteImRaum === "function") gaesteImRaum(raum);
   netzAndereImRaum(raum);
   vordergrundAllein(raum);
 };
@@ -3407,14 +3425,21 @@ async function inventarLaden() {
     if (error) throw error;
     if (wer !== MEINE_FIGUR || meineSchluessel[wer] !== sitzung) return;
     if (!data || data.figur !== wer) { sitzungVorbei(wer); return; }
-    data.sachen.concat(wartendes(wer)).forEach((g) => { inventar[g] = true; });
+    // Was die Datenbank kennt, was noch unterwegs ist und was gerade erst
+    // gelöst wurde. Alles andere gehört nicht zu dieser Runde.
+    const jetzt = data.sachen.concat(wartendes(wer).map((g) => (typeof g === "string" ? g : "fund-" + g.raetsel)))
+      .concat(Object.keys(FRISCH).filter((g) => Date.now() - FRISCH[g] < 60000));
+    inventar = {};
+    jetzt.forEach((g) => { inventar[g] = true; });
     inventarMalen();
+    if (typeof rundeBekommen === "function") rundeBekommen(data);
     nachreichen();
   } catch (e) { /* nicht erreichbar, dann bleibt es bei dem, was da ist */ }
 }
 
-// Was noch nicht in der Datenbank steht: { figur: [gegenstand, …] }
-const WARTE_FACH = "valentin_wartet";
+// Was noch nicht in der Datenbank steht: { figur: [gegenstand oder
+// { raetsel, schluessel, partner }, …] }
+const WARTE_FACH = "valentin_wartet2";
 let warteListe = {};
 try { warteListe = JSON.parse(localStorage.getItem(WARTE_FACH) || "{}") || {}; } catch (e) {}
 function wartendes(wer) { return warteListe[wer] || []; }
@@ -3438,8 +3463,10 @@ async function nachreichen() {
     for (;;) {
       const wer = MEINE_FIGUR, sitzung = meineSchluessel[wer], was = wartendes(wer)[0];
       if (!sitzung || !was) break;
-      const { data, error } = await inventarKlient
-        .rpc("valentin_eintragen", { p_sitzung: sitzung, p_gegenstand: was });
+      const { data, error } = await (typeof was === "string"
+        ? inventarKlient.rpc("valentin_eintragen", { p_sitzung: sitzung, p_gegenstand: was })
+        : inventarKlient.rpc("valentin_loesen", { p_sitzung: sitzung, p_raetsel: was.raetsel,
+                                                  p_schluessel: was.schluessel, p_partner: was.partner }));
       if (error || !data) break;
       warteListe[wer] = wartendes(wer).filter((g) => g !== was);
       wartenMerken();
@@ -3448,6 +3475,8 @@ async function nachreichen() {
   reichtNach = false;
 }
 setInterval(nachreichen, 20000);
+// Hält zugleich fest, dass man da ist, und holt, was sich in der Runde tut
+setInterval(() => { if (document.visibilityState === "visible") inventarLaden(); }, 30000);
 
 async function einstecken(was) {
   if (!GEGENSTAENDE[was] || inventar[was]) return false;
@@ -3568,6 +3597,7 @@ async function belegungLaden() {
     belegt = {};
     (data || []).forEach((z) => { belegt[z.figur] = true; });
     belegtGeladen = true;
+    if (typeof hausHolen === "function") hausHolen();
   } catch (e) { belegtGeladen = false; }
   if (wahlOffen) wahlMalen();
 }
@@ -3728,9 +3758,12 @@ function anmeldungZeigen(name, satz) {
       delete alteSchluessel[name];
       try { localStorage.setItem(ALT_FACH, JSON.stringify(alteSchluessel)); } catch (e) {}
       anmeldungZu();
+      // Wer eine Figur neu übernimmt, fängt im Salon an, egal wo sie gerade war
+      if (neu) { raumNr = 0; figur.x = 52; figur.blickt = -1; blendZiel = null; blenden = 0; }
       figurMerken(name);
       wahlMalen();
       figurWahlSchliessen();
+      if (neu && !alt && typeof rundeAnfang === "function") rundeAnfang();
       return;
     }
     if (wie === "vergeben" || wie === "frei") {
@@ -4096,41 +4129,16 @@ verlaufAufbau();
 //
 //    Klavier, Platte, Automat und Labyrinth haben je ihren eigenen
 //    Rahmen. Alles Neue teilt sich einen: Ein Punkt in der Raumliste
-//    nennt mit "aufgabe": "loewen" die Seite, und hier steht, was die
-//    Lobby dazu sagt. Eine weitere Aufgabe braucht nur eine Zeile hier,
+//    nennt mit "aufgabe": "loewen" die Seite. Eine weitere Aufgabe braucht
 //    eine Seite in aufgaben/ und einen Eintrag in aufgaben/funde.js.
 // ======================================================================
-const AUFGABEN = {
-  loewen:     ["Der linke Löwe", "Zwei Löwen, ein Rohrnetz, kein Wasser. Jeder dreht die Rohre auf seiner Seite, bis beide Löwen laufen."],
-  loewen2:    ["Der rechte Löwe", "Er will heisses Wasser, der andere kaltes. Die Leitungen müssen aneinander vorbei."],
-  kerzen:     ["Die Kerzen", "Wer eine Kerze anfasst, schaltet ihre Nachbarn mit um. Und welche brennen sollen, weiss jeweils der andere."],
-  sterne:     ["Die Sternkarte", "Drei Sternbilder zu zweit. Mal führt ihr denselben Stift, mal sieht nur einer den nächsten Stern."],
-  traenke:    ["Die Tränke", "Einer liest das Rezept, der andere steht vor den Flaschen. Keiner sieht, was der andere sieht."],
-  schaltpult: ["Das Schaltpult", "Auf deinem Bildschirm steht, was der andere drücken muss. Und umgekehrt."],
-  malen:      ["Malen und raten", "Einer malt, der andere rät. Danach wird getauscht."],
-  kochen:     ["Der Punsch", "Der Zettel vom Koch liegt noch da. Kocht den Punsch von gestern nach, bevor die Zeit um ist."],
-  toilette:   ["Die Toilette", "Verstopft. Zwei Pümpel, immer schön abwechselnd."],
-  kissen:     ["Die Kissenschlacht", "Rauf aufs Bett, gegeneinander, bis ein Kissen aufreisst."],
-  angeln:     ["Angeln in der Wanne", "In der Wanne schwimmt allerhand. Ihr hängt beide am selben Fang."],
-  sauna:      ["Die Sauna", "Der Ofen ist kalt. Einer legt Holz nach, der andere giesst auf."],
-  raetsel:    ["Die Rätselseite", "Kaffee, eine zerrissene Zeitung und drei Rätsel. Jeder hat nur die Hälfte der Hinweise."],
-  pinnwand:   ["Die Pinnwand", "Fotos vom ganzen Abend, völlig durcheinander. Jeder hat nur die Hälfte davon."],
-  truhe:      ["Die Truhe", "Ein altes Zahlenschloss. Einer dreht am Rad, der andere hat das Ohr am Holz."],
-  uhr:        ["Die Kaminuhr", "Jeder hat einen Zeiger, und der andere hat die Hinweise dazu."],
-  buecher:    ["Das Bücherregal", "Einer sieht die Farben, der andere die Titel. Bringt Ordnung hinein."],
-  funk:       ["Die Maschine", "Einer sieht seltsame Zeichen, der andere hat die Tabelle dazu."],
-  fenster:    ["Das bunte Fenster", "Zwei Scheiben hintereinander ergeben eine Farbe. Jeder legt eine davon ein."],
-  globus:     ["Der goldene Globus", "Dreht die Ringe, bis der Schatten ein Bild ergibt. Jeder sieht nur die Ringe des anderen."],
-  pfau:       ["Der Pfau", "Er schlägt kurz sein Rad. Merkt es euch und legt es nach."],
-  duft:       ["Der Nachttisch", "Einer riecht und umschreibt, der andere sucht die Flasche. Ein paar Wörter sind verboten."],
-  bett:       ["Unter dem Himmelbett", "Einer leuchtet, einer greift. Und weckt die Katze nicht."],
-  becher:     ["Die drei Becher", "Die Becher tauschen die Plätze, aber es dampft, und nur einer von euch sieht etwas."],
-  tuer:       ["Die verschlossene Tür", "Der Code stimmt, aber sie klemmt noch. Einer liest, was zu zählen ist, der andere schaut durchs Schlüsselloch."],
-  spiegel:    ["Der Spiegel", "Eine Figur im Zimmer, eine im Spiegel, und beide bewegen sich zugleich. Jeder sieht nur eine Seite."],
-  tv:         ["Die Quizshow", "Zehn Fragen über gestern Abend, bis zur Million. Eine Antwort gilt erst, wenn ihr euch einig seid."]
-};
+const AUFGABEN = {};
+Object.keys(FUNDE).filter((id) => id !== "klavier").forEach((id) => {
+  const f = FUNDE[id];
+  AUFGABEN[id] = [f.name, f.haus + "</p><p>" + f.lobby];
+});
 var aufgabeOffen = false;       // var, weil weiter oben schon danach gefragt wird
-let aufgabeBau = null, aufgabeWelche = "";
+let aufgabeBau = null, aufgabeWelche = "", aufgabeMit = null;
 
 function aufgabeStil() {
   if (document.getElementById("aufgabe-stil")) return;
@@ -4176,6 +4184,7 @@ function aufgabeStarten(id, mit) {
   const u = encodeURIComponent, partnerId = mit && mit.id;
   aufgabeOffen = true;
   aufgabeWelche = id;
+  aufgabeMit = mit || null;
   aufgabeBau.titel.textContent = AUFGABEN[id][0];
   aufgabeBau.wurzel.classList.add("auf");
   aufgabeBau.rahmen.src = "aufgaben/" + id + ".html?figur=" + u(MEINE_FIGUR) + "&ich=" + u(netzIch) +
@@ -4207,7 +4216,7 @@ function aufgabeLobby(id) {
 addEventListener("message", (e) => {
   const d = e.data;
   if (!d || !AUFGABEN[d.aufgabe] || d.aufgabe !== aufgabeWelche) return;
-  if (d.art === "geloest") fundMerken(d.aufgabe);
+  if (d.art === "geloest") geloestMelden(d.aufgabe, d.schluessel, aufgabeMit);
   if (d.art === "fertig" && aufgabeOffen) aufgabeSchliessen();
 });
 addEventListener("keydown", (e) => {
@@ -4219,9 +4228,23 @@ addEventListener("keydown", (e) => {
 // Alles, was einen Fund auswirft: die neuen Aufgaben und das Klavier
 const mitFund = () => Object.keys(AUFGABEN).concat("klavier");
 function hatFund(id) { return !!(inventar && inventar["fund-" + id]); }
-async function fundMerken(id) {
-  if (hatFund(id)) return;
-  eintragen("fund-" + id);
+function fundMerken(id) {                 // nur noch für den Türcode
+  if (!hatFund(id)) eintragen("fund-" + id);
+}
+// Ein Rätsel zählt, sobald beide es der Datenbank gemeldet haben, jeder mit
+// dem anderen als Partner. Dann gibt es den Fund, die nächste eigene Notiz
+// und eine Beobachtung.
+const FRISCH = {};                        // gerade gelöst, noch nicht bestätigt
+function geloestMelden(id, schluessel, mit) {
+  if (!mit || !mit.figur || !schluessel) { if (LABYRINTH_FREI) inventar["fund-" + id] = true; return; }
+  const neu = !hatFund(id);
+  FRISCH["fund-" + id] = Date.now();
+  inventar["fund-" + id] = true;
+  if (!neu || !inventarKlient) return;
+  warteListe[MEINE_FIGUR] = wartendes(MEINE_FIGUR).concat({ raetsel: id, schluessel, partner: mit.figur });
+  wartenMerken();
+  nachreichen();
+  [1500, 5000, 15000].forEach((ms) => setTimeout(inventarLaden, ms));
 }
 
 // ======================================================================
@@ -4246,29 +4269,40 @@ function barZeigen(satz, wahl) {
   });
   document.getElementById("fenster").classList.add("auf");
 }
+const BAR_BEGRUESST = "valentin_begruesst";
 function barOeffnen() {
   const alle = mitFund(), da = alle.filter(hatFund);
-  barZeigen(
-    !da.length ? "Er poliert ein Glas, das längst sauber ist. „Ihr seht aus, wie ich mich fühle. Was darf es sein? Punsch ist aus.“"
-      : da.length < alle.length ? "„Schon wieder ihr.“ Er stellt das Glas ab. „Habt ihr etwas gefunden?“"
-      : "„Mehr gibt es in diesem Haus nicht zu finden. Jetzt müsst ihr nur noch den Mut haben, es laut zu sagen.“",
-    [["Was gibt es hier noch zu tun?", barWasTun],
-     ["Was war gestern Abend los?", () => barZeigen("„Es wurde getanzt, es gab Punsch, und kurz vor Mitternacht wurde es still. Mehr weiss ich nicht. Ich trinke nicht im Dienst. Nur gestern. Einen.“", [["Noch etwas anderes", barOeffnen], ["Zurück", fensterZu]])]]
+  let kennt = false;
+  try { kennt = localStorage.getItem(BAR_BEGRUESST) === MEINE_FIGUR; localStorage.setItem(BAR_BEGRUESST, MEINE_FIGUR); } catch (e) {}
+  barZeigen(kennt ? "«Ich räume hier auf. Wenn ihr was Seltsames findet, zeigt's mir. Vielleicht kann ich euch sagen, was das ist.»"
+      : "«Ich komme hierher, um Gläser zu spülen, und finde euch alle im Salon. Was zum Teufel habt ihr gestern gemacht? … Moment, keiner von euch weiss es? Dann schauen wir uns wohl besser mal um.»",
+    [["Ich weiss nicht weiter", barWeiter]]
       .concat(da.length ? [["Einen Fund zeigen (" + da.length + " von " + alle.length + ")", barFunde]] : [])
       .concat([["Zurück", fensterZu]]));
+}
+// Was der ganzen Gruppe noch fehlt, nur als Richtung
+const BAR_FEHLT = {
+  programm: "Weiss eigentlich jemand, wann gestern was gespielt wurde? Das wäre ein Anfang.",
+  aufnahme: "Bei so einer Feier nimmt doch immer jemand etwas auf. Bilder, Ton, irgendetwas.",
+  flasche: "Falls euch irgendwo kleine Fläschchen oder Korken begegnen, seht sie euch an."
+};
+function barWeiter() {
+  const f = (typeof RUNDE !== "undefined" && RUNDE && RUNDE.fehlt || []).map((k) => BAR_FEHLT[k]).filter(Boolean)[0];
+  barZeigen("«Such dir jemanden. Bei den meisten Sachen braucht ihr zwei Leute. Wenn ihr keine Idee habt, was noch offen ist, kann ich euch eine Aufgabe nennen." + (f ? " " + f : "") + "»",
+    [["Nenn mir eine Aufgabe", barWasTun], ["Noch etwas anderes", barOeffnen], ["Zurück", fensterZu]]);
 }
 function barWasTun() {
   // Was hinter der Tür liegt, verrät er erst, wenn sie offen ist
   const oben = new Set(RAEUME.filter(verschlossen).flatMap((q) => (q.punkte || []).map((p) => p.aufgabe)));
   const offen = mitFund().filter((id) => !hatFund(id) && FUNDE[id] && !oben.has(id));
-  if (!offen.length) { barOeffnen(); return; }
+  if (!offen.length) { barZeigen("«Mir fällt nichts mehr ein, was ihr noch nicht angeschaut hättet.»", [["Noch etwas anderes", barOeffnen], ["Zurück", fensterZu]]); return; }
   const id = offen[barTipp++ % offen.length];
-  barZeigen("„" + FUNDE[id].ort + "“",
+  barZeigen("«" + FUNDE[id].hilfe + "»",
     (offen.length > 1 ? [["Und sonst?", barWasTun]] : []).concat([["Noch etwas anderes", barOeffnen], ["Zurück", fensterZu]]));
 }
 function barFunde() {
-  barZeigen("„Zeigt her.“", mitFund().filter(hatFund).map((id) =>
-    [FUNDE[id].titel, () => barZeigen(FUNDE[id].text + fundZahl(id) + "</p><p>„" + FUNDE[id].bar + "“",
+  barZeigen("«Zeigt her.»", mitFund().filter(hatFund).map((id) =>
+    [FUNDE[id].titel, () => barZeigen(FUNDE[id].text + fundZahl(id) + "</p><p>«" + FUNDE[id].bar + "»",
       [["Noch einen Fund zeigen", barFunde], ["Zurück", fensterZu]])])
     .concat([["Noch etwas anderes", barOeffnen], ["Zurück", fensterZu]]));
 }
@@ -4329,6 +4363,8 @@ function schrittHoeren() {
 }
 
 </script>
+<script src="runde.js"></script>
+<script src="gaeste.js"></script>
 <script src="notizbuch.js"></script>
 </body>
 </html>

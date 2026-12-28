@@ -25,8 +25,7 @@ function unter(s, r) {
 const zu = (p, z, v) => { if (!z) return; const d = Math.hypot(z.x - p.x, z.y - p.y); if (d < 1) return; const q = Math.min(1, v / d); p.x += (z.x - p.x) * q; p.y += (z.y - p.y) * q; };
 let gesendet = 0, sehL = null, sehA = null, tasten = {}, letzte = 0;
 A.starten({
-  id: "bett", titel: "Unter dem Himmelbett", chatImmer: true, chatText: "Weiter links, Vorsicht", bild: ["rotes-zimmer.jpg", 46, 50, 36, 44], dunkel: .9, geschafft: "Alles hervorgeholt",
-  text: (s) => "<p>Unter dem Bett liegen drei Dinge, und es ist stockdunkel. " + (A.allein ? "Führ den Greifarm mit der Maus, die Lampe folgt dir." : "Einer führt die <b>Lampe</b>, der andere den <b>Greifarm</b>, beides mit der Maus. Danach tauscht ihr. " + (s ? "Du fängst mit dem Greifarm an." : "Du fängst mit der Lampe an.")) + "</p><p>Holt das Ding mit dem Glitzern bis ganz nach vorne an den Rand. Flaschen scheppern, wenn man sie berührt, und <b>die Katze mag kein Licht</b>. Wacht sie auf, schlägt sie es euch weg.</p>",
+  id: "bett", titel: FUNDE.bett.name, chatImmer: true, chatText: "Weiter links, Vorsicht", bild: ["rotes-zimmer.jpg", 46, 50, 36, 44], dunkel: .9,
   neu: () => unter({ geweckt: 0 }, 0), anfang() { sehL = sehA = null; tasten = {}; },
   schritt(s, dt) {
     if (s.pause) { s.pause += dt; if (s.pause > 2.4) { if (s.runde === RUNDEN - 1) s.fertig = "gut"; else unter(s, s.runde + 1); } return; }

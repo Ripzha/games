@@ -35,9 +35,7 @@ function mischeKerzen(s, r) {
 const nah = (x, y) => { let b = -1, d = 62; for (let i = 0; i < N; i++) { const [a, e] = ort(i), w = Math.hypot(x - a, y - e + 38); if (w < d) { d = w; b = i; } } return b; };
 const sehe = (i) => A.allein || i % 2 !== A.seite, RESET = { x: 430, y: 510, b: 140, h: 38 };
 A.starten({
-  id: "kerzen", titel: "Die Kerzen", chatImmer: true, chatText: "Sag, welche brennen müssen", bild: ["rotes-zimmer.jpg", 5, 12, 60, 80], dunkel: .8, geschafft: "Es wird hell",
-  text: (s) => "<p>Fasst du eine Kerze an, gehen auch ihre <b>beiden Nachbarn</b> an oder aus. In der ersten Runde sollen alle brennen, danach nur noch bestimmte.</p><p>" +
-    (A.allein ? "Du darfst alle anfassen und siehst, welche brennen sollen." : "Du darfst nur die mit " + (s ? '<b class="warm">gelbem</b>' : '<b class="blau">blauem</b>') + " Fuss anfassen. Ab Runde zwei siehst du aber nur, welche Kerzen von " + A.sicher(A.er) + " brennen sollen. Deine sieht nur " + A.sicher(A.er) + ". Redet im Chat miteinander, die Nummern helfen.") + "</p>",
+  id: "kerzen", titel: FUNDE.kerzen.name, chatImmer: true, chatText: "Sag, welche brennen müssen", bild: ["rotes-zimmer.jpg", 5, 12, 60, 80], dunkel: .8,
   neu: () => mischeKerzen({ zuege: 0 }, 0),
   schritt(s, dt) { if (!passt(s)) return; s.pause += dt; if (s.pause < 1.8) return; if (s.runde === 2) s.fertig = "gut"; else mischeKerzen(s, s.runde + 1); },
   tu(s, wer, z) { if (s.pause) return; if (z.neu) { s.an = s.start.slice(); s.zuege++; return; } if (!(z.i >= 0 && z.i < N)) return; if (A.allein || z.i % 2 === wer) { um(s.an, s.art, z.i); s.zuege++; } },

@@ -15,15 +15,14 @@
 // einen kleinen Vorrat und müssen nachholen. Drei Stufen, jede will eine
 // andere Temperatur. Zwischendurch fliegt die Tür auf, dann zieht es, bis
 // jemand sie zumacht. Auf dem Fenster erscheint pro Stufe ein Wort.
-const STUFEN = [[64, 76], [78, 88], [92, 100]], WORTE = ["ZWEI", "WAREN", "ZU VIEL"], SOLL = 8, ZU_HEISS = 112;
+const STUFEN = [[64, 76], [78, 88], [92, 100]], WORTE = ["WIR", "SIND", "UNTEN"], SOLL = 8, ZU_HEISS = 112;
 const VORRAT = 3, HOLEN = 5;                       // Klicks bis der Vorrat voll ist
 const grad = (s) => 20 + s.stein * .72 + s.dampf * .6, zone = (s) => STUFEN[Math.min(s.stufe, 2)];
 let dampf = [], kelle = -9, scheit = -9;
 const TUER = { x: 24, y: 70, b: 120, h: 205 };
 const KNOPF = [{ x: 165, t: "Holz nachlegen", k: 0, w: "legen" }, { x: 650, t: "Aufguss", k: 1, w: "legen" }].map((b) => ({ ...b, y: 288, b: 185, h: 46 }));
 A.starten({
-  id: "sauna", titel: "Die Sauna", bild: ["sauna.jpg", 57, 22, 36, 72], dunkel: .45, geschafft: "Das Fenster ist beschlagen",
-  text: (se) => "<p>Haltet das Thermometer im <b>grünen Bereich</b>. Der wandert dreimal nach oben, und jedes Mal erscheint auf dem Fenster ein Wort.</p><p>" + (A.allein ? "Taste <b>A</b> legt Holz nach, <b>D</b> giesst auf, <b>S</b> macht die Tür zu." : se ? 'Du hast <b class="warm">die Kelle</b>. Dampf wirkt sofort, kühlt aber die Steine.' : 'Du legst <b class="blau">Holz</b> nach. Das braucht einen Moment, bis es wirkt.') + (A.allein ? "" : " Leertaste oder klicken.") + " Ist der Vorrat leer, drückst du ein paar Mal schnell, um neuen zu holen.</p><p>Fliegt die <b>Tür</b> auf, muss sie jemand zuklicken.</p>",
+  id: "sauna", titel: FUNDE.sauna.name, bild: ["sauna.jpg", 57, 22, 36, 72], dunkel: .45,
   neu: () => ({ glut: 20, stein: 20, dampf: 0, da: 0, stufe: 0, vorrat: [VORRAT, VORRAT], hol: [0, 0], holz: 0, guss: 0, wart: [0, 0], raus: 0, pause: 0, tuer: false, tuerIn: 11, knall: 0, zu: 0, zeit: 0 }), anfang() { dampf = []; },
   schritt(s, dt) {
     s.zeit += dt; s.wart = s.wart.map((v) => Math.max(0, v - dt)); if (s.pause) s.pause = Math.max(0, s.pause - dt);

@@ -45,8 +45,7 @@ function schlage() { if (!spiel() || !ich.l) return; ich.wucht = ich.l > .95 ? 2
 // Ein Schlag landet: Trifft er auf einen Gegenschlag, prallen beide ab
 function lande(p, z, melde) { p.traf = true; melde(z.h > 0 && z.r === -p.r ? { prall: 1 } : { treffer: p.wucht || 1 }); }
 A.starten({
-  id: "kissen", titel: "Die Kissenschlacht", bild: ["schlafzimmer.jpg", 30, 20, 45, 78], dunkel: .62, geschafft: "Das Kissen ist hin",
-  text: () => "<p>Drei Runden, drei verschiedene Kissen. Jedes schlägt anders zu. Nach der letzten Runde reisst es auf, und was drin ist, bekommt ihr <b>beide</b>.</p><p><b>A D</b> laufen, <b>W</b> hüpfen, <b>S</b> ducken. <b>Leertaste</b> oder klicken schlägt zu. Wer länger hält, holt aus und haut doppelt so fest. Schlagt ihr gleichzeitig, prallen die Kissen ab.</p><p>Und fallt nicht vom Bett.</p>",
+  id: "kissen", titel: FUNDE.kissen.name, bild: ["schlafzimmer.jpg", 30, 20, 45, 78], dunkel: .62,
   neu: () => ({ p: [frisch(0), frisch(1)], treffer: [0, 0], kraft: [0, 0], siege: [0, 0], runde: 0, prall: 0, pause: 2.4, ende: 0 }),
   anfang() { ich = frisch(A.seite); halten = {}; federn = []; gezeigt = [null, null]; gestossen = 0; geprallt = 0; bot = { p: frisch(1 - A.seite), w: {}, denk: 0, sah: 0, prall: 0, runde: 0 }; },
   loslassen() { halten = {}; if (ich) ich.l = 0; },

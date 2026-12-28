@@ -224,7 +224,8 @@ pruefe(gestartet === null, "nur ich habe gew\u00e4hlt — das reicht nicht");
 const karte = aus.lobbyKarte();
 pruefe(karte.indexOf("oben auf dem Dach") >= 0,
        "bei zwei Seiten steht dabei, wer wo wartet");
-pruefe(karte.indexOf("lobby-uebung") >= 0, "der Knopf f\u00fcr den \u00dcbungspartner ist da");
+pruefe(html.includes('LABYRINTH_FREI ? \'<button id="lobby-uebung"'), "allein geht es nur zum Testen mit ?frei");
+pruefe(!/Allein anfangen|Allein weiter/.test(fs.readFileSync(path0.join(path0.dirname(datei), "aufgaben/gemeinsam.js"), "utf8")), "die Aufgaben bieten kein Alleinspielen an");
 pruefe(karte.indexOf("lobby-bereit") < 0,
        "statt eines Bereit-Knopfes w\u00e4hlt man jemanden aus");
 // Beide Seiten müssen starten, nicht nur die, die das Paar zuerst sieht
@@ -298,7 +299,7 @@ const gehoert  = [...roh.matchAll(/"broadcast", \{ event: "([a-z]+)" \}/g)].map(
 pruefe(gehoert.length >= 2, gehoert.length + " Arten von Rundruf (" + gehoert.join(", ") + ")");
 pruefe(roh.includes("const malenAllein = malen;") && roh.includes("const sagenAllein = sagen;"),
        "Zeichnen und Sprechen sind eingehängt, ohne das Bestehende zu \u00e4ndern");
-pruefe(roh.includes("vordergrundMalen = function (raum) {\n  netzAndereImRaum(raum);"),
+pruefe(roh.includes("  netzAndereImRaum(raum);\n  vordergrundAllein(raum);"),
        "die anderen werden im Raum gezeichnet, nicht auf dem Bildschirm");
 pruefe(roh.includes("function netzFigurMalen(a, raum)"),
        "die fremde Figur bekommt den Raum mitgegeben");
@@ -462,7 +463,7 @@ Object.keys(aus.AUFGABEN).forEach((id) => {
   const f = aus.FUNDE[id] || {};
   pruefe(imHaus.has(id), id + ": steht irgendwo im Haus");
   pruefe(t.includes('id: "' + id + '"'), id + ": die Seite ist da und meldet sich richtig");
-  pruefe(f.titel && f.text && f.bar && f.ort, id + ": Fund, Barkeeper und Umschreibung sind geschrieben");
+  pruefe(["name", "haus", "lobby", "start", "gut", "titel", "text", "hilfe", "bar"].every((k) => f[k]), id + ": alle Texte sind geschrieben");
   try { new vm.Script((t.match(/<script>\n([\s\S]*?)\n<\/script>/) || [])[1] || "("); pruefe(true, id + ": das Skript ist lesbar"); }
   catch (e) { pruefe(false, id + ": " + e.message); }
 });
@@ -474,8 +475,8 @@ try { new vm.Script(notiz); pruefe(true, "das Notizbuch ist lesbar"); } catch (e
   pruefe(!fehlt.length, "zu jedem Fund steht im Notizbuch etwas unter " + was + " " + fehlt.join(", "));
 });
 imHaus.forEach((id) => pruefe(!!aus.AUFGABEN[id], "der Punkt \"" + id + "\" führt zu einer Aufgabe"));
-pruefe(aus.FUNDE.klavier && aus.FUNDE.klavier.bar && aus.FUNDE.klavier.ort &&
-       roh.includes('fundMerken("klavier")'), "auch das Klavier wirft einen Fund aus");
+pruefe(aus.FUNDE.klavier && aus.FUNDE.klavier.bar && aus.FUNDE.klavier.hilfe &&
+       roh.includes('geloestMelden("klavier"'), "auch das Klavier wirft einen Fund aus");
 pruefe(fs.existsSync(path.join(wurzel, "bilder/figuren/barkeeper.webp")) &&
        RAEUME.some((r) => r.wirt && (r.punkte || []).some((p) => p.bar && p.x === r.wirt.x)),
        "der Barkeeper steht dort, wo man ihn anspricht");
@@ -526,7 +527,7 @@ console.log("Anmeldung");
   const rufe = [...new Set([...roh.matchAll(/"(valentin_[a-z]+)"/g)].map((m) => m[1]))]
     .filter((n) => ["valentin_registrieren", "valentin_anmelden", "valentin_abmelden", "valentin_stand",
                     "valentin_eintragen", "valentin_freigeben"].includes(n));
-  pruefe(rufe.length === 6, "das Spiel ruft alle sechs Funktionen auf");
+  pruefe(rufe.length === 6, "das Spiel ruft alle sechs Funktionen der Anmeldung auf");
   rufe.forEach((n) => pruefe(new RegExp("grant execute[^;]*public\\." + n + "\\(").test(sql), "  " + n + " ist freigegeben"));
   pruefe(!/\.from\("?(valentin_inventar|INVENTAR)/.test(roh), "das Inventar wird nie direkt gelesen");
   pruefe(/revoke all on public\.valentin_inventar/.test(sql) && /revoke all on public\.valentin_sitzungen/.test(sql),

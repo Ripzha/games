@@ -20,8 +20,7 @@ const ORT = (s, i) => { const a = -Math.PI / 2 + (i - (s.n - 1) / 2) * (2.5 / (s
 function auge(c, k, x, y, r, f) { c.fillStyle = f; c.beginPath(); if (k === 0) c.arc(x, y, r * .7, 0, 7); if (k === 1) for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .45 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } if (k === 2) { c.moveTo(x, y + r * .95); c.bezierCurveTo(x - r * 1.5, y - r * .1, x - r * .6, y - r * 1.2, x, y - r * .35); c.bezierCurveTo(x + r * .6, y - r * 1.2, x + r * 1.5, y - r * .1, x, y + r * .95); } if (k === 3) { c.arc(x, y, r * .95, .6, 5.6); c.arc(x + r * .45, y - r * .1, r * .72, 5.3, .9, true); } c.fill(); }
 const NOCH = { x: 60, y: 490, b: 220, h: 46 }, FERTIG = { x: 720, y: 490, b: 220, h: 46 };
 A.starten({
-  id: "pfau", titel: "Der Pfau", chatImmer: true, chatText: "Was war auf den Federn?", bild: ["salon.jpg", 34, 34, 16, 50], dunkel: .82, geschafft: "Er ist zufrieden",
-  text: () => "<p>Der Pfau will wissen, ob ihr aufpasst. Er schlägt kurz sein Rad, danach legt ihr es nach.</p><p>" + (A.allein ? "Merk dir Farbe und Zeichen jeder Feder." : "Du siehst nur jede zweite Feder. <b>Legen musst du aber die anderen</b>, und die hat " + A.sicher(A.er) + " gesehen. Merkt euch eure und sagt sie einander.") + "</p><p>Ein Klick auf eine Feder wechselt die Farbe, ein Klick auf das Zeichen in der Mitte wechselt das Zeichen.</p>",
+  id: "pfau", titel: FUNDE.pfau.name, chatImmer: true, chatText: "Was war auf den Federn?", bild: ["salon.jpg", 34, 34, 16, 50], dunkel: .82,
   neu: () => fach({ zug: 0, blick: 0 }, 0),
   schritt(s, dt) { if (s.schau > 0) { s.schau = Math.max(0, s.schau - dt); return; } if (s.pause) { s.pause += dt; if (s.pause > 3) { if (s.runde === 2) s.fertig = "gut"; else fach(s, s.runde + 1); } } },
   tu(s, wer, z) {

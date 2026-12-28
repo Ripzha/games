@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Die Truhe</title>
+<title>Der Sarg</title>
 <link rel="stylesheet" href="gemeinsam.css">
 </head>
 <body>
@@ -29,9 +29,7 @@ const HOER = { x: 610, y: 470, b: 300, h: 54 }, DREH = [{ x: 70, y: 470, b: 130,
 let maus = 0, tasten = {}, spur = [], schlag = 0, letzte = 0;
 const drehen = () => { const d = Math.sign(maus + (tasten.d ? 1 : 0) - (tasten.a ? 1 : 0)); if (d !== drehen.war) { drehen.war = d; A.tu({ dir: d }); } };
 A.starten({
-  id: "truhe", titel: "Die Truhe", chatImmer: true, chatText: "Was hörst du?", bild: ["vampirzimmer.jpg", 34, 46, 30, 32], dunkel: .72, geschafft: "Der Deckel geht auf",
-  text: (s) => "<p>Vor der Truhe hängt ein Schloss mit vier Zahlen. Auf dem Rad sind Kratzspuren, aber nur eine davon ist jeweils die richtige.</p><p>" + (A.allein ? "Dreh mit <b>A</b> und <b>D</b> und hör hin. Ein <b>einzelner</b> kräftiger Schlag ist richtig, ein doppelter klingt hohl. Dann <b>Leertaste</b>." :
-    "Einer <b>dreht</b> und sieht die Spuren. Der andere <b>horcht</b> und hört, ob die Stelle stimmt. Ein einzelner kräftiger Schlag ist richtig, ein doppelter klingt hohl. Wer horcht, drückt ab. Nach jeder Zahl tauscht ihr, " + (s ? "du horchst zuerst." : "du drehst zuerst.")) + "</p>",
+  id: "truhe", titel: FUNDE.truhe.name, chatImmer: true, chatText: "Was hörst du?", bild: ["vampirzimmer.jpg", 34, 46, 30, 32], dunkel: .72,
   neu: () => rad({ zahlen: [], fehl: 0, geht: 0 }, 0), anfang() { maus = 0; tasten = {}; spur = []; drehen.war = 0; }, loslassen() { maus = 0; tasten = {}; if (A.laeuft) drehen(); },
   schritt(s, dt) {
     if (s.taub) s.taub = Math.max(0, s.taub - dt);

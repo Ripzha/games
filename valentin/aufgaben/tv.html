@@ -134,8 +134,7 @@ function zeilen(c, t, farbe) {
   A.text(w.slice(0, best).join(" "), 500, 371, 19, farbe, "center", true); A.text(w.slice(best).join(" "), 500, 396, 19, farbe, "center", true);
 }
 A.starten({
-  id: "tv", titel: "Die Quizshow", chatImmer: true, chatText: "Beratet euch", bild: ["spielzimmer.jpg", 0, 0, 100, 100], dunkel: .9, geschafft: "Eine Million Simoleons!",
-  text: (s) => "<p>Der Fernseher läuft noch. Ihr seid in der Sendung. Zehn Fragen über den gestrigen Abend trennen euch von einer Million Simoleons.</p><p>" + (A.allein ? "Ein Klick wählt eine Antwort, ein zweiter loggt sie ein." : "Eine Antwort gilt erst, wenn ihr <b>beide dieselbe</b> anklickt. Beratet euch im Chat.") + " Wer falsch liegt, fängt wieder bei Frage 1 an. Ab 10'000 Simoleons seid ihr abgesichert und fallt nur noch bis dorthin zurück.</p><p>" + (A.allein ? "Alle drei Joker gehören dir." : s ? 'Du hast den Joker <b class="warm">Barkeeper</b>, ' + A.sicher(A.er) + " hat 50 : 50. Das Publikum dürft ihr beide fragen." : 'Du hast den Joker <b class="blau">50 : 50</b>, ' + A.sicher(A.er) + " hat den Barkeeper. Das Publikum dürft ihr beide fragen.") + " Jeder Joker geht nur einmal.</p>",
+  id: "tv", titel: FUNDE.tv.name, chatImmer: true, chatText: "Beratet euch", bild: ["spielzimmer.jpg", 0, 0, 100, 100], dunkel: .9,
   neu() { const s = { nr: 0, fehler: 0, joker: [], war: schonGesehen(), klick: 0, warte: 0 }; stellen(s); return s; },
   schritt(s, dt) {
     if (s.phase === "frage") { s.uhr -= dt; if (s.uhr <= 0) { s.phase = "falsch"; s.warte = 3.5; s.fehler++; s.zuspaet = true; } return; }

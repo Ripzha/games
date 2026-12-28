@@ -705,11 +705,8 @@ function klTafelZeigen(html, knoepfe) {
 
 function klTafelStart() {
   klTafelZeigen(
-    "<h2>Das Klavier</h2>" +
-    "<p>Auf dem Pult liegt Pachelbels Kanon, gesetzt für vier Hände. Ihr spielt " +
-    "gleichzeitig: Einer nimmt die Melodie, der andere den Bass — und zur Hälfte " +
-    "tauscht ihr. Deine Noten sind hell und tragen einen Buchstaben, die des " +
-    "anderen bleiben dunkel.</p>" +
+    "<h2>" + FUNDE.klavier.name + "</h2>" +
+    "<p>" + FUNDE.klavier.start.replace(/\[Partner\]/g, "<b>" + KL_PARTNER.name + "</b>") + "</p>" +
     "<p style='color:#8fd49a'>Linke Hand auf die blauen Tasten A S D F, rechte " +
     "auf die warmen G H J K. Mehr brauchst du nicht — die blassen Tasten kommen " +
     "im Stück gar nicht vor.</p>" +
@@ -744,9 +741,9 @@ function klTafelStart() {
 function klTafelEnde(prozent) {
   if (prozent >= KL_SCHWELLE) {
     klavierGeloest = true;
-    melden({ art: "geloest" });
+    melden({ art: "geloest", schluessel: KANAL_NAME });
     klTafelZeigen(
-      "<h2>Es klingt</h2>" +
+      "<h2>" + FUNDE.klavier.gut + "</h2>" +
       "<p>Ihr seid zusammen durchgekommen — " + prozent + " Prozent.</p>" +
       (typeof FUNDE === "undefined" ? "" :
         "<p style='border-left:3px solid #c9a06a;padding:4px 0 4px 14px'>" +
@@ -1144,10 +1141,10 @@ addEventListener("keydown", (e) => {
     try { kanal.send({ type: "broadcast", event: "bereit", payload: { von: ICH, ruhig: RUHIG } }); }
     catch (e) {}
     pruefenObLos();
-    // Falls der andere nie meldet, nach einer Minute allein anfangen. Zehn
-    // Sekunden waren zu kurz, so lange liest man schon an der Tafel.
+    // Gespielt wird immer zu zweit. Meldet sich der andere lange nicht,
+    // steht das oben, damit man nicht ratlos wartet.
     clearTimeout(notUhr);
-    notUhr = setTimeout(() => anfangen(RUHIG), 60000);
+    notUhr = setTimeout(() => { klBau.stand.textContent = KL_PARTNER.name + " ist noch nicht so weit."; }, 60000);
     return true;
   };
 })();

@@ -169,8 +169,7 @@ function tippe(b) { if (!wahl) return; if (b) { A.tu({ z: wahl, b }); schritt(1)
 
 const TITEL = ["Original und Fälschung", "Vier auf der Bank", "Kreuzworträtsel"];
 A.starten({
-  id: "raetsel", titel: "Die Rätselseite", chatImmer: true, chatText: "Was steht auf deiner Hälfte?", bild: ["garten.jpg", 24, 40, 26, 50], dunkel: .45, geschafft: "Alles gelöst",
-  text: () => "<p>Auf dem Gartentisch liegt die Rätselseite von gestern, daneben steht frischer Kaffee. " + (A.allein ? "Sie ist zerrissen, aber du hast beide Hälften." : "Sie ist zerrissen. Du hast die eine Hälfte, " + A.sicher(A.er) + " die andere.") + "</p><p>Drei Rätsel, ohne Uhr." + (A.allein ? "" : " Keiner von euch sieht alles, also redet miteinander.") + " Jemand hat schon angefangen und Verschiedenes eingetragen. Verlasst euch nicht darauf.</p>",
+  id: "raetsel", titel: FUNDE.raetsel.name, chatImmer: true, chatText: "Was steht auf deiner Hälfte?", bild: ["garten.jpg", 24, 40, 26, 50], dunkel: .45,
   neu() {
     const l = A.mischen([...STELLEN.keys()]), v = STELLEN.map(() => A.zufall(2)), d = l.slice(0, 6);
     return { nr: 0, pause: 0, v, d, da: [d[0]], mark: [null, null], nix: null, zug: 0, b: bank(), k: kreuzNeu() };

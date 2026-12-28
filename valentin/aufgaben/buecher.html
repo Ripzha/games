@@ -36,8 +36,7 @@ function regal(s, runde) {
 const BUCH = (s, i) => { const b = Math.min(84, 540 / s.n); return { x: 40 + (560 - s.n * b) / 2 + i * b, y: 120, b: b - 6, h: 300 }; };
 let wahl = -1;
 A.starten({
-  id: "buecher", titel: "Das Bücherregal", chatImmer: true, chatText: "Welche Farbe hat welcher Titel?", bild: ["rotes-zimmer.jpg", 3, 26, 14, 50], dunkel: .76, geschafft: "Es klickt hinter dem Regal",
-  text: (s) => "<p>Die Bücher stehen falsch. Bringt sie in die Ordnung, die auf den Zetteln steht. Klick zwei Bücher an, dann tauschen sie den Platz.</p><p>" + (A.allein ? "Du siehst Farben und Titel." : "Du siehst nur die <b>" + (s ? "Titel" : "Farben") + "</b>, " + A.sicher(A.er) + " sieht die " + (s ? "Farben" : "Titel") + ". Auf deinem Zettel ist aber von " + (s ? "Farben" : "Titeln") + " die Rede.") + "</p>",
+  id: "buecher", titel: FUNDE.buecher.name, chatImmer: true, chatText: "Welche Farbe hat welcher Titel?", bild: ["rotes-zimmer.jpg", 3, 26, 14, 50], dunkel: .76,
   neu: () => regal({ zug: 0 }, 0), anfang() { wahl = -1; },
   schritt(s, dt) { if (!s.pause) return; s.pause += dt; if (s.pause > 3) { if (s.runde === WIEVIEL.length - 1) s.fertig = "gut"; else regal(s, s.runde + 1); } },
   tu(s, wer, z) { if (s.pause || !(z.a >= 0 && z.a < s.n && z.b >= 0 && z.b < s.n)) return; [s.steht[z.a], s.steht[z.b]] = [s.steht[z.b], s.steht[z.a]]; s.zug++; if (s.steht.every((b, i) => s.l[b] === i)) s.pause = .01; },
