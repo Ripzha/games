@@ -105,7 +105,7 @@ var A = (function () {
       });
       an("stand", standBekommen);
       an("tu", (p) => { if (A.host && A.geht() && p.runde === runde) { def.tu(A.s, 1 - A.seite, p.zug); dreckig = true; } });
-      an("sagt", (p) => gesagt("er", String(p.text).slice(0, 120), p.name));
+      an("sagt", (p) => gesagt("er", String(p.text), p.name));
       an("weg", (p) => {
         letzteSicht = 1; erDa = erBereit = false;
         if (!p.absicht) return;                         // Fenster zu oder neu geladen
@@ -265,12 +265,12 @@ var A = (function () {
     d.innerHTML = (wer === "spiel" ? "" : "<b>" + sicher(wer === "ich" ? "Du" : name || A.er) + "</b>") + sicher(t);
     $("verlauf").appendChild(d);
     while ($("verlauf").children.length > 20) $("verlauf").firstChild.remove();
-    $("verlauf").scrollTop = 1e6;
+    chatRollen($("verlauf"));
     if (def.sagt && A.host && A.geht()) { def.sagt(A.s, wer === "ich" ? A.seite : 1 - A.seite, t); dreckig = true; }
   }
   A.notiz = (t) => gesagt("spiel", t);
   function schicken() {
-    const e = $("eingabe"), t = e.value.trim().slice(0, 120);
+    const e = $("eingabe"), t = e.value.trim();
     if (!t || e.disabled) return;
     e.value = ""; A.senden("sagt", { text: t, name: NAME }); gesagt("ich", t);
   }
@@ -411,7 +411,7 @@ var A = (function () {
     def = d; document.title = d.titel;
     document.body.innerHTML = '<div id="kopf"><span id="stand"></span><span id="rechts"></span></div>' +
       '<div id="feld"><canvas id="bild" tabindex="0" style="outline:none"></canvas><div id="tafel"><div id="karte"></div></div><div id="dialog"></div></div>' +
-      '<div id="chat"><div id="verlauf"></div><div id="reden"><input id="eingabe" maxlength="80"><button id="schick">Senden</button></div></div>';
+      '<div id="chat"><div id="verlauf"></div><div id="reden"><input id="eingabe"><button id="schick">Senden</button></div></div>';
     bild = $("bild"); c = A.c = bild.getContext("2d");
     if (d.bild) { hinter = new Image(); hinter.src = "../bilder/" + d.bild[0]; }
     addEventListener("resize", groesse); groesse();
@@ -419,17 +419,22 @@ var A = (function () {
     bild.addEventListener("pointerdown", (e) => { bild.focus(); if (A.geht() && d.druck) d.druck(...ort(e)); e.preventDefault(); });
     addEventListener("pointermove", (e) => { A.maus = ort(e); if (A.geht() && d.zieh) d.zieh(...A.maus); });
     ["pointerup", "pointercancel"].forEach((n) => addEventListener(n, (e) => { if (A.geht() && d.los) d.los(...ort(e)); }));
+    const unten = new Map();                             // was gerade gedrückt ist
+    const loslassen = () => { if (d.taste && A.geht()) unten.forEach((pfeil, name) => d.taste(name, false, pfeil)); unten.clear(); if (d.loslassen) d.loslassen(); };
     const taste = (an) => (e) => {
-      if (e.target && e.target.id === "eingabe") { if (an && e.key === "Enter") { e.preventDefault(); schicken(); } return; }
+      if (e.target && e.target.id === "eingabe") return;
       if (an && e.key === "Escape") { if (dialogOffen() && !dialogFest) dialogZu(); else verlassen(); return; }
       if (e.target && e.target.tagName === "BUTTON") return;
       if (!A.geht() || dialogOffen() || !d.taste || e.repeat) return;
       const k = { ArrowLeft: "a", ArrowRight: "d", ArrowUp: "w", ArrowDown: "s" }[e.key];
-      d.taste((k || e.key).toLowerCase(), an, !!k); if (e.key === " " || k) e.preventDefault();
+      const name = (k || e.key).toLowerCase(); if (an) unten.set(name, !!k); else unten.delete(name);
+      d.taste(name, an, !!k); if (e.key === " " || k) e.preventDefault();
     };
     addEventListener("keydown", taste(true)); addEventListener("keyup", taste(false));
-    addEventListener("blur", () => { if (d.loslassen) d.loslassen(); });
-    $("schick").onclick = schicken;
+    addEventListener("blur", loslassen);
+    const insSpiel = () => { try { bild.focus(); } catch (e) {} };
+    window.chatOeffnen = chatFeld({ felder: [$("eingabe")], schicken: () => { schicken(); setTimeout(insSpiel, 0); }, loslassen, gesperrt: dialogOffen });
+    $("schick").onclick = () => { schicken(); insSpiel(); };
     $("rechts").innerHTML = (A.allein ? "" : 'Du bist <span class="' + (A.seite ? "warm" : "blau") + '">' + (A.seite ? "Gelb" : "Blau") + "</span>") + '<button id="hilfe-knopf">Hilfe</button>';
     $("hilfe-knopf").onclick = hilfe;
     // Der Knopf «Verlassen» liegt im Haus, gefragt wird hier

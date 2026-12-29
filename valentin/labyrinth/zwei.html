@@ -26,7 +26,7 @@
   .verlauf { flex: none; height: 104px; overflow-y: auto; padding: 6px 10px;
     background: #0d0c0a; border-top: 1px solid #262218; font-size: 13px;
     line-height: 1.45; }
-  .verlauf div { margin-bottom: 2px; color: #ded6c2; }
+  .verlauf div { margin-bottom: 2px; overflow-wrap: anywhere; color: #ded6c2; }
   .verlauf b { font-weight: 600; margin-right: 5px; }
   .verlauf .ich b { color: #8fd49a; }
   .verlauf .er b  { color: #f0c173; }
@@ -62,7 +62,7 @@
       <canvas id="sicht"></canvas>
       <div class="verlauf" id="verlauf-laeufer"></div>
       <div class="reden">
-        <input id="ruf" maxlength="80" placeholder="Schreiben und Enter">
+        <input id="ruf" placeholder="Schreiben und Enter">
         <button id="rufen">Senden</button>
       </div>
     </div>
@@ -71,7 +71,7 @@
       <canvas id="plan"></canvas>
       <div class="verlauf" id="verlauf-monitor"></div>
       <div class="reden">
-        <input id="durchsage" maxlength="80" placeholder="Schreiben und Enter">
+        <input id="durchsage" placeholder="Schreiben und Enter">
         <button id="senden">Senden</button>
       </div>
     </div>
@@ -80,6 +80,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../chat.js"></script>
 <script>
 (function () {
   'use strict';
@@ -780,14 +781,15 @@
       const gr = Math.max(13, H * 0.045);
       s2.font = '600 ' + gr + 'px -apple-system, sans-serif';
       s2.textAlign = 'center';
-      const br = Math.min(s2.measureText(durchsage.text).width + gr, B * 0.9);
+      const zeilen = chatZeilen(s2, durchsage.text, B * 0.86, 7);
+      const br = Math.max(...zeilen.map((z) => s2.measureText(z).width)) + gr, ho = gr * (0.6 + 1.3 * zeilen.length);
       s2.fillStyle = 'rgba(10,9,8,0.86)';
       s2.beginPath();
-      if (s2.roundRect) s2.roundRect(B / 2 - br / 2, H * 0.06, br, gr * 1.9, 8);
-      else s2.rect(B / 2 - br / 2, H * 0.06, br, gr * 1.9);
+      if (s2.roundRect) s2.roundRect(B / 2 - br / 2, H * 0.06, br, ho, 8);
+      else s2.rect(B / 2 - br / 2, H * 0.06, br, ho);
       s2.fill();
       s2.fillStyle = '#f0c173';
-      s2.fillText(durchsage.text, B / 2, H * 0.06 + gr * 1.3, B * 0.86);
+      zeilen.forEach((z, i) => s2.fillText(z, B / 2, H * 0.06 + gr * 1.3 * (i + 1)));
     }
   }
 
@@ -886,14 +888,15 @@
       const gr = Math.max(13, H * 0.042);
       p2.font = '600 ' + gr + 'px -apple-system, sans-serif';
       p2.textAlign = 'center';
-      const br = Math.min(p2.measureText(zuruf.text).width + gr, B * 0.9);
+      const zeilen = chatZeilen(p2, zuruf.text, B * 0.86, 7);
+      const br = Math.max(...zeilen.map((z) => p2.measureText(z).width)) + gr, ho = gr * (0.6 + 1.3 * zeilen.length);
       p2.fillStyle = 'rgba(10,9,8,0.88)';
       p2.beginPath();
-      if (p2.roundRect) p2.roundRect(B / 2 - br / 2, H * 0.03, br, gr * 1.9, 8);
-      else p2.rect(B / 2 - br / 2, H * 0.03, br, gr * 1.9);
+      if (p2.roundRect) p2.roundRect(B / 2 - br / 2, H * 0.03, br, ho, 8);
+      else p2.rect(B / 2 - br / 2, H * 0.03, br, ho);
       p2.fill();
       p2.fillStyle = '#8fd49a';
-      p2.fillText(zuruf.text, B / 2, H * 0.03 + gr * 1.3, B * 0.86);
+      zeilen.forEach((z, i) => p2.fillText(z, B / 2, H * 0.03 + gr * 1.3 * (i + 1)));
     }
 
     // Der Gärtner — nur der Führende sieht ihn auf dem Plan
@@ -1059,7 +1062,7 @@
         '<div class="' + z.wer + '">' +
         (z.wer === 'ereignis' ? '' : '<b>' + text(z.name) + '</b>') +
         text(z.text) + '</div>').join('');
-      el.scrollTop = el.scrollHeight;
+      chatRollen(el);
     });
   }
 
@@ -1074,8 +1077,8 @@
     if (verlauf.length > VERLAUF_LAENGE) verlauf.shift();
     verlaufMalen();
     if (wer === 'er') {
-      durchsage = { text: t, bis: Date.now() + 6000 };
-      zuruf = { text: t, bis: Date.now() + 6000 };
+      durchsage = { text: t, bis: Date.now() + 1000 + chatDauer(t) };
+      zuruf = { text: t, bis: Date.now() + 1000 + chatDauer(t) };
     }
   }
 
@@ -1110,7 +1113,7 @@
         if (!payload || payload.von === ICH) return;
         // Der Name kommt mit der Nachricht, nicht aus der Adresse —
         // so stimmt er auch für Figuren, die diese Seite nicht kennt.
-        eintragen('er', String(payload.text).slice(0, 120),
+        eintragen('er', String(payload.text),
                   payload.name ? String(payload.name).slice(0, 20) : null);
       });
       kanal.subscribe();
@@ -1263,25 +1266,21 @@
     const feld = document.getElementById('durchsage');
     const t = feld.value.trim();
     if (!t) return;
-    schicken(t.slice(0, 80));
+    schicken(t);
     feld.value = '';
   }
-  document.getElementById('senden').onclick = durchsagen;
-  document.getElementById('durchsage').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { durchsagen(); e.preventDefault(); }
-  });
+  document.getElementById('senden').onclick = (e) => { durchsagen(); e.currentTarget.blur(); };
 
   function rufen() {
     const feld = document.getElementById('ruf');
     const t = feld.value.trim();
     if (!t) return;
-    schicken(t.slice(0, 80));
+    schicken(t);
     feld.value = '';
   }
-  document.getElementById('rufen').onclick = rufen;
-  document.getElementById('ruf').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { rufen(); e.preventDefault(); }
-  });
+  document.getElementById('rufen').onclick = (e) => { rufen(); e.currentTarget.blur(); };
+  window.chatOeffnen = chatFeld({ felder: [document.getElementById('ruf'), document.getElementById('durchsage')],
+    schicken: (feld) => (feld.id === 'ruf' ? rufen : durchsagen)(), gesperrt: () => !document.getElementById('tafel').classList.contains('weg') });
 
   function schleife() {
     requestAnimationFrame(schleife);

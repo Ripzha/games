@@ -34,7 +34,7 @@ function element() {
     addEventListener: nichts, removeEventListener: nichts,
     querySelector: () => element(), querySelectorAll: () => [],
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
-    setAttribute: nichts, getAttribute: () => null,
+    setAttribute: nichts, removeAttribute: nichts, before: nichts, getAttribute: () => null,
     getContext: () => ({
       save: nichts, restore: nichts, clearRect: nichts, fillRect: nichts,
       beginPath: nichts, closePath: nichts, moveTo: nichts, lineTo: nichts,
@@ -69,6 +69,7 @@ const kasten = {
 kasten.window = kasten;
 kasten.globalThis = kasten;
 vm.createContext(kasten);
+vm.runInContext(require("fs").readFileSync(require("path").join(__dirname, "../chat.js"), "utf8"), kasten);
 
 const marken = [...roh.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 const skript = marken.map((m) => m[1]).join("\n");

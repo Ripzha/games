@@ -34,7 +34,7 @@ button:disabled { opacity: .45; cursor: default; }
 #chat { flex: none; height: var(--chat); display: flex; flex-direction: column; background: #0d0c0a; }
 #verlauf { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 12px; border-top: 1px solid #262218;
            font-size: 13px; line-height: 1.45; }
-#verlauf div { margin-bottom: 2px; } #verlauf b { font-weight: 600; margin-right: 5px; }
+#verlauf div { margin-bottom: 2px; overflow-wrap: anywhere; } #verlauf b { font-weight: 600; margin-right: 5px; }
 #verlauf .ich b { color: #8fd49a; } #verlauf .er b { color: #f0c173; } #verlauf .spiel { color: #8a857a; font-style: italic; }
 #reden { flex: none; display: flex; gap: 6px; padding: 6px 12px; border-top: 1px solid #262218; }
 #reden input { flex: 1; min-width: 0; background: #131210; color: #ded6c2; border: 1px solid #332f24;

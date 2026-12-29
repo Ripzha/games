@@ -17,6 +17,7 @@
 <div id="buehne"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../chat.js"></script>
 <script src="../aufgaben/funde.js"></script>
 <script>
 (function () {
@@ -418,7 +419,7 @@ function chatMalen() {
   klBau.verlauf.innerHTML = chatVerlauf.map((z) =>
     '<div class="' + z.wer + '"><b>' + chatSicher(z.name) + "</b>" +
     chatSicher(z.text) + "</div>").join("");
-  klBau.verlauf.scrollTop = klBau.verlauf.scrollHeight;
+  chatRollen(klBau.verlauf);
 }
 
 function chatEintragen(wer, t, name) {
@@ -430,7 +431,7 @@ function chatEintragen(wer, t, name) {
 
 function chatSchicken() {
   if (!klBau || klBau.eingabe.disabled) return;
-  const t = klBau.eingabe.value.trim().slice(0, 120);
+  const t = klBau.eingabe.value.trim();
   if (!t) return;
   klBau.eingabe.value = "";
   chatEintragen("ich", t);
@@ -529,7 +530,7 @@ function klStil() {
   #kl-gespraech { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 12px;
               background: #0d0c0a; border-top: 1px solid #262218; font-size: 13px;
               line-height: 1.45; }
-  #kl-gespraech div { margin-bottom: 2px; color: #ded6c2; }
+  #kl-gespraech div { margin-bottom: 2px; overflow-wrap: anywhere; color: #ded6c2; }
   #kl-gespraech b { font-weight: 600; margin-right: 5px; }
   #kl-gespraech .ich b { color: #8fd49a; }
   #kl-gespraech .er b  { color: #f0c173; }
@@ -573,7 +574,7 @@ function klOberflaeche() {
     '<div id="kl-chat">' +
       '<div id="kl-gespraech"></div>' +
       '<div id="kl-reden">' +
-        '<input id="kl-eingabe" maxlength="80" placeholder="Schreiben und Enter">' +
+        '<input id="kl-eingabe" placeholder="Schreiben und Enter">' +
         '<button id="kl-senden">Senden</button>' +
       '</div>' +
     '</div>' +
@@ -615,10 +616,8 @@ function klOberflaeche() {
     tastenEl
   };
   wurzel.querySelector("#kl-genug").onclick = klUebenBeenden;
-  klBau.senden.addEventListener("click", chatSchicken);
-  klBau.eingabe.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { e.preventDefault(); chatSchicken(); }
-  });
+  klBau.senden.addEventListener("click", (e) => { chatSchicken(); e.currentTarget.blur(); });
+  window.chatOeffnen = chatFeld({ felder: [klBau.eingabe], schicken: chatSchicken, gesperrt: () => !!document.getElementById("kl-frage") });
   chatSperre();
   klSchwarzeSetzen();
   window.addEventListener("resize", klSchwarzeSetzen);
@@ -1119,7 +1118,7 @@ addEventListener("keydown", (e) => {
     // er auch für Figuren, die diese Seite nicht kennt.
     kanal.on("broadcast", { event: "sagt" }, ({ payload }) => {
       if (!payload || payload.von === ICH) return;
-      chatEintragen("er", String(payload.text).slice(0, 120),
+      chatEintragen("er", String(payload.text),
                     payload.name ? String(payload.name).slice(0, 20) : null);
     });
 

@@ -17,6 +17,7 @@
 <div id="buehne"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../chat.js"></script>
 <script>
 (function () {
 "use strict";
@@ -131,7 +132,7 @@ function chatMalen() {
   ttBau.verlauf.innerHTML = chatVerlauf.map((z) =>
     '<div class="' + z.wer + '"><b>' + chatSicher(z.name) + "</b>" +
     chatSicher(z.text) + "</div>").join("");
-  ttBau.verlauf.scrollTop = ttBau.verlauf.scrollHeight;
+  chatRollen(ttBau.verlauf);
 }
 
 function chatEintragen(wer, t, name) {
@@ -143,7 +144,7 @@ function chatEintragen(wer, t, name) {
 
 function chatSchicken() {
   if (!ttBau || ttBau.eingabe.disabled) return;
-  const t = ttBau.eingabe.value.trim().slice(0, 120);
+  const t = ttBau.eingabe.value.trim();
   if (!t) return;
   ttBau.eingabe.value = "";
   chatEintragen("ich", t);
@@ -190,7 +191,7 @@ function ttStil() {
   #tt-gespraech { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 12px;
               background: #0d0c0a; border-top: 1px solid #262218; font-size: 13px;
               line-height: 1.45; }
-  #tt-gespraech div { margin-bottom: 2px; color: #ded6c2; }
+  #tt-gespraech div { margin-bottom: 2px; overflow-wrap: anywhere; color: #ded6c2; }
   #tt-gespraech b { font-weight: 600; margin-right: 5px; }
   #tt-gespraech .ich b { color: #8fd49a; }
   #tt-gespraech .er b  { color: #f0c173; }
@@ -229,7 +230,7 @@ function ttOberflaeche() {
     '<div id="tt-chat">' +
       '<div id="tt-gespraech"></div>' +
       '<div id="tt-reden">' +
-        '<input id="tt-eingabe" maxlength="80" placeholder="Schreiben und Enter">' +
+        '<input id="tt-eingabe" placeholder="Schreiben und Enter">' +
         '<button id="tt-senden">Senden</button>' +
       '</div>' +
     '</div>' +
@@ -248,10 +249,8 @@ function ttOberflaeche() {
     senden:  wurzel.querySelector("#tt-senden")
   };
   ttBau.stift = ttBau.leinwand.getContext("2d");
-  ttBau.senden.addEventListener("click", chatSchicken);
-  ttBau.eingabe.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { e.preventDefault(); chatSchicken(); }
-  });
+  ttBau.senden.addEventListener("click", (e) => { chatSchicken(); e.currentTarget.blur(); });
+  window.chatOeffnen = chatFeld({ felder: [ttBau.eingabe], schicken: chatSchicken, loslassen: () => Object.keys(ttTasten).forEach((t) => (ttTasten[t] = false)) });
   chatSperre();
   window.addEventListener("resize", ttGroesse);
   return ttBau;
@@ -598,7 +597,7 @@ function ttZeigen(e) {
     // er auch für Figuren, die diese Seite nicht kennt.
     kanal.on("broadcast", { event: "sagt" }, ({ payload }) => {
       if (!payload || payload.von === ICH) return;
-      chatEintragen("er", String(payload.text).slice(0, 120),
+      chatEintragen("er", String(payload.text),
                     payload.name ? String(payload.name).slice(0, 20) : null);
     });
 

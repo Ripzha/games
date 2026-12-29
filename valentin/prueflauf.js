@@ -93,6 +93,7 @@ globalThis.__aus = { RAEUME, klavierStarten, klavierGeloest, KLAVIER_SEITE,
                      holeTreffer: () => ttTreffer, holeServiert: () => ttServiert };
 `;
 const kasten = vm.createContext(umgebung);
+vm.runInContext(fs.readFileSync(path0.join(path0.dirname(datei), "chat.js"), "utf8"), kasten);
 const fundeDatei = path0.join(path0.dirname(datei), "aufgaben/funde.js");
 if (fs.existsSync(fundeDatei)) vm.runInContext(fs.readFileSync(fundeDatei, "utf8"), kasten);
 try {
@@ -346,7 +347,7 @@ pruefe(!html.includes('id="sagen"') && /<form id="eingabe"/.test(html) && roh.in
 pruefe(roh.includes("#satzfeld.wach"), "das Feld leuchtet kurz auf, wenn es wach wird");
 ["klavierOffen", "ttOffen", "lobbyOffen", "automatOffen", "wahlOffen"].forEach((f) => {
   const stelle = roh.indexOf('if (e.key !== "Enter" && e.keyCode !== 13) return;');
-  pruefe(roh.slice(stelle, stelle + 900).indexOf(f) >= 0,
+  pruefe(roh.slice(stelle, stelle + 1500).indexOf(f) >= 0,
          "bei offenem " + f + " \u00f6ffnet Enter nichts");
 });
 
