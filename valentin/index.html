@@ -4367,9 +4367,9 @@ function aufgabeStil() {
   #tafel .bar-frage.alt { opacity: .6; }
   #tafel .bar-frage.offen, #tafel .bar-frage.neu, #tafel .bar-frage.gelesen { display: flex; align-items: center; gap: 10px; }
   #tafel .bar-frage.offen::before, #tafel .bar-frage.neu::before, #tafel .bar-frage.gelesen::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #f0c173; }
-  #tafel .bar-frage.gelesen { color: #a39b8a; } #tafel .bar-frage.gelesen::before { background: none; box-shadow: inset 0 0 0 1.5px #6d6659; }
-  #tafel .bar-frage.gelesen::after { content: "gelesen"; margin-left: auto; font-size: 12px; color: #8a857a; }
-  #tafel .bar-frage.neu::after { content: "Neu"; margin-left: auto; padding: 1px 9px; border-radius: 9px; font-size: 12px; font-weight: 600; color: #1a1510; background: #f0c173; }
+  #tafel .bar-frage.gelesen { color: #8a857a; background: #1b1812; border-color: #332f24; } #tafel .bar-frage.gelesen::before { background: none; box-shadow: inset 0 0 0 1.5px #6d6659; }
+  #tafel .bar-frage.gelesen::after, #tafel .bar-frage.offen::after { content: attr(data-stand); margin-left: auto; flex: none; font-size: 13px; color: #8fd49a; } #tafel .bar-frage.offen::after { color: #a39b8a; }
+  #tafel .bar-frage.neu::after { content: attr(data-stand); flex: none; margin-left: auto; padding: 1px 9px; border-radius: 9px; font-size: 12px; font-weight: 600; color: #1a1510; background: #f0c173; }
   #tafel .code { display: flex; gap: 14px; margin: 4px 0 16px; }
   #tafel .code label { text-align: center; }
   #tafel .code span { display: block; margin-bottom: 6px; font-size: 14px; color: #f0c173; }
@@ -4486,9 +4486,10 @@ function barZeigen(satz, wahl) {
   const t = document.getElementById("tafel");
   t.innerHTML = '<img class="bar-bild" src="bilder/figuren/barkeeper-ganz.webp" alt="">' +
     "<h2>Der Barkeeper</h2><p>" + satz + "</p>";
-  wahl.forEach(([text, tun, alt, stand]) => {
+  wahl.forEach(([text, tun, alt, stand, wieviel]) => {
     const b = document.createElement("button");
     b.className = "bar-frage" + (alt ? " alt" : "") + (stand ? " " + stand : "");
+    if (stand) b.dataset.stand = stand === "neu" ? "Neu" : stand === "gelesen" ? "✓ gelesen" : wieviel || "";
     b.innerHTML = text;
     b.onclick = tun;
     t.appendChild(b);
@@ -4502,8 +4503,9 @@ function barOeffnen() {
   try { kennt = localStorage.getItem(BAR_BEGRUESST) === MEINE_FIGUR; localStorage.setItem(BAR_BEGRUESST, MEINE_FIGUR); } catch (e) {}
   barZeigen(kennt ? "«Was brauchst du? Eine Erklärung zum Spiel, Hilfe bei einem Rätsel oder suchst du gerade einen Partner?»"
       : "«Ich komme hierher, um die Gläser von gestern zu spülen, und keiner von euch weiss, was passiert ist. Was zum Teufel habt ihr angestellt? Bei den Dingen im Haus kann ich euch vielleicht helfen. Fragt mich einfach, wenn ihr nicht weiterkommt.»",
-    [["Was kann ich jetzt tun?", barWasJetzt], ["Hilfe bei einem Rätsel", barRaetsel], ["Erklär mir das Spiel", barThemen, false, barNeues() ? "neu" : ""]]
-      .concat(da.length ? [["Einen Fund zeigen (" + da.length + " von " + alle.length + ")", barFunde, false, da.some((id) => !barKennt("fund/" + id)) ? "offen" : ""]] : [])
+    [["Was kann ich jetzt tun?", barWasJetzt], ["Hilfe bei einem Rätsel", barRaetsel, false, ...barGruppe(barRaetselOffen().map((id) => "hilfe/" + id))],
+      ["Erklär mir das Spiel", barThemen, false, ...(barNeues() ? ["neu"] : barGruppe(Object.keys(HILFE).flatMap((t) => barSichtbar(t).map(barId))))]]
+      .concat(da.length ? [["Einen Fund zeigen (" + da.length + " von " + alle.length + ")", barFunde, false, ...barGruppe(da.map((id) => "fund/" + id))]] : [])
       .concat([["Zurück", fensterZu, true]]));
 }
 // Was der ganzen Gruppe noch fehlt, nur als Richtung

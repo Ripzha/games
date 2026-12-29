@@ -82,9 +82,13 @@ const barStand = (z) => barKennt(barId(z)) ? "gelesen" : z[2] && Math.abs(z[2]) 
 const barThemaStand = (t) => { const l = barSichtbar(t).map(barStand); return l.includes("neu") ? "neu" : l.includes("offen") ? "offen" : "gelesen"; };
 const barNeues = () => Object.keys(HILFE).some((t) => barThemaStand(t) === "neu");
 
+// Für ein ganzes Thema: wie viel davon man schon gelesen hat
+const barGruppe = (ids) => { const n = ids.filter(barKennt).length; return [ids.length && n === ids.length ? "gelesen" : "offen", n ? n + " von " + ids.length + " gelesen" : ""]; };
+const barRaetselOffen = () => mitFund().filter((id) => raetselFrei(id) && partnerRaum(id) && !verschlossen(partnerRaum(id)));
+
 const barTitel = (t) => t === "Akte und Abstimmungen" && !abAkt2() ? "Akte" : t;
 function barThemen() {
-  barZeigen("«Frag ruhig. Worum geht es?»", Object.keys(HILFE).map((t) => [barTitel(t), () => barThema(t), false, barThemaStand(t)]).concat(hilfeZurueck));
+  barZeigen("«Frag ruhig. Worum geht es?»", Object.keys(HILFE).map((t) => [barTitel(t), () => barThema(t), false, barThemaStand(t), barGruppe(barSichtbar(t).map(barId))[1]]).concat(hilfeZurueck));
 }
 function barThema(t) {
   barZeigen("«" + barTitel(t) + ". Was willst du wissen?»", barSichtbar(t).map((z) => [z[0], () => { barMerken(barId(z)); barZeigen("«" + (typeof z[1] === "function" ? z[1]() : z[1]) + "»", [["Noch eine Frage dazu", () => barThema(t)]].concat(hilfeZurueck)); }, false, barStand(z)])
@@ -95,13 +99,14 @@ function barThema(t) {
 // liegt, kommt erst vor, wenn man sie selbst offen hat.
 function barRaetsel() {
   const raeume = RAEUME.filter((r) => !verschlossen(r) && mitFund().some((id) => raetselFrei(id) && partnerRaum(id) === r));
-  barZeigen("«Sag mir, um welches Rätsel es geht. In welchem Raum steht es?»", raeume.map((r) => [r.name, () => barRaetselIn(r)]).concat(hilfeZurueck));
+  barZeigen("«Sag mir, um welches Rätsel es geht. In welchem Raum steht es?»", raeume.map((r) => [r.name, () => barRaetselIn(r), false, ...barGruppe(barRaetselOffen().filter((id) => partnerRaum(id) === r).map((id) => "hilfe/" + id))]).concat(hilfeZurueck));
 }
 function barRaetselIn(r) {
   barZeigen("«" + r.name + ". Welches davon?»", mitFund().filter((id) => raetselFrei(id) && partnerRaum(id) === r).map((id) =>
-    [FUNDE[id].name + (hatFund(id) ? " ✓" : ""), () => barErklaert(id)]).concat([["Anderer Raum", barRaetsel, true], ["Zurück", fensterZu, true]]));
+    [FUNDE[id].name + (hatFund(id) ? " (gelöst)" : ""), () => barErklaert(id), false, barKennt("hilfe/" + id) ? "gelesen" : "offen"]).concat([["Anderer Raum", barRaetsel, true], ["Zurück", fensterZu, true]]));
 }
 function barErklaert(id) {
+  barMerken("hilfe/" + id);
   barZeigen("«" + FUNDE[id].hilfe + "»</p><p style='font-size:14px;color:#b9b09c'>" + FUNDE[id].regel, [["Anderes Rätsel", barRaetsel]].concat(hilfeZurueck));
 }
 
