@@ -220,7 +220,7 @@ var A = (function () {
     else A.klang([220, 196, 165], .16);
     tafel("<h2>" + (gut ? (f && f.gut || "Geschafft") : "Das hat nicht geklappt") + "</h2>" +
       (gut ? (!f ? "" : hatte ? "<p>Den Fund von hier hast du schon: <b class=\"warm\">" + f.titel + "</b>. Der Barkeeper sagt dir gern etwas dazu." + fundZahl(def.id) + "</p>"
-                 : '<p class="fund"><small>Gemeinsamer Fund</small><b>' + f.titel + "</b>" + f.text + fundZahl(def.id) + "</p><p>Er steht jetzt in deinem Notizbuch, zusammen mit allem, was sonst noch dazukommt.</p>")
+                 : '<p class="fund"><small>Gemeinsamer Fund</small><b>' + f.titel + "</b>" + f.text + fundZahl(def.id) + "</p><p>Der Fund steht jetzt in deinem Notizbuch, zusammen mit allem, was sonst noch dazukommt.</p>")
            : "<p>" + (f && f.fehl || def.verloren(A.s)) + '</p><p class="klein">Euer bisheriger Fortschritt im Haus bleibt erhalten.</p>') + '<p class="klein" id="wartet"></p>',
       gut ? [["Zurück ins Haus", hinaus], ["Nochmals spielen", klar, true]] : [["Nochmals versuchen", klar, true], ["Zurück ins Haus", hinaus]]);
   }

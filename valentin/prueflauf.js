@@ -456,6 +456,8 @@ RAEUME.forEach((r, i) => {
 { const an = fs.readFileSync(path0.join(path0.dirname(datei), "andenken.js"), "utf8"), sq = fs.readFileSync(path0.join(path0.dirname(datei), "andenken.sql"), "utf8");
   const l = [...an.matchAll(/bild: "([^"]+)", raum: "([^"]+)"/g)];
   pruefe(l.length === 9 && new Set(l.map((k) => k[2])).size === 9 && l.every((k) => sq.includes("'andenken-" + k[1] + "'")), "neun Souvenirs in neun Räumen, und die Datenbank kennt alle"); }
+{ const fu = fs.readFileSync(fundeDatei, "utf8"), l = [...fu.matchAll(/zahl: (\d),\n    ziffer: "([^"]+)"/g)];
+  pruefe(l.length === 4 && l.every((k) => k[2].includes(" " + k[1] + " ")), "zu jeder der vier Ziffern gibt es einen Satz mit der richtigen Zahl"); }
 pruefe((roh.match(/presence: \{ key: netzIch, enabled: true \}/g) || []).length === 2 && !/presence: \{ key: netzIch \}/.test(roh), "die Anwesenheit ist an beiden Kanälen eingeschaltet");
 pruefe(roh.includes("TEMPO * vergangen") && roh.includes("blenden += 5 * vergangen"),
        "die Figur läuft nach Zeit, auf jedem Bildschirm gleich schnell");

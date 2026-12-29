@@ -12,6 +12,7 @@
 //    gut, fehl   Überschrift nach dem Lösen, Text nach einem Fehlschlag
 //    titel, text   der Fund
 //    zahl, zeichen   eine Ziffer für die Tür im Nebengebäude
+//    ziffer   der Satz dazu, unter dem Fund. Von der Tür verrät er nichts
 //    regel   Tasten, Grenzen und was ein Fehler kostet, so wie es gebaut ist
 //    hilfe, bar   der Barkeeper, solange offen und wenn man ihm den Fund zeigt
 //
@@ -60,6 +61,7 @@ var FUNDE = {
     text: "Auf eurem Kragen sind kleine rosa Flecken zu sehen. Die Ränder sind eingetrocknet und klebrig. Es riecht schwach nach Orange und Zimt.",
     zeichen: "Spiegel",
     zahl: 0,
+    ziffer: "Jemand hat eine 0 auf den Spiegel gemalt. Vielleicht braucht ihr sie noch.",
     regel: "Mit den Tasten W A S D oder den Knöpfen unten. «Von vorn» stellt beide Figuren zurück. «Freiwischen» geht im ganzen Spiel dreimal, für euch beide zusammen. Es gibt kein Zeitlimit.",
     hilfe: "Schau zuerst auf die Hindernisse, die du sehen kannst, und sag deinem Partner, wann er sich bewegen darf. Nutzt Möbel als Stopper, wenn eine Figur weiter muss als die andere. Vermeidet die Scherben. Steckt ihr fest, wischt den Spiegel frei, am besten hebt ihr euch das für den letzten auf.",
     bar: "Riecht nach Orange und Zimt. Hm, klebt offenbar nicht nur an einem von euch."
@@ -142,6 +144,7 @@ var FUNDE = {
     text: "Mit dem Wasser wird ein winziger Korken ins Becken gespült. Daran kleben rote Wachsreste. Der Korken ist kleiner als der Verschluss einer Weinflasche.",
     zeichen: "Löwe",
     zahl: 2,
+    ziffer: "Jemand hat eine 2 auf den Löwen gemalt. Vielleicht braucht ihr sie noch.",
     regel: "Es gibt kein Zeitlimit, und du kannst jedes Rohr so oft drehen, wie du willst.",
     hilfe: "Verfolgt das Wasser von der Zuleitung aus. Sag deinem Partner, an welcher Stelle es auf seiner Hälfte weiterlaufen müsste. Wenn erst ein Löwe Wasser hat, ist das Rätsel noch nicht fertig.",
     bar: "Für eine Weinflasche ist der viel zu klein. Solche Verschlüsse gehören eher auf kleine Glasfläschchen."
@@ -211,6 +214,7 @@ var FUNDE = {
     text: "Drei vorausgefüllte Wörter passten überhaupt nicht zu den Fragen: «LASS DAS SEIN». In einer anderen Handschrift steht am unteren Rand: «Nur wenn du es auch lässt.» Auf der Rückseite ist ein Kaffeefleck.",
     zeichen: "Tasse",
     zahl: 1,
+    ziffer: "Daneben hat jemand eine Tasse mit einer 1 darin gemalt. Vielleicht braucht ihr sie noch.",
     regel: "Original und Fälschung: beide klicken dieselbe Stelle an. Vier auf der Bank: Klick auf ein Feld wechselt den Eintrag. Kreuzworträtsel: Feld oder Frage anklicken und tippen, die Rücktaste löscht. Stimmt alles, geht es von selbst weiter.",
     hilfe: "Vergleicht, was auf den beiden Zeitungshälften steht. Beim Kreuzworträtsel prüft ihr jede bereits ausgefüllte Antwort mit ihrer Frage. Die falschen Einträge gehören zum Rätsel, also übernehmt sie nicht einfach.",
     bar: "Lass das sein? Und dann auch noch eine Antwort. Das klingt, als hätten zwei Leute über etwas verhandelt."
@@ -282,6 +286,7 @@ var FUNDE = {
     text: "Unter dem Leuchter steckt ein halb verbrannter Papierstreifen. In blauer Tinte steht noch: «Valentinszauber … ab Mitternacht … auf keinen Fall nachdosieren.» Am Rand ist ein rosa Fleck.",
     zeichen: "Kerze",
     zahl: 3,
+    ziffer: "Jemand hat eine 3 in eine Kerze geritzt. Vielleicht braucht ihr sie noch.",
     regel: "Die Kerzen sind nummeriert. «Von vorn» stellt die Kerzen auf den Anfang der Runde zurück. Es gibt kein Zeitlimit.",
     hilfe: "Bevor ihr klickt, sagt euch gegenseitig, welche eurer Kerzen am Schluss brennen sollen. Denk an die Nachbarn: Eine normale Kerze verändert auch sie. Die kurzen Kerzen der letzten Runde ändern nur sich selbst.",
     bar: "Da hat jemand etwas im Kerzenlicht verbrannt. Nicht sauber genug, um es unlesbar zu machen."
@@ -404,9 +409,8 @@ var FUNDE = {
   }
 };
 
-// Hängt die Ziffer für die Tür an, wenn dieser Fund eine hat
+// Hängt den Satz mit der Ziffer für die Tür an, wenn dieser Fund eine hat
 function fundZahl(id) {
   const f = FUNDE[id];
-  if (!f || f.zahl === undefined) return "";
-  return '<br><span style="display:inline-block;margin-top:8px;padding:3px 12px;border:1px solid #7a6230;border-radius:6px;color:#f0c173">' + f.zeichen + " &nbsp;<b>" + f.zahl + "</b></span>";
+  return f && f.ziffer ? '<span style="display:block;margin-top:10px;color:#f0c173">' + f.ziffer + "</span>" : "";
 }
