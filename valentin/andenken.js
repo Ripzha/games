@@ -11,7 +11,8 @@
 //
 //    Wer gerade von niemandem gespielt wird, sagt etwas, wenn man ihn
 //    anklickt. Das sieht nur, wer geklickt hat, und es steht nicht im Chat.
-//    Die Sätze sind für alle Runden gleich und verraten nichts.
+//    Jede Figur hat acht Sätze von Knox. Sie hängen nicht an der Auslosung
+//    und verraten nichts.
 // ======================================================================
 "use strict";
 const ANDENKEN = [
@@ -32,13 +33,77 @@ const ANDENKEN = [
   { bild: "hochzeitspaare", raum: "Küche", x: 62.2, y: 59, hoch: 6.4, dreh: -2, vorn: true, titel: "Eine alte Hausinformation", text: "Eine alte Hausinformation für Hochzeitspaare. Die Küche wurde nachträglich eingebaut, damit Paare nach ihrer Feier im Château übernachten konnten." }
 ];
 const SPRUCH = {
-  chase: "Ein bisschen frische Luft draussen könnte nicht schaden.",
-  logan: "Ich wär jetzt für Kaffee. Viel Kaffee.",
-  figur3: "Die Farben in den Räumen sind ja herrlich.",
-  figur4: "So ein Château muss sich doch irgendwie rentieren.",
-  figur5: "Der Garten gefällt mir. Da würde ich gern etwas länger bleiben.",
-  figur6: "Schätzchen, die Einrichtung hat Stil."
+  chase: [
+    "Na, wie läuft die Suche?",
+    "Erst mal einen Kaffee. Danach sehen wir weiter.",
+    "Die Pfadfinder hätten ihren Spass an diesem Haus.",
+    "Ich hätte nichts gegen ein bisschen frische Luft.",
+    "Für meinen Geschmack hat das Haus ein paar Zimmer zu viel.",
+    "Stresst euch nicht. Wir haben Zeit.",
+    "Ein Wochenende im Zelt wäre unkomplizierter gewesen.",
+    "Hat eigentlich schon jemand gefrühstückt?"
+  ],
+  logan: [
+    "Was gibt's?",
+    "Scheiss Gedächtnis.",
+    "Ich hätte mein Schlagzeug mitbringen sollen.",
+    "Na, Sherlock? Schon was rausgefunden?",
+    "Die Akustik hier ist gar nich übel.",
+    "Gibt's hier vernünftigen Kaffee?",
+    "Was für ein bekloppter Morgen.",
+    "Dude, ich bin genauso schlau wie du."
+  ],
+  figur3: [
+    "Na du, alles in Ordnung?",
+    "Die Einrichtung hier ist ja mal interessant.",
+    "So ein Schloss zu renovieren wäre schon reizvoll.",
+    "Ein ordentliches Frühstück würde uns allen guttun.",
+    "Hast du schon jemanden zum Rätseln gefunden?",
+    "Ein paar frische Blumen würden hier nicht schaden.",
+    "Ich bin gespannt, was wir hier noch alles entdecken.",
+    "Na, das nenne ich mal einen aussergewöhnlichen Valentinstag."
+  ],
+  figur4: [
+    "Na, schon Sehnsucht nach mir?",
+    "So ein Schloss würde mir auch stehen.",
+    "Wenn es hier einen Rätselgewinn gibt, bin ich dabei.",
+    "Sehe ich wenigstens noch gut aus?",
+    "Ausgerechnet am Valentinstag. Dabei ist das doch mein Tag!",
+    "Du darfst mich gerne länger ansehen.",
+    "Was kostet wohl so ein Château?",
+    "Ein bisschen mehr Romantik hätte ich mir schon erhofft."
+  ],
+  figur5: [
+    "Hey! Kommst du gut voran?",
+    "Ich würde jetzt lieber im Garten sitzen.",
+    "Browneye hätte hier einiges zu erschnüffeln.",
+    "Hoffentlich stellt zu Hause Bungee nicht wieder alles auf den Kopf.",
+    "Ein bisschen Bewegung würde uns allen guttun.",
+    "Was hältst du von der Einrichtung hier?",
+    "Ich hätte nicht gedacht, dass unser Valentinstag so endet.",
+    "Mir wäre eine Tasse Tee gerade ganz recht."
+  ],
+  figur6: [
+    "Na, Schätzchen?",
+    "Ist mein Make-up noch in Ordnung?",
+    "Über manche Einrichtungsentscheidungen könnte man diskutieren.",
+    "Schade, dass ich mich nicht ans Tanzen erinnern kann.",
+    "In meiner Boutique wäre das hier wesentlich stilvoller.",
+    "Ach, Schätzchen, mach nicht so ein ernstes Gesicht.",
+    "Snow hätte sich längst das bequemste Sofa ausgesucht.",
+    "Ein Valentinstag ohne vernünftigen Flirt. Wie enttäuschend."
+  ]
 };
+const SPRUCH_PAUSE = 3000;               // so lange sagt eine Figur nichts Neues
+const spruchZuletzt = {};                // figur -> { nr, zeit }
+function spruchVon(f) {
+  const v = spruchZuletzt[f], l = SPRUCH[f];
+  if (!l || v && Date.now() - v.zeit < SPRUCH_PAUSE) return null;
+  let nr = Math.floor(Math.random() * (v ? l.length - 1 : l.length));
+  if (v && nr >= v.nr) nr++;             // nie zweimal hintereinander derselbe
+  spruchZuletzt[f] = { nr, zeit: Date.now() };
+  return l[nr];
+}
 let andenkenDa = null;                   // worauf die Maus gerade zeigt
 
 function andenkenMalen(raum, vorn) {
@@ -81,6 +146,10 @@ function andenkenUnter(e) {
   if (ADMIN || film || editModus || umrissModus || weite > .05 || blendZiel || notizGesperrt()) return null;
   const r = leinwand.getBoundingClientRect(), d = leinwand.width / r.width, raum = RAEUME[raumNr], f = bereich(raum);
   const x = (e.clientX - r.left) * d - leinwand.width / 2 + kameraMerk - weltX(raumNr) - f.x, y = (e.clientY - r.top) * d - f.y;
+  // Rätsel und alles andere mit einem Zeichen. Offene Treppen und Leitern geht man mit W und S.
+  const punkt = (raum.punkte || []).filter((p) => !p.treppe || p.aufgabe && !hatFund(p.aufgabe))
+    .map((p) => { const o = zeichenOrt(raum, p); return { p, weg: Math.hypot(o[0] - f.x - x, o[1] - f.y - y) }; }).sort((a, b) => a.weg - b.weg)[0];
+  if (punkt && punkt.weg < leinwand.height * .045) return { punkt: punkt.p };
   const h = f.h * FIGURHOEHE / 100, boden = f.h * raum.boden / 100;
   const gast = andereJetzt.find((a) => a.raum === raumNr && !a.weg && gastFrei(a.figur) && !(netzWeg[a.figur] && Date.now() - netzWeg[a.figur].seit < GNADE) &&
     Math.abs(f.b * a.x / 100 - x) < h * .28 && y > boden - h && y < boden + h * .05);
@@ -97,16 +166,18 @@ function andenkenUnter(e) {
 }
 if (!ADMIN) {
   leinwand.addEventListener("pointermove", (e) => {
-    const u = andenkenUnter(e); andenkenDa = u && u.a || null; wirtDa = !!(u && u.wirt);
+    const u = andenkenUnter(e); andenkenDa = u && u.a || null; wirtDa = !!(u && u.wirt); punktDa = u && u.punkt || null;
     leinwand.style.cursor = u ? "pointer" : "";
   });
   leinwand.addEventListener("click", (e) => {
     const u = andenkenUnter(e);
     if (!u) return;
     letzteBewegung = Date.now();
+    if (u.punkt) { punktDa = null; Object.keys(tasten).forEach((t) => (tasten[t] = false)); punktOeffnen(u.punkt); return; }
     if (u.wirt) { wirtDa = false; offenerPunkt = { bar: true }; Object.keys(tasten).forEach((t) => (tasten[t] = false)); barOeffnen(); return; }
     if (u.a) { andenkenDa = null; andenkenZeigen(u.a); return; }
-    Object.assign(u.gast, { satz: SPRUCH[u.gast.figur], satzBis: Date.now() + 5000, fuerMich: true });
+    const satz = spruchVon(u.gast.figur);
+    if (satz) Object.assign(u.gast, { satz, satzBis: Date.now() + 5000, fuerMich: true });
   });
   const s = document.createElement("style");
   s.textContent = `#tafel .andenken { display: block; max-width: 100%; height: 240px; margin: 4px auto 16px; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0,0,0,.6)); }

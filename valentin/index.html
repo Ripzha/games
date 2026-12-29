@@ -52,7 +52,7 @@
   <div id="buehne">
     <canvas id="bild"></canvas>
     <div id="kopf"></div>
-    <div id="hilfe">A und D zum Laufen<br>am Zeichen stehen, dann W oder S</div>
+    <div id="hilfe">A und D zum Laufen<br>Zeichen anklicken<br>Treppen mit W und S</div>
     <div id="blase"></div>
     <div id="fenster"><div id="tafel"></div></div>
   </div>
@@ -1392,7 +1392,7 @@ addEventListener("keydown", (e) => {
   // Ohne das meldet der Mac die Lauftasten als unbenutzt und klopft dazu.
   // Mit Cmd oder Ctrl bleiben sie, was sie im Browser sind.
   if ((t === "a" || t === "d") && !e.metaKey && !e.ctrlKey) e.preventDefault();
-  const p = nahePunkte().find((k) => k.taste === t);
+  const p = nahePunkte().find((k) => k.treppe && k.taste === t);   // alles andere klickt man an
   if (p) { punktOeffnen(p); e.preventDefault(); }
 });
 addEventListener("keyup", (e) => { tasten[e.key.toLowerCase()] = false; });
@@ -1924,6 +1924,13 @@ function zeichenStand(p) {
   return hatFund(id) ? "Gelöst" : "Noch offen";
 }
 
+var punktDa = null;                      // auf welches Zeichen die Maus zeigt, siehe andenken.js
+// Wo das Zeichen im Raum steht. Liegen mehrere in derselben Zone, stehen sie nebeneinander.
+function zeichenOrt(raum, p) {
+  const f = bereich(raum), zusammen = (raum.punkte || []).filter((k) => Math.abs(punktMitte(k) - punktMitte(p)) < 1);
+  return [f.x + punktMitte(p) / 100 * f.b + (zusammen.indexOf(p) - (zusammen.length - 1) / 2) * leinwand.height * .075,
+    f.y + (p.hoch || raum.boden - FIGURHOEHE - 6) / 100 * f.h];
+}
 function zeichenMalen(raum) {
   const H = leinwand.height;
   const f = bereich(raum);
@@ -1937,15 +1944,9 @@ function zeichenMalen(raum) {
       stift.fillStyle = nahe.indexOf(p) >= 0 ? "rgba(240,193,115,0.22)" : "rgba(240,193,115,0.10)";
       stift.fillRect(sx, sy, sb, f.h * 0.03);
     }
-    // Liegen mehrere Punkte in derselben Zone, nebeneinander zeichnen
-    const zusammen = (raum.punkte || []).filter((k) =>
-      Math.abs(punktMitte(k) - punktMitte(p)) < 1);
-    const stelle = zusammen.indexOf(p);
-    const versatz = (stelle - (zusammen.length - 1) / 2) * H * 0.075;
-    const x = f.x + (punktMitte(p) / 100) * f.b + versatz;
-    const y = f.y + ((p.hoch || raum.boden - FIGURHOEHE - 6) / 100) * f.h;
+    const [x, y] = zeichenOrt(raum, p);
     const puls = 1 + Math.sin(Date.now() / 400) * 0.08;
-    const gross = nahe.indexOf(p) >= 0;
+    const gross = nahe.indexOf(p) >= 0 || p === punktDa;
     stift.globalAlpha = gross ? 1 : 0.55;
     stift.fillStyle = "rgba(10,9,7,0.8)";
     stift.beginPath();
@@ -1960,7 +1961,7 @@ function zeichenMalen(raum) {
     stift.fillText(p.zeichen, x, y + H * 0.002);
     if (gross) {
       stift.font = Math.round(H * 0.022) + "px -apple-system, sans-serif";
-      stift.fillText(p.taste.toUpperCase(), x, y + H * 0.062);
+      if (p.treppe) stift.fillText(p.taste.toUpperCase(), x, y + H * 0.062);
       const stand = zeichenStand(p);
       if (stand) {
         stift.font = Math.round(H * 0.02) + "px -apple-system, sans-serif";
@@ -2355,7 +2356,7 @@ addEventListener("keydown", (e) => {
 if (!editModus && !umrissModus) {
   const hilfe = document.getElementById("hilfe");
   hilfe.innerHTML = "A und D zum Laufen, Leertaste zum Hüpfen<br>" +
-                    "am Zeichen stehen, dann W oder S";
+                    "Zeichen anklicken, Treppen mit W und S";
 }
 
 // Der Zyklus wechselt zwischen Schritt und Durchgangsstellung:
@@ -3083,7 +3084,7 @@ if (!editModus && !umrissModus && !ADMIN &&
 if (!editModus && !umrissModus) {
   document.getElementById("hilfe").innerHTML =
     "A und D zum Laufen, Leertaste zum Hüpfen<br>" +
-    "am Zeichen stehen, dann W oder S<br>" +
+    "Zeichen anklicken, Treppen mit W und S<br>" +
     "F wechselt die Figur";
 }
 
@@ -3288,16 +3289,17 @@ function netzFigurMalen(a, raum, schrittDazu) {
   // Sprechblase, nur wenn man in Hörweite ist
   if (!film && a.satz && Date.now() < a.satzBis &&
       (ADMIN || a.fuerMich && a.raum === raumNr || a.raum === raumNr && Math.abs(a.x - figur.x) < HOERWEITE)) {
-    netzBlaseMalen(a.satz, x, y - h * kopfHoehe - (ADMIN ? h * .05 + 16 * (window.devicePixelRatio || 1) / massstabMerk : h * 0.12), h);
+    netzBlaseMalen(a.satz, x, y - h * kopfHoehe - (ADMIN ? h * .05 + 16 * (window.devicePixelRatio || 1) / massstabMerk : h * 0.12), h, bereich(raum).b);
   }
 }
 
-function netzBlaseMalen(text, x, y, h) {
+// raumBreit: Der Raum ist zugeschnitten. Die Blase bleibt darum in ihm und im Bild.
+function netzBlaseMalen(text, x, y, h, raumBreit) {
   // In einer Szene soll man den Satz auch auf dem Handy lesen können
   const groesse = film ? Math.max(h * 0.11, 12 * (window.devicePixelRatio || 1)) : ADMIN ? Math.max(h * .1, 12 * (window.devicePixelRatio || 1) / massstabMerk) : h * 0.1;
   stift.font = groesse + "px -apple-system, sans-serif";
   // Lange Sätze auf mehrere Zeilen verteilen, statt sie zu quetschen
-  const platz = Math.min(ADMIN ? Math.max(h * 2.4, groesse * 16) : h * 2.4, leinwand.width * (ADMIN ? .3 / massstabMerk : .8)), zeilen = [""];
+  const platz = Math.min(ADMIN ? Math.max(h * 2.4, groesse * 16) : h * 2.4, leinwand.width * (ADMIN ? .3 / massstabMerk : .8), raumBreit ? raumBreit - groesse * 2 : 1e9), zeilen = [""];
   String(text).split(" ").forEach((w) => {
     const z = zeilen[zeilen.length - 1], neu = z ? z + " " + w : w;
     if (z && stift.measureText(neu).width > platz) zeilen.push(w); else zeilen[zeilen.length - 1] = neu;
@@ -3306,10 +3308,9 @@ function netzBlaseMalen(text, x, y, h) {
   const pb = groesse * 0.7, ph = groesse * 0.5, hoch = groesse * 1.25;
   const bw = breite + pb * 2, bh = hoch * (zeilen.length - 1) + groesse + ph * 2;
   let bx = x - breite / 2 - pb;
-  if (film) {                          // ganz im Bild behalten
-    const m = stift.getTransform(), l = -m.e / m.a, r = (leinwand.width - m.e) / m.a;
-    bx = Math.max(l + 8, Math.min(r - bw - 8, bx));
-  }
+  const m = stift.getTransform(), rand = raumBreit ? 3 : 8;
+  const l = Math.max(-m.e / m.a, raumBreit ? 0 : -1e9), r = Math.min((leinwand.width - m.e) / m.a, raumBreit || 1e9);
+  if (r - l > bw) bx = Math.max(l + rand, Math.min(r - bw - rand, bx));
   const by = y - bh;
   stift.fillStyle = "rgba(16,14,11,0.92)";
   stift.strokeStyle = film ? "#c9a06a" : "rgba(90,74,28,0.9)";

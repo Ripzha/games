@@ -26,11 +26,11 @@ const ANFANG = [
     "<p>Ihr sucht gemeinsam nach Spuren im Haus. Wer ein Rätsel zu zweit löst, erhält einen Fund über die Feier. Ausserdem erfährst du nach und nach, was du und andere Gäste gestern getan haben.</p>" +
     "<p>Was du über dich oder die anderen erfährst, musst du nicht preisgeben. Du darfst Fragen stellen, Hinweise austauschen, etwas für dich behalten" + (abAkt2() ? " oder deinen Verdacht äussern" : "") + ". Du musst dafür keine Rolle ausspielen.</p>" +
     (!abAkt2() ? "" : "<p>Am Ende stimmt ihr darüber ab, wer verantwortlich ist. Du erreichst dein persönliches Spielziel, wenn du dabei nicht beschuldigt wirst – egal, was du gestern getan hast.</p>")],
-  ["So spielst du mit anderen", () => "<ul><li>Stell dich im Haus zu einem Gegenstand mit einem Zeichen und drück <kbd>W</kbd>. Er zeigt dir, was du dort machen kannst.</li>" +
+  ["So spielst du mit anderen", () => "<ul><li>Klick im Haus auf ein Zeichen. Es zeigt dir, was du dort machen kannst. Auch der Barkeeper und manche kleinen Dinge lassen sich anklicken.</li>" +
     "<li>Lade einen anderen echten Spieler ein. Sobald ihr beide bereit seid, beginnt das Rätsel. Ihr bekommt unterschiedliche Aufgaben oder Hinweise. Sprecht euch im Chat ab.</li>" +
     "<li>Ihr müsst keine festen Teams bilden. Frag jemanden, der gerade Zeit hat, und löst ein Rätsel zu zweit. Auch wer die Aufgabe schon kennt, darf dir helfen. Deine eigenen Funde und Erinnerungen erhältst du trotzdem. Seid ihr zu dritt, wechselt euch ab, damit jeder mal dran ist.</li>" +
     "<li>Figuren, die gerade von niemandem gespielt werden, laufen trotzdem im Haus herum. Sie gehören zur Geschichte, können aber keine Rätsel mit dir lösen. Klick sie an, wenn du sie ansprechen willst.</li></ul>" +
-    '<p class="tasten"><kbd>A</kbd> <kbd>D</kbd> laufen, auch in den nächsten Raum · <kbd>W</kbd> <kbd>S</kbd> am Zeichen: öffnen, Treppe hinauf und hinunter · <kbd>Leertaste</kbd> hüpfen · <kbd>Enter</kbd> schreiben · <kbd>N</kbd> Notizbuch · <kbd>F</kbd> Figur</p>' + rundeSpaeter()]
+    '<p class="tasten"><kbd>A</kbd> <kbd>D</kbd> laufen, auch in den nächsten Raum · <kbd>W</kbd> <kbd>S</kbd> Treppe hinauf und hinunter · <kbd>Leertaste</kbd> hüpfen · <kbd>Enter</kbd> schreiben · <kbd>N</kbd> Notizbuch · <kbd>F</kbd> Figur</p>' + rundeSpaeter()]
 ];
 // Wer erst nach Akt 1 dazukommt
 function rundeSpaeter() {
@@ -221,7 +221,7 @@ function rundeAnfang() { wachJetzt = true; filmAufwachen(() => { rundeErstmals =
 function rundeAnleitung() { rundeErstmals = false; rundeLohn = null; rundeSeite = 0; rundeAuf(); }
 function rundeErsterSchritt() {
   rundeErstmals = false;
-  hinweisZeigen("Klick den <b>Barkeeper</b> an, wenn du Hilfe brauchst. Oder geh nach rechts durchs Treppenhaus ins Bad zum <b>Spiegel</b>, drück W und lade jemanden zu einem Rätsel ein. Unten links liegt dein Notizbuch.", 40);
+  hinweisZeigen("Klick den <b>Barkeeper</b> an, wenn du Hilfe brauchst. Oder geh nach rechts durchs Treppenhaus ins Bad zum <b>Spiegel</b>, klick auf das Zeichen und lade jemanden zu einem Rätsel ein. Unten links liegt dein Notizbuch.", 40);
 }
 
 function rundeKnoepfe(l) {
