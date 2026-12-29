@@ -41,8 +41,6 @@
   #eingabe { margin-top: 12px; display: flex; gap: 8px; }
   #eingabe input { flex: 1; max-width: 420px; padding: 10px 14px; background: #131210;
     color: #e8e4da; border: 1px solid #332f24; border-radius: 6px; font-size: 15px; }
-  #eingabe button { padding: 10px 18px; background: #3a2f12; color: #f0c173;
-    border: 1px solid #5a4a1c; border-radius: 6px; font-size: 15px; cursor: pointer; }
   .hinweis { margin-top: 10px; font-size: 13px; color: #8a857a; line-height: 1.6; }
 </style>
 </head>
@@ -57,10 +55,9 @@
     <div id="fenster"><div id="tafel"></div></div>
   </div>
 
-  <div id="eingabe">
-    <input id="satzfeld" placeholder="Enter drücken, tippen, Enter schickt ab" autocomplete="off">
-    <button id="sagen">Sagen</button>
-  </div>
+  <form id="eingabe" action="#">
+    <input id="satzfeld" placeholder="Enter drücken, tippen, Enter schickt ab" autocomplete="off" enterkeyhint="send" aria-label="Nachricht">
+  </form>
 
   <div class="hinweis">
     Am Klavier und hinter der Bar erscheint ein Zeichen, sobald du nah genug stehst.
@@ -1544,8 +1541,11 @@ function sagen() {
   blasenText = t; blasenBis = Date.now() + 5000;
   satzfeld.value = ""; satzfeld.blur();
 }
-document.getElementById("sagen").onclick = sagen;
-satzfeld.onkeydown = (e) => { letzteBewegung = Date.now(); if (e.key === "Enter") sagen(); };
+// Abgeschickt wird das Formular. So geht es mit Enter und auf dem Handy mit der
+// Senden-Taste, auch wenn deren Tastatur keinen Tastennamen meldet. sagen() wird
+// weiter unten erweitert (Verlauf, Netz), darum erst beim Abschicken nachschlagen.
+document.getElementById("eingabe").addEventListener("submit", (e) => { e.preventDefault(); letzteBewegung = Date.now(); sagen(); });
+satzfeld.onkeydown = () => { letzteBewegung = Date.now(); };
 satzfeld.onfocus = () => { letzteBewegung = Date.now(); };
 
 // ======================================================================

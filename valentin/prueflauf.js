@@ -342,6 +342,7 @@ pruefe(/satzfeld\.focus\(\);[\s\S]{0,400}\}, true\);/.test(roh),
        "der Zuh\u00f6rer ist im Abfangen angemeldet und kommt vor allen anderen");
 pruefe(roh.includes('wo.tagName === "INPUT"'),
        "in anderen Eingabefeldern funkt Enter nicht dazwischen");
+pruefe(!html.includes('id="sagen"') && /<form id="eingabe"/.test(html) && roh.includes('addEventListener("submit"'), "abgeschickt wird mit Enter, auch auf dem Handy, einen Knopf gibt es nicht");
 pruefe(roh.includes("#satzfeld.wach"), "das Feld leuchtet kurz auf, wenn es wach wird");
 ["klavierOffen", "ttOffen", "lobbyOffen", "automatOffen", "wahlOffen"].forEach((f) => {
   const stelle = roh.indexOf('if (e.key !== "Enter" && e.keyCode !== 13) return;');
