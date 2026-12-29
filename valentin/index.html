@@ -4212,15 +4212,16 @@ addEventListener("keydown", (e) => {
 const LABYRINTH_FREI = new URLSearchParams(location.search).has("frei");
 function labyrinthDarf() { return LABYRINTH_FREI || hat("headset"); }
 
+// Was fehlt, steht nicht da. Darauf sollen sie selbst kommen.
 function labyrinthOhneHeadset(laeufer) {
   document.getElementById("tafel").innerHTML = laeufer
     ? "<h2>Das Tor zum Labyrinth</h2><p>Hinter dem Tor siehst du nur den " +
       "nächsten Gang. Ohne jemanden am Ohr, der von oben schaut, findest du " +
-      "hier nicht wieder heraus.</p><p>Du brauchst ein Headset.</p>" +
+      "hier nicht wieder heraus.</p>" +
       "<button id='zu'>Zurück</button>"
     : "<h2>Blick über den Garten</h2><p>Von hier oben liegt das Labyrinth " +
       "offen vor dir. Wer unten steht, hört dich aber nicht, egal wie laut " +
-      "du rufst.</p><p>Du brauchst ein Headset.</p>" +
+      "du rufst.</p>" +
       "<button id='zu'>Zurück</button>";
   document.getElementById("fenster").classList.add("auf");
   document.getElementById("zu").onclick = fensterZu;

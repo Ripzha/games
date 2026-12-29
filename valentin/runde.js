@@ -20,7 +20,7 @@ const ANFANG = [
   ["Dein Ziel", () => '<p class="ziel"><b>Findet heraus, was gestern passiert ist. Und sorge dafür, dass am Ende nicht du beschuldigt wirst.</b></p>' +
     "<p>Ihr sucht gemeinsam nach Spuren im Haus. Wer ein Rätsel zu zweit löst, erhält einen Fund über die Feier. Ausserdem erfährst du nach und nach, was du und andere Gäste gestern getan haben.</p>" +
     "<p>Was du über dich oder die anderen erfährst, musst du nicht preisgeben. Du darfst Fragen stellen, Hinweise austauschen, etwas für dich behalten oder deinen Verdacht äussern. Du musst dafür keine Rolle ausspielen.</p>" +
-    "<p>Am Ende werden zwei Figuren beschuldigt. Du erreichst dein persönliches Spielziel, wenn du nicht unter ihnen bist – egal, was du gestern getan hast.</p>"],
+    "<p>Am Ende stimmt ihr darüber ab, wer verantwortlich ist. Du erreichst dein persönliches Spielziel, wenn du dabei nicht beschuldigt wirst – egal, was du gestern getan hast.</p>"],
   ["So spielst du mit anderen", () => "<ul><li>Stell dich im Haus zu einem Gegenstand mit einem Zeichen und drück <kbd>W</kbd>. Er zeigt dir, was du dort machen kannst.</li>" +
     "<li>Lade einen anderen echten Spieler ein. Sobald ihr beide bereit seid, beginnt das Rätsel. Ihr bekommt unterschiedliche Aufgaben oder Hinweise. Sprecht euch im Chat ab.</li>" +
     "<li>Ihr müsst keine festen Teams bilden. Frag jemanden, der gerade Zeit hat, und löst ein Rätsel zu zweit. Auch wer die Aufgabe schon kennt, darf dir helfen. Deine eigenen Funde und Erinnerungen erhältst du trotzdem. Seid ihr zu dritt, wechselt euch ab, damit jeder mal dran ist.</li>" +
@@ -242,7 +242,7 @@ const blaettern = (n) => () => { rundeSeite += n; rundeMalen(); rundeBau.wurzel.
       (r.akte.length < 3 * (r.akt - 1) ? "<p class='leise'>Du hast noch nicht alle Erinnerungen aus dem vorherigen Akt. Kein Problem: Du kannst sie nachholen. Such dir für jedes Rätsel einen Partner. Danach stehen dir auch die Rätsel dieses Aktes offen.</p>" : "") +
       "<table>" + [["Akt 1", "Erkunde die Räume, löse Rätsel, sammle erste Erinnerungen und Funde.", "Danach wird der nächste Akt freigeschaltet."],
         ["Akt 2", "Neue Rätsel sind da. Finde weitere Hinweise und vergleiche, was du und andere erlebt haben.", "Danach erste, unverbindliche Abstimmung."],
-        ["Akt 3", "Die letzten Rätsel öffnen sich. Setze die Funde zusammen, kläre deinen Verdacht und entscheide, was du preisgeben willst.", "Danach letzte Abstimmung. Zwei Figuren werden beschuldigt."]]
+        ["Akt 3", "Die letzten Rätsel öffnen sich. Setze die Funde zusammen, kläre deinen Verdacht und entscheide, was du preisgeben willst.", "Danach letzte Abstimmung. Dort entscheidet ihr, wer beschuldigt wird."]]
         .map((z, i) => "<tr" + (i + 1 === r.akt ? " class='jetzt'" : "") + ">" + z.map((t) => "<td>" + t + "</td>").join("") + "</tr>").join("") + "</table>" +
       (r.akte.length >= 3 * r.akt ? "<p>" + (r.akt < 3 ? "Du hast alle Erinnerungen für diesen Akt gesammelt. Du kannst weitere Funde suchen oder anderen Gästen bei ihren Rätseln helfen. Neue Erinnerungen gibt es im nächsten Akt." : "Du hast alle deine Erinnerungen gesammelt. Du kannst weitere Funde suchen, anderen helfen und die Spuren miteinander vergleichen.") + "</p>" : "") +
       "<p class='leise'>" + rundeNaechste() + ". Niemand scheidet vor dem Ende aus.</p>";
