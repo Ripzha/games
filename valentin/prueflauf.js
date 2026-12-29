@@ -451,6 +451,7 @@ RAEUME.forEach((r, i) => {
   });
 });
 
+pruefe((roh.match(/presence: \{ key: netzIch, enabled: true \}/g) || []).length === 2 && !/presence: \{ key: netzIch \}/.test(roh), "die Anwesenheit ist an beiden Kanälen eingeschaltet");
 pruefe(roh.includes("TEMPO * vergangen") && roh.includes("blenden += 5 * vergangen"),
        "die Figur läuft nach Zeit, auf jedem Bildschirm gleich schnell");
 

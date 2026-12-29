@@ -2564,7 +2564,7 @@ const LOBBY_QUELLE = {
     if (!inventarKlient) return;
     try {
       this._kanal = inventarKlient.channel("lobby-" + raum, {
-        config: { presence: { key: netzIch } }
+        config: { presence: { key: netzIch, enabled: true } }
       });
       // Wer das Paar zuerst erkennt, sagt es dem anderen ausdrücklich.
       // Sich nur auf die Anwesenheit zu verlassen reicht nicht: Der
@@ -3125,8 +3125,9 @@ function netzVergeben() {       // welche Figuren schon jemand hat
 function netzStarten() {
   if (!NETZ_SCHLUESSEL || typeof supabase === "undefined") return;
   const klient = supabase.createClient(NETZ_URL, NETZ_SCHLUESSEL);
+  // Ohne enabled meldet Supabase niemanden mehr als anwesend
   netzKanal = klient.channel("haus-valentin", {
-    config: { presence: { key: netzIch } }
+    config: { presence: { key: netzIch, enabled: true } }
   });
 
   netzKanal.on("presence", { event: "sync" }, () => {
