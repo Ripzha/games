@@ -1,9 +1,9 @@
 // ======================================================================
 // Andenken und Sprüche
 //
-//    Neun kleine Gegenstände zum Anklicken. Sie sind reine Zierde: kein
-//    Fund, kein Eintrag im Notizbuch, kein Fortschritt und kein Hinweis
-//    auf die Nacht. Das steht bei jedem dabei.
+//    Neun kleine Gegenstände zum Anklicken, höchstens einer je Raum. Sie
+//    zählen nicht als Fund und verraten nichts über die Nacht. Wer einen
+//    anklickt, hat ihn danach hinten im Notizbuch (andenken.sql).
 //      figur    nur wer sie spielt, liest dazu noch den eigenen Gedanken
 //      x, y     Mitte und Unterkante in Prozent des Raumbilds
 //      hoch     Höhe in Prozent, dreh in Grad
@@ -16,7 +16,7 @@
 "use strict";
 const ANDENKEN = [
   { bild: "programm", raum: "Salon", x: 17.6, y: 88.6, hoch: 11, dreh: -4, vorn: true, titel: "Ein altes Programm", text: "Ein altes Programm einer Silvesterfeier. Lilly Nebeljäger spielte damals hier Klavier." },
-  { bild: "boutique", raum: "Salon", x: 88.2, y: 79.6, hoch: 7, dreh: 3, titel: "Eine Karte", text: "Eine Erinnerung an die Eröffnung von Veronikas Boutique in San Sequoia.",
+  { bild: "boutique", raum: "Bad", x: 56.6, y: 60, hoch: 7, dreh: 3, titel: "Eine Karte", text: "Eine Erinnerung an die Eröffnung von Veronikas Boutique in San Sequoia.",
     figur: { figur4: "Das Schleppen beim Einrichten war eigentlich genug Arbeit für den Rest des Jahres." } },
   { bild: "pleasant-journey", raum: "Spielzimmer", x: 41.4, y: 47, hoch: 14, dreh: -2, titel: "Ein Konzertflyer", text: "Ein Konzertflyer der Band Pleasant Journey.",
     figur: { logan: "Die spielen wenigstens Musik, bei der einem nicht nach fünf Minuten die Augen zufallen." } },
@@ -24,9 +24,9 @@ const ANDENKEN = [
     figur: { figur6: "Schätzchen, da würde ich den Schnitt aber noch etwas ändern." } },
   { bild: "farbmuster", raum: "Rotes Zimmer", x: 44, y: 60.6, hoch: 6.5, dreh: 0, titel: "Farbmuster und eine Leiste", text: "Eine kleine Musterleiste und Farbmuster, wie aus einem Renovierungsprojekt.",
     figur: { figur3: "Endlich mal eine Leiste, die nicht erst auf Gehrung gesägt werden muss." } },
-  { bild: "camp-firefly", raum: "Garten", x: 23, y: 79, hoch: 7, dreh: -8, titel: "Ein Aufnäher", text: "Ein Abzeichen des Pfadfinderlagers Camp Firefly in Granite Falls.",
+  { bild: "camp-firefly", raum: "Dachterrasse", x: 40.3, y: 63.6, hoch: 8, dreh: -8, titel: "Ein Aufnäher", text: "Ein Abzeichen des Pfadfinderlagers Camp Firefly in Granite Falls.",
     figur: { chase: "Ich sollte für die nächste Schnitzeljagd wirklich wieder mehr Kompasse einpacken.", figur5: "Und ich sollte vielleicht endlich das mit dem Kompass üben." } },
-  { bild: "green-fingers", raum: "Garten", x: 79.6, y: 79.5, hoch: 12, dreh: 0, titel: "Ein Pflanzschild", text: "Ein Pflanzschild von Green Fingers: Löwenzahn. Jemand hat ihm einen eigenen Platz gelassen.",
+  { bild: "green-fingers", raum: "Bambusbad", x: 76, y: 73.5, hoch: 14, dreh: 0, titel: "Ein Pflanzschild", text: "Ein Pflanzschild von Green Fingers: Löwenzahn. Jemand hat ihm einen eigenen Platz gelassen.",
     figur: { figur5: "Zum Glück hat hier niemand beschlossen, dass alles, was von selbst wächst, wegmuss." } },
   { bild: "werbeschild", raum: "Garten", x: 22.7, y: 27, hoch: 5, dreh: 0, titel: "Ein altes Schild", text: "Das Château war früher für private Feierlichkeiten buchbar." },
   { bild: "hochzeitspaare", raum: "Küche", x: 62.2, y: 59, hoch: 6.4, dreh: -2, vorn: true, titel: "Eine alte Hausinformation", text: "Eine alte Hausinformation für Hochzeitspaare. Die Küche wurde nachträglich eingebaut, damit Paare nach ihrer Feier im Château übernachten konnten." }
@@ -66,9 +66,14 @@ function andenkenZeigen(a) {
   Object.keys(tasten).forEach((t) => (tasten[t] = false));
   const t = document.getElementById("tafel"), eigen = a.figur && a.figur[MEINE_FIGUR];
   t.innerHTML = '<h2>' + a.titel + '</h2><img class="andenken" src="bilder/andenken/' + a.bild + '.webp" alt=""><p>' + a.text + "</p>" +
-    (eigen ? '<p class="gedanke"><small>' + FIGUREN[MEINE_FIGUR].name + " denkt</small>«" + eigen + "»</p>" : "") + '<p class="kein">Souvenir – kein Beweis</p>';
+    (eigen ? '<p class="gedanke"><small>' + FIGUREN[MEINE_FIGUR].name + " denkt</small>«" + eigen + "»</p>" : "") + '<p class="kein">Souvenir</p>';
   const b = document.createElement("button"); b.textContent = "Zurück"; b.onclick = fensterZu; t.appendChild(b);
   document.getElementById("fenster").classList.add("auf");
+  const was = "andenken-" + a.bild;
+  if (hat(was)) return;
+  FRISCH[was] = Date.now();
+  eintragen(was);
+  document.getElementById("notiz-knopf").classList.add("neu");
 }
 
 // Was liegt im eigenen Raum unter dieser Stelle?

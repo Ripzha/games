@@ -127,6 +127,10 @@ function notizSeiten() {
     if (laenge > 520) { s.push(offen); offen = ""; laenge = 0; }
   });
   if (offen) s.push(offen);
+  // Zuhinterst, was man an Souvenirs angeschaut hat, drei auf einer Seite
+  const mit = ANDENKEN.filter((a) => hat("andenken-" + a.bild));
+  for (let i = 0; i < mit.length; i += 3) s.push('<div class="souvenirs"><h3>Souvenirs</h3>' + mit.slice(i, i + 3).map((a, k) =>
+    '<div class="' + (k % 2 ? "rechts" : "") + '"><img src="bilder/andenken/' + a.bild + '.webp" alt=""><p><b>' + a.titel + "</b>" + a.text + "</p></div>").join("") + "</div>");
   return s;
 }
 
@@ -174,6 +178,9 @@ function notizStil() {
   #notizbuch .stand { position: absolute; left: 0; bottom: .2em; margin: 0; font-weight: 700; } #notizbuch .stand b { letter-spacing: .1em; font-size: 1.2em; } #notizbuch .stand span { text-decoration: line-through; margin-right: .35em; }
   #notizbuch .liste { position: relative; height: 100%; padding-top: .4em; } #notizbuch .liste .rand { right: 3.6em; } #notizbuch .liste li { font-size: 1.3em; line-height: 1; margin-bottom: .8em; } #notizbuch .liste .z1 { transform: rotate(-.8deg); margin-left: .5em; } #notizbuch .liste .z2 { transform: rotate(.7deg); }
   #notizbuch button { position: absolute; z-index: 2; border: 0; background: none; color: #6d3524; cursor: pointer; font: 1.5em Randnotiz, cursive; padding: .2em .5em; }
+  #notizbuch .souvenirs { height: 100%; padding-top: .4em; } #notizbuch .souvenirs div { display: flex; align-items: center; gap: 1em; margin: .7em 0 0; } #notizbuch .souvenirs .rechts { flex-direction: row-reverse; }
+  #notizbuch .souvenirs img { flex: none; width: 7.4em; height: 7.4em; object-fit: contain; transform: rotate(-4deg); filter: drop-shadow(0 .15em .3em rgba(60,30,10,.45)); } #notizbuch .souvenirs .rechts img { transform: rotate(3deg); }
+  #notizbuch .souvenirs p { margin: 0; font-size: 1.17em; line-height: 1; } #notizbuch .souvenirs p b { display: block; font-weight: 700; }
   #notizbuch .geteilt { font: .72em Randnotiz, cursive; color: #2c7a55; white-space: nowrap; }
   #notizbuch button.teilen { position: static; padding: 0 .3em; font: .72em Randnotiz, cursive; color: #b02a3c; border-bottom: .1em solid; white-space: nowrap; }
   #notiz-knopf.neu { color: #1a1510; background: #f0c173; }

@@ -451,6 +451,9 @@ RAEUME.forEach((r, i) => {
   });
 });
 
+{ const an = fs.readFileSync(path0.join(path0.dirname(datei), "andenken.js"), "utf8"), sq = fs.readFileSync(path0.join(path0.dirname(datei), "andenken.sql"), "utf8");
+  const l = [...an.matchAll(/bild: "([^"]+)", raum: "([^"]+)"/g)];
+  pruefe(l.length === 9 && new Set(l.map((k) => k[2])).size === 9 && l.every((k) => sq.includes("'andenken-" + k[1] + "'")), "neun Souvenirs in neun Räumen, und die Datenbank kennt alle"); }
 pruefe((roh.match(/presence: \{ key: netzIch, enabled: true \}/g) || []).length === 2 && !/presence: \{ key: netzIch \}/.test(roh), "die Anwesenheit ist an beiden Kanälen eingeschaltet");
 pruefe(roh.includes("TEMPO * vergangen") && roh.includes("blenden += 5 * vergangen"),
        "die Figur läuft nach Zeit, auf jedem Bildschirm gleich schnell");
