@@ -28,12 +28,12 @@ var FUNDE = {
     name: "Der Pfau",
     haus: "Der Pfau steht neben der Bar. Zwischen seinem Podest und der Wand steckt ein zusammengefaltetes Stück Papier.",
     lobby: "Merkt euch das Pfauenrad und setzt es zu zweit wieder zusammen.",
-    start: "Ihr müsst drei Pfauenräder mit 5, 7 und 9 Federn nachbauen. Beim Ansehen siehst du nur jede zweite Feder. Merke dir Position, Farbe und Zeichen und erzähle [Partner], was du siehst. Beim Nachbauen stellst du die Federn ein, die nur [Partner] gesehen hat; [Partner] stellt deine ein. Klick auf die Feder ändert die Farbe, Klick auf ihr Zeichen das Symbol. Ihr dürft das Muster erneut ansehen.",
+    start: "Ihr müsst drei Pfauenräder mit 5, 7 und 9 Federn nachbauen. Beim Ansehen siehst du nur jede zweite Feder. Merke dir Position, Farbe und Zeichen und erzähle [Partner], was du siehst. Beim Nachbauen stellst du die Federn ein, die nur [Partner] gesehen hat; [Partner] stellt deine ein. Klick auf die Feder ändert die Farbe, Klick auf ihr Zeichen das Symbol. Nochmals ansehen dürft ihr im ganzen Spiel nur ein einziges Mal, und das gilt für euch beide zusammen.",
     gut: "Das Rad ist vollständig.",
     titel: "Der zerknitterte Rezeptrest",
     text: "Hinter dem Podest liegt ein kleiner, mit Bleistift beschriebener Zettel. Am Rand klebt ein rosa Tropfen. Lesbar ist nur noch: «Für eine Schale höchstens ein Fläschchen.»",
     regel: "Die Federn sind von links nach rechts nummeriert. Es gibt kein Zeitlimit. Stimmt etwas nicht, erfahrt ihr nur, wie viele Federn falsch sind.",
-    hilfe: "Nummeriert die Federn der Reihe nach. Sag zum Beispiel Position, Farbe und Zeichen. Was du beim Ansehen gesehen hast, stellt dein Partner beim Nachbauen ein. Wenn ihr etwas vergessen habt, seht das Muster noch einmal an.",
+    hilfe: "Nummeriert die Federn der Reihe nach. Sag zum Beispiel Position, Farbe und Zeichen. Was du beim Ansehen gesehen hast, stellt dein Partner beim Nachbauen ein. Nachschauen könnt ihr nur einmal im ganzen Spiel. Hebt es euch für das grosse Rad auf.",
     bar: "Ein Fläschchen von was? Wenn ihr noch etwas dazu findet, legt den Zettel besser nicht weg."
   },
   klavier: {
@@ -94,7 +94,7 @@ var FUNDE = {
   tv: {
     name: "Die Quizshow",
     haus: "Auf dem Fernseher läuft noch die Quizshow von gestern. Die beiden Kandidatenplätze sind leer.",
-    lobby: "Spielt euch gemeinsam durch zehn Fragen bis zur Million.",
+    lobby: "Spielt euch gemeinsam durch zehn Fragen bis zur Million. Zu gewinnen gibt es auch etwas.",
     start: "Ihr müsst gemeinsam zehn Fragen richtig beantworten, um die Million zu erreichen. Lest die Frage und besprecht im Chat, welche Antwort ihr wählen möchtet. Erst wenn ihr beide dieselbe Antwort anklickt, wird gewertet. Ist sie falsch, beginnt ihr wieder bei Frage 1; ab 10’000 Simoleons fallt ihr nur auf die Sicherheitsstufe zurück. Jeder Joker kann einmal verwendet werden. Eure persönlichen Joker stehen unten; den Publikumsjoker könnt ihr beide nutzen.",
     blau: "Du hast den Joker 50:50; [Partner] kann den Barkeeper fragen.",
     gelb: "Du kannst den Barkeeper fragen; [Partner] hat den Joker 50:50.",

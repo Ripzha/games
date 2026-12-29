@@ -6,14 +6,14 @@
 //    geht, verrät aber keine Lösung und nichts über andere Akten.
 //
 //    Eine Antwort ist ein Satz oder eine Funktion, die ihn aus dem
-//    wirklichen Stand zusammensetzt. Steht dahinter eine 2, kann man die
-//    Frage erst ab Akt 2 stellen.
+//    wirklichen Stand zusammensetzt. Eine Zahl dahinter sagt, ab
+//    welchem Akt es die Frage oder eine neue Antwort gibt, siehe barStand.
 // ======================================================================
 "use strict";
 const HILFE = {
   "Wie das Spiel geht": [
     ["Was ist hier überhaupt passiert?", "Gestern war die Valentinsfeier. Heute wissen die Gäste nichts mehr davon. Seht euch um, sammelt Funde und versucht herauszubekommen, was passiert ist. Ich war gestern nicht hier, ich kann euch nur bei der Suche helfen."],
-    ["Was soll ich im Spiel erreichen?", () => !abAkt2() ? "Findet zusammen heraus, was gestern passiert ist. Seht euch um, löst Rätsel zu zweit und vergleicht, was ihr gefunden habt. Was dein Charakter gestern gemacht hat, erfährst du nach und nach." : "Die Gruppe versucht herauszufinden, was gestern passiert ist und wer dahintersteckt. Am Ende stimmt ihr darüber ab, wer verantwortlich ist. Du möchtest natürlich nicht beschuldigt werden. Ob du gestern wirklich etwas angestellt hast, findest du beim Spielen heraus."],
+    ["Was soll ich im Spiel erreichen?", () => !abAkt2() ? "Findet zusammen heraus, was gestern passiert ist. Seht euch um, löst Rätsel zu zweit und vergleicht, was ihr gefunden habt. Was dein Charakter gestern gemacht hat, erfährst du nach und nach." : "Die Gruppe versucht herauszufinden, was gestern passiert ist und wer dahintersteckt. Am Ende stimmt ihr darüber ab, wer verantwortlich ist. Du möchtest natürlich nicht beschuldigt werden. Ob du gestern wirklich etwas angestellt hast, findest du beim Spielen heraus.", -2],
     ["Wie bewege ich mich im Château?", "Mit A und D läufst du, auch in den nächsten Raum. Treppen und Leitern nimmst du am Zeichen mit W hinauf und mit S hinunter. Die Leertaste hüpft. Mit Enter schreibst du den anderen, mit N schlägst du dein Notizbuch auf. Wenn etwas verschlossen ist, kannst du erst nach dem Freischalten hinein."],
     ["Wo fange ich an?", "Stell dich zu einem Gegenstand mit einem Zeichen, zum Beispiel zum Spiegel im Bad gleich nebenan, und drück W. Da steht, was zu tun ist. Lade jemanden ein und lest euch die Aufgaben durch. Ihr könnt auch in einem anderen offenen Raum beginnen."],
     ["Muss ich alle Aufgaben lösen?", "Nein. Für alle eigenen Erinnerungen und Beobachtungen brauchst du neun unterschiedliche Rätsel, drei aus jedem Akt. Du kannst auswählen, welche dir gefallen. In jedem Akt kommen neue dazu. Die Gruppe braucht aber auch Funde, die etwas über die Nacht verraten. Wenn ihr nur dieselben Aufgaben macht, fehlen euch eventuell wichtige Spuren."],
@@ -44,10 +44,10 @@ const HILFE = {
   "Akte und Abstimmungen": [
     ["Wann wechselt der Akt?", "Das entscheidet die Spielleitung. Den aktuellen Akt siehst du unten neben dem Notizbuch. Mit jedem Akt kommen neue Rätsel dazu. Du kannst auch dann noch frühere Erinnerungen sammeln, wenn andere schon weiter sind."],
     ["Was passiert bei der ersten Abstimmung?", "Ihr gebt nach Akt zwei eine erste Einschätzung ab. Auch wer dann verdächtigt wird, kann weiterspielen. Ihr erfahrt dadurch nicht, ob ihr richtigliegt.", 2],
-    ["Wie funktioniert die letzte Abstimmung?", "Nach Akt drei stimmt ihr darüber ab, wer beschuldigt wird. Wen du wählen kannst und wie viele Stimmen du hast, steht dann bei der Abstimmung. Du kannst auch jemanden wählen, der gerade nicht von einem Spieler gesteuert wird. Du möchtest selbst nicht beschuldigt werden.", 2],
+    ["Wie funktioniert die letzte Abstimmung?", "Nach Akt drei stimmt ihr darüber ab, wer beschuldigt wird. Wen du wählen kannst und wie viele Stimmen du hast, steht dann bei der Abstimmung. Du kannst auch jemanden wählen, der gerade nicht von einem Spieler gesteuert wird. Du möchtest selbst nicht beschuldigt werden.", 3],
     ["Was, wenn ich eine Abstimmung verpasse?", "Deine bisherigen Funde bleiben erhalten. Wenn du die Abstimmung verpasst, wird keine Stimme für dich abgegeben. Bei der Schlussabstimmung zählt trotzdem, ob dein Charakter beschuldigt wird. Später kannst du das Ergebnis nachlesen.", 2],
     ["Was, wenn ich selbst etwas angestellt habe?", "Dann weisst du vielleicht etwas, das die anderen noch nicht wissen. Lies deine eigenen Erinnerungen. Du kannst ganz normal weiterspielen und selbst entscheiden, was du verrätst. Ich weiss nicht, was du gestern getan hast.", 2],
-    ["Wer hat gewonnen?", "Dein eigenes Ziel ist erreicht, wenn du am Schluss nicht beschuldigt wurdest. Ausserdem erfahrt ihr, wie viele der Beschuldigungen richtig waren. Du musst dafür niemandem deine persönlichen Erinnerungen zeigen.", 2]
+    ["Wer hat gewonnen?", "Dein eigenes Ziel ist erreicht, wenn du am Schluss nicht beschuldigt wurdest. Ausserdem erfahrt ihr, wie viele der Beschuldigungen richtig waren. Du musst dafür niemandem deine persönlichen Erinnerungen zeigen.", 3]
   ],
   "Die verschlossene Tür": [
     ["Wie komme ich hinter die verschlossene Tür?", () => "Du brauchst vier Ziffernfunde: Löwe, Kerze, Tasse und Spiegel. Danach folgt ein Schloss, für das du einen Partner brauchst. " + hilfeZiffern()],
@@ -61,12 +61,33 @@ function hilfeZiffern() {
 }
 const hilfeZurueck = [["Noch etwas anderes", barOeffnen, true], ["Zurück", fensterZu, true]];
 
+// Was man schon gelesen hat, je Figur und Runde. Es bleibt im Browser.
+const BAR_FACH = "valentin_bar";
+let barGelesen = { k: "", l: [] };
+try { barGelesen = Object.assign(barGelesen, JSON.parse(localStorage.getItem(BAR_FACH))); } catch (e) {}
+const barFuer = () => MEINE_FIGUR + "/" + (RUNDE ? RUNDE.runde : 0);
+const barKennt = (id) => barGelesen.k === barFuer() && barGelesen.l.includes(id);
+function barMerken(id) {
+  if (barKennt(id)) return;
+  if (barGelesen.k !== barFuer()) barGelesen = { k: barFuer(), l: [] };
+  barGelesen.l.push(id);
+  try { localStorage.setItem(BAR_FACH, JSON.stringify(barGelesen)); } catch (e) {}
+}
+// Die Zahl hinter einer Frage: ab diesem Akt gibt es sie. Mit Minus davor gibt
+// es sie immer, aber ab diesem Akt mit neuer Antwort.
+const barAkt = () => RUNDE ? RUNDE.akt : 1;
+const barSichtbar = (t) => HILFE[t].filter((z) => !(z[2] > barAkt()));
+const barId = (z) => z[0] + (z[2] < 0 && -z[2] <= barAkt() ? "/neu" : "");
+const barStand = (z) => barKennt(barId(z)) ? "gelesen" : z[2] && Math.abs(z[2]) <= barAkt() ? "neu" : "offen";
+const barThemaStand = (t) => { const l = barSichtbar(t).map(barStand); return l.includes("neu") ? "neu" : l.includes("offen") ? "offen" : "gelesen"; };
+const barNeues = () => Object.keys(HILFE).some((t) => barThemaStand(t) === "neu");
+
 const barTitel = (t) => t === "Akte und Abstimmungen" && !abAkt2() ? "Akte" : t;
 function barThemen() {
-  barZeigen("«Frag ruhig. Worum geht es?»", Object.keys(HILFE).map((t) => [barTitel(t), () => barThema(t)]).concat(hilfeZurueck));
+  barZeigen("«Frag ruhig. Worum geht es?»", Object.keys(HILFE).map((t) => [barTitel(t), () => barThema(t), false, barThemaStand(t)]).concat(hilfeZurueck));
 }
 function barThema(t) {
-  barZeigen("«" + barTitel(t) + ". Was willst du wissen?»", HILFE[t].filter((z) => !z[2] || abAkt2()).map(([f, a]) => [f, () => barZeigen("«" + (typeof a === "function" ? a() : a) + "»", [["Noch eine Frage dazu", () => barThema(t)]].concat(hilfeZurueck))])
+  barZeigen("«" + barTitel(t) + ". Was willst du wissen?»", barSichtbar(t).map((z) => [z[0], () => { barMerken(barId(z)); barZeigen("«" + (typeof z[1] === "function" ? z[1]() : z[1]) + "»", [["Noch eine Frage dazu", () => barThema(t)]].concat(hilfeZurueck)); }, false, barStand(z)])
     .concat([["Anderes Thema", barThemen, true], ["Zurück", fensterZu, true]]));
 }
 

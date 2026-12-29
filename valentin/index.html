@@ -295,16 +295,6 @@ const RAEUME = [
         "klavier": true,
         "titel": "Das Klavier",
         "text": "Die Tasten sind verstimmt, aber es geht noch. Auf dem Pult liegt ein Stück, das für vier Hände geschrieben ist — allein kommst du nicht durch."
-      },
-      {
-        "x": 23,
-        "hoch": 31,
-        "taste": "w",
-        "zeichen": "!",
-        "titel": "Der Barkeeper",
-        "text": "",
-        "bar": true,
-        "gibt": "headset"
       }
     ]
   },
@@ -1087,8 +1077,7 @@ const RAEUME = [
         "zeichen": "✦",
         "titel": "Die Truhe",
         "text": "Der Deckel steht offen. Drin liegen eine Decke, ein Kissen und noch etwas anderes.",
-        "aufgabe": "truhe",
-        "gibt": "headset"
+        "aufgabe": "truhe"
       },
       {
         "von": 9,
@@ -1472,19 +1461,13 @@ function punktOeffnen(p) {
   // geht es nach dem Lösen einmal offen, bis man ihn herausgenommen hat.
   // Eine Treppe mit Aufgabe ist eine verschlossene Tür. Wer den Fund dazu
   // hat, geht einfach durch.
-  const offenSchon = p.aufgabe && hatFund(p.aufgabe) && (p.treppe || (p.gibt && !hat(p.gibt)));
+  const offenSchon = p.aufgabe && hatFund(p.aufgabe) && p.treppe;
   if (p.aufgabe === "tuer" && !offenSchon && !hatFund("tuercode")) {
     offenerPunkt = p; codeZeigen(); letzteBewegung = Date.now(); return;
   }
   if (p.aufgabe && !offenSchon) {
     offenerPunkt = p;
     aufgabeLobby(p.aufgabe);
-    letzteBewegung = Date.now();
-    return;
-  }
-  if (p.bar) {                           // der Barkeeper im Salon
-    offenerPunkt = p;
-    barOeffnen();
     letzteBewegung = Date.now();
     return;
   }
@@ -1691,7 +1674,7 @@ function malen(untaetig) {
     vordergrundMalen(raum);
     if (typeof andenkenMalen === "function") andenkenMalen(raum, true);
     if (weite > .5 && !ADMIN && raetselOffen(raum)) offenSchreiben(raum, massstab);
-    if (i === raumNr && !untaetig && !film) zeichenMalen(raum);
+    if (i === raumNr && !untaetig && !film) { zeichenMalen(raum); if (raum.wirt && !ADMIN) wirtZeichen(raum); }
 
     stift.globalAlpha = 1;
     if (weite > 0.02) {
@@ -1828,6 +1811,24 @@ function hintergrundMalen(raum) {
 //   theke  Kante der Theke             hoehe  Höhe seines Bildes
 const WIRT_BILD = "bilder/figuren/barkeeper.webp";
 const WIRT_TEILE = ["koerper", "glas", "arm", "zu"].map((t) => "bilder/figuren/barkeeper-" + t + ".webp");
+var wirtDa = false;                      // zeigt die Maus gerade auf ihn, siehe andenken.js
+// Das Zeichen über seinem Kopf. Man klickt ihn an, eine Taste gibt es nicht.
+function wirtZeichen(raum) {
+  const H = leinwand.height, f = bereich(raum), x = f.x + f.b * raum.wirt.x / 100, y = f.y + f.h * (raum.wirt.kopf - 6.5) / 100, neu = typeof barNeues === "function" && barNeues();
+  stift.save();
+  stift.globalAlpha = wirtDa || neu ? 1 : .55;
+  stift.fillStyle = "rgba(10,9,7,0.8)"; stift.beginPath(); stift.arc(x, y, H * .035, 0, Math.PI * 2); stift.fill();
+  stift.strokeStyle = wirtDa || neu ? "#f0c173" : "rgba(240,193,115,0.5)"; stift.lineWidth = 2; stift.stroke();
+  stift.fillStyle = "#f0c173"; stift.textAlign = "center"; stift.textBaseline = "middle";
+  stift.font = Math.round(H * .04) + "px -apple-system, sans-serif"; stift.fillText("!", x, y + H * .002);
+  if (neu) {
+    stift.font = "600 " + Math.round(H * .021) + "px -apple-system, sans-serif";
+    const b = stift.measureText("Neu").width + H * .024;
+    stift.beginPath(); stift.roundRect(x + H * .02, y - H * .052, b, H * .032, H * .016); stift.fill();
+    stift.fillStyle = "#1a1510"; stift.fillText("Neu", x + H * .02 + b / 2, y - H * .035);
+  }
+  stift.restore();
+}
 function wirtMalen(raum, hier) {
   const b = bildHolen(WIRT_BILD);
   if (!b || !b.complete || !b.naturalWidth) return;
@@ -1840,10 +1841,13 @@ function wirtMalen(raum, hier) {
   stift.clip();
   stift.translate(f.x + f.b * w.x / 100, f.y + f.h * w.kopf / 100 + atmen);
   stift.scale(-1, 1);          // gezeichnet ist er nach links, er schaut in den Raum
+  // Zeigt die Maus auf ihn, leuchtet er wie die Souvenirs
+  const leuchtet = () => { if (hier && wirtDa) { stift.shadowColor = "rgba(255,226,160,.95)"; stift.shadowBlur = h * .08; } };
   // Körper, Glas, Arm und geschlossene Augen sind Bilder im selben Rahmen. Solange eines
   // fehlt, steht das ganze Bild da.
   const teile = WIRT_TEILE.map(bildHolen);
   if (RUHIG || teile.some((t) => !t || !t.complete || !t.naturalWidth)) {
+    leuchtet();
     stift.drawImage(b, -br / 2, 0, br, h);
     stift.restore();
     return;
@@ -1860,7 +1864,9 @@ function wirtMalen(raum, hier) {
   };
   const reiben = wirtReibt(zeit);
   legen(teile[1], 152, 496, -reiben * 0.035);   // dreht um das Handgelenk
+  leuchtet();
   legen(teile[wirtBlinzelt(zeit) ? 3 : 0], 0, 0, 0);
+  stift.shadowColor = "transparent";
   legen(teile[2], 236, 433, reiben * 0.06);     // dreht um die Schulter
   stift.restore();
 }
@@ -3603,24 +3609,24 @@ satzfeld.addEventListener("keydown", (e) => {
 //    (Abschnitt 19). Kommt ein Eintrag gerade nicht durch, bleibt er im
 //    Browser liegen und wird nachgereicht.
 //
-//    Ein Punkt im Haus gibt einen Gegenstand her, wenn bei ihm
-//    "gibt": "headset" steht. Zum Verschieben reicht es, diese Zeile an
-//    einen anderen Punkt in der Raumliste zu setzen.
+//    Das Headset ist der Gewinn der Quizshow. Wer ihren Fund hat, hat auch
+//    ein Headset. Sie wird immer zu zweit gelöst, also haben es gleich zwei.
+//    Es reicht nur für das Labyrinth, nicht für Gespräche durchs Haus.
 // ======================================================================
 
 const GEGENSTAENDE = {
   headset: {
     name: "Headset",
     zeichen: "🎧",
-    text: "Ein Funkheadset mit halb leerem Akku. Damit kann man sich über " +
-          "das ganze Grundstück verständigen."
+    text: "Damit hörst du nur eine einzige Person, und nur draussen im Garten. " +
+          "Im Haus rauscht es bloss, da redet ihr wie bisher im selben Raum."
   }
 };
 
 var inventar = {};        // var, weil schon das erste Bild danach fragt              // gegenstand -> true
 let inventarBau = null;
 
-function hat(was) { return !!inventar[was]; }
+function hat(was) { return !!inventar[was === "headset" ? "fund-tv" : was]; }
 
 // ----------------------------------------------------------------------
 // Datenbank
@@ -3694,13 +3700,6 @@ setInterval(nachreichen, 20000);
 // Hält zugleich fest, dass man da ist, und holt, was sich in der Runde tut
 setInterval(() => { if (document.visibilityState === "visible") inventarLaden(); }, 30000);
 
-async function einstecken(was) {
-  if (!GEGENSTAENDE[was] || inventar[was]) return false;
-  eintragen(was);
-  inventarMalen();
-  return true;
-}
-
 // ----------------------------------------------------------------------
 // Anzeige unten links auf der Bühne
 // ----------------------------------------------------------------------
@@ -3715,7 +3714,7 @@ function inventarStil() {
        background: rgba(16,14,11,0.82); border: 1px solid #332f24;
        display: flex; align-items: center; justify-content: center;
        font-size: 20px; }
-  #inventar .fach.voll { border-color: #5a4a1c; }
+  #inventar .fach.voll { border-color: #5a4a1c; pointer-events: auto; cursor: help; }
   #inventar .fach.leer { opacity: .35; font-size: 13px; color: #6d6659; }
   `;
   document.head.appendChild(s);
@@ -3731,36 +3730,12 @@ function inventarMalen() {
   }
   const namen = Object.keys(GEGENSTAENDE);
   inventarBau.innerHTML = namen.map((g) =>
-    inventar[g]
-      ? '<div class="fach voll" title="' + GEGENSTAENDE[g].name + '">' +
+    hat(g)
+      ? '<div class="fach voll" title="' + GEGENSTAENDE[g].name + ". " + GEGENSTAENDE[g].text + '">' +
         GEGENSTAENDE[g].zeichen + "</div>"
       : '<div class="fach leer">·</div>'
   ).join("");
 }
-
-// ----------------------------------------------------------------------
-// Einhängen: ein Punkt, bei dem "gibt" steht, legt den Gegenstand ins
-// Inventar und schreibt es ins offene Fenster.
-// ----------------------------------------------------------------------
-const punktOeffnenAllein = punktOeffnen;
-punktOeffnen = function (p) {
-  punktOeffnenAllein(p);
-  if (!p || !p.gibt || !GEGENSTAENDE[p.gibt]) return;
-  const g = GEGENSTAENDE[p.gibt];
-  const tafel = document.getElementById("tafel");
-  if (!tafel) return;
-  const schon = hat(p.gibt);
-  const absatz = document.createElement("p");
-  if (schon) {
-    absatz.innerHTML = "<i>" + g.name + " hast du schon eingesteckt.</i>";
-  } else {
-    einstecken(p.gibt);
-    absatz.innerHTML = "<b>" + g.zeichen + " " + g.name + " eingesteckt.</b><br>" + g.text;
-  }
-  const knopf = tafel.querySelector("button");
-  if (knopf) tafel.insertBefore(absatz, knopf);
-  else tafel.appendChild(absatz);
-};
 
 // Beim Figurenwechsel gehört das Inventar der neuen Figur
 const figurMerkenVorInventar = figurMerken;
@@ -4390,6 +4365,11 @@ function aufgabeStil() {
   #tafel .bar-bild { float: right; height: 150px; margin: -4px -4px 10px 16px; }
   #tafel .bar-frage { clear: both; display: block; width: 100%; text-align: left; margin: 6px 0 0; }
   #tafel .bar-frage.alt { opacity: .6; }
+  #tafel .bar-frage.offen, #tafel .bar-frage.neu, #tafel .bar-frage.gelesen { display: flex; align-items: center; gap: 10px; }
+  #tafel .bar-frage.offen::before, #tafel .bar-frage.neu::before, #tafel .bar-frage.gelesen::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #f0c173; }
+  #tafel .bar-frage.gelesen { color: #a39b8a; } #tafel .bar-frage.gelesen::before { background: none; box-shadow: inset 0 0 0 1.5px #6d6659; }
+  #tafel .bar-frage.gelesen::after { content: "gelesen"; margin-left: auto; font-size: 12px; color: #8a857a; }
+  #tafel .bar-frage.neu::after { content: "Neu"; margin-left: auto; padding: 1px 9px; border-radius: 9px; font-size: 12px; font-weight: 600; color: #1a1510; background: #f0c173; }
   #tafel .code { display: flex; gap: 14px; margin: 4px 0 16px; }
   #tafel .code label { text-align: center; }
   #tafel .code span { display: block; margin-bottom: 6px; font-size: 14px; color: #f0c173; }
@@ -4506,9 +4486,9 @@ function barZeigen(satz, wahl) {
   const t = document.getElementById("tafel");
   t.innerHTML = '<img class="bar-bild" src="bilder/figuren/barkeeper-ganz.webp" alt="">' +
     "<h2>Der Barkeeper</h2><p>" + satz + "</p>";
-  wahl.forEach(([text, tun, alt]) => {
+  wahl.forEach(([text, tun, alt, stand]) => {
     const b = document.createElement("button");
-    b.className = "bar-frage" + (alt ? " alt" : "");
+    b.className = "bar-frage" + (alt ? " alt" : "") + (stand ? " " + stand : "");
     b.innerHTML = text;
     b.onclick = tun;
     t.appendChild(b);
@@ -4522,8 +4502,8 @@ function barOeffnen() {
   try { kennt = localStorage.getItem(BAR_BEGRUESST) === MEINE_FIGUR; localStorage.setItem(BAR_BEGRUESST, MEINE_FIGUR); } catch (e) {}
   barZeigen(kennt ? "«Was brauchst du? Eine Erklärung zum Spiel, Hilfe bei einem Rätsel oder suchst du gerade einen Partner?»"
       : "«Ich komme hierher, um die Gläser von gestern zu spülen, und keiner von euch weiss, was passiert ist. Was zum Teufel habt ihr angestellt? Bei den Dingen im Haus kann ich euch vielleicht helfen. Fragt mich einfach, wenn ihr nicht weiterkommt.»",
-    [["Was kann ich jetzt tun?", barWasJetzt], ["Hilfe bei einem Rätsel", barRaetsel], ["Erklär mir das Spiel", barThemen]]
-      .concat(da.length ? [["Einen Fund zeigen (" + da.length + " von " + alle.length + ")", barFunde]] : [])
+    [["Was kann ich jetzt tun?", barWasJetzt], ["Hilfe bei einem Rätsel", barRaetsel], ["Erklär mir das Spiel", barThemen, false, barNeues() ? "neu" : ""]]
+      .concat(da.length ? [["Einen Fund zeigen (" + da.length + " von " + alle.length + ")", barFunde, false, da.some((id) => !barKennt("fund/" + id)) ? "offen" : ""]] : [])
       .concat([["Zurück", fensterZu, true]]));
 }
 // Was der ganzen Gruppe noch fehlt, nur als Richtung
@@ -4534,8 +4514,8 @@ const BAR_FEHLT = {
 };
 function barFunde() {
   barZeigen("«Zeigt her.»", mitFund().filter(hatFund).map((id) =>
-    [FUNDE[id].titel, () => barZeigen(FUNDE[id].text + fundZahl(id) + "</p><p>«" + FUNDE[id].bar + "»",
-      [["Noch einen Fund zeigen", barFunde], ["Zurück", fensterZu]])])
+    [FUNDE[id].titel, () => { barMerken("fund/" + id); barZeigen(FUNDE[id].text + fundZahl(id) + "</p><p>«" + FUNDE[id].bar + "»",
+      [["Noch einen Fund zeigen", barFunde], ["Zurück", fensterZu]]); }, false, barKennt("fund/" + id) ? "gelesen" : "offen"])
     .concat([["Noch etwas anderes", barOeffnen], ["Zurück", fensterZu]]));
 }
 

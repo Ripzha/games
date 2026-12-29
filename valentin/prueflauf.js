@@ -82,7 +82,7 @@ globalThis.__aus = { RAEUME, klavierStarten, klavierGeloest, KLAVIER_SEITE,
                      AUTOMAT_SPIEL, automatStarten, figurWahlOeffnen,
                      LABYRINTH_SEITE, labyrinthStarten,
                      MERK_SCHLUESSEL, standSichern, standLesen,
-                     GEGENSTAENDE, hat, AUFGABEN, FUNDE, einstecken,
+                     GEGENSTAENDE, hat, AUFGABEN, FUNDE,
                      SPIELER_TABELLE, SITZUNG_FACH, figurRegistrieren, figurAnmelden,
                      figurAbmelden, figurAbgeben, belegungLaden, nachreichen,
                      NETZ_URL, NETZ_SCHLUESSEL, NETZ_TAKT, HOERWEITE,
@@ -483,8 +483,8 @@ imHaus.forEach((id) => pruefe(!!aus.AUFGABEN[id], "der Punkt \"" + id + "\" füh
 pruefe(aus.FUNDE.klavier && aus.FUNDE.klavier.bar && aus.FUNDE.klavier.hilfe &&
        roh.includes('geloestMelden("klavier"'), "auch das Klavier wirft einen Fund aus");
 pruefe(fs.existsSync(path.join(wurzel, "bilder/figuren/barkeeper.webp")) &&
-       RAEUME.some((r) => r.wirt && (r.punkte || []).some((p) => p.bar && p.x === r.wirt.x)),
-       "der Barkeeper steht dort, wo man ihn anspricht");
+       RAEUME.some((r) => r.wirt) && !roh.includes("p.bar)"),
+       "der Barkeeper steht im Salon und wird angeklickt");
 const nahe = [];
 RAEUME.forEach((r) => (r.punkte || []).forEach((a, i) => r.punkte.slice(i + 1).forEach((b) => {
   const sp = (p) => (p.von !== undefined ? [p.von, p.bis] : [p.x, p.x]);
@@ -501,17 +501,7 @@ dinge.forEach((g) => {
   const d = aus.GEGENSTAENDE[g];
   pruefe(d.name && d.zeichen && d.text, "  " + g + " hat Name, Zeichen und Text");
 });
-const geber = [];
-RAEUME.forEach((r) => (r.punkte || []).forEach((p) => {
-  if (p.gibt) geber.push(r.name + " / " + p.titel + " -> " + p.gibt);
-}));
-pruefe(geber.length > 0, "im Haus liegen Gegenst\u00e4nde: " + geber.join("; "));
-geber.forEach((g) => {
-  const was = g.split(" -> ")[1];
-  pruefe(!!aus.GEGENSTAENDE[was], "  \"" + was + "\" ist auch angelegt");
-});
-pruefe(geber.filter((g) => g.endsWith("headset")).length >= 2,
-       "es gibt mindestens zwei Headsets — sonst kann nur einer reden");
+pruefe(!/"gibt":/.test(roh) && roh.includes('was === "headset" ? "fund-tv" : was'), "das Headset gibt es nur bei der Quizshow");
 pruefe(roh.includes('return LABYRINTH_FREI || hat("headset");') &&
        roh.includes("if (!labyrinthDarf()) { labyrinthOhneHeadset(laeufer); return; }"),
        "ins Labyrinth kommt auf beiden Seiten nur, wer ein Headset hat");
@@ -522,8 +512,6 @@ if (fs.existsSync(path.join(wurzel, "inventar.sql"))) {
   pruefe(sql.includes("enable row level security"), "die Tabelle ist gesch\u00fctzt");
   pruefe(!/for update|for delete/.test(sql), "\u00e4ndern und l\u00f6schen sind niemandem erlaubt");
 }
-pruefe(roh.includes("const punktOeffnenAllein = punktOeffnen;"),
-       "das Aufheben h\u00e4ngt sich an, ohne das Bestehende zu \u00e4ndern");
 
 // ---------- Anmeldung ----------
 console.log("Anmeldung");

@@ -85,6 +85,10 @@ function andenkenUnter(e) {
   const gast = andereJetzt.find((a) => a.raum === raumNr && !a.weg && gastFrei(a.figur) && !(netzWeg[a.figur] && Date.now() - netzWeg[a.figur].seit < GNADE) &&
     Math.abs(f.b * a.x / 100 - x) < h * .28 && y > boden - h && y < boden + h * .05);
   if (gast) return { gast };
+  if (raum.wirt) {
+    const w = raum.wirt, b = bildHolen(WIRT_BILD), br = f.h * w.hoehe / 100 * (b && b.naturalWidth / b.naturalHeight || .5);
+    if (Math.abs(f.b * w.x / 100 - x) < br * .5 && y > f.h * (w.kopf - 11) / 100 && y < f.h * w.theke / 100) return { wirt: true };
+  }
   const rand = 6 * d;
   const a = ANDENKEN.find((k) => { if (k.raum !== raum.name) return false;
     const b = bildHolen("bilder/andenken/" + k.bild + ".webp"), kh = f.h * k.hoch / 100, w = kh * (b.naturalWidth / b.naturalHeight || 1), u = f.h * k.y / 100;
@@ -93,13 +97,14 @@ function andenkenUnter(e) {
 }
 if (!ADMIN) {
   leinwand.addEventListener("pointermove", (e) => {
-    const u = andenkenUnter(e); andenkenDa = u && u.a || null;
+    const u = andenkenUnter(e); andenkenDa = u && u.a || null; wirtDa = !!(u && u.wirt);
     leinwand.style.cursor = u ? "pointer" : "";
   });
   leinwand.addEventListener("click", (e) => {
     const u = andenkenUnter(e);
     if (!u) return;
     letzteBewegung = Date.now();
+    if (u.wirt) { wirtDa = false; offenerPunkt = { bar: true }; Object.keys(tasten).forEach((t) => (tasten[t] = false)); barOeffnen(); return; }
     if (u.a) { andenkenDa = null; andenkenZeigen(u.a); return; }
     Object.assign(u.gast, { satz: SPRUCH[u.gast.figur], satzBis: Date.now() + 5000, fuerMich: true });
   });

@@ -221,7 +221,7 @@ function rundeAnfang() { wachJetzt = true; filmAufwachen(() => { rundeErstmals =
 function rundeAnleitung() { rundeErstmals = false; rundeLohn = null; rundeSeite = 0; rundeAuf(); }
 function rundeErsterSchritt() {
   rundeErstmals = false;
-  hinweisZeigen("Sprich den <b>Barkeeper</b> an, wenn du Hilfe brauchst. Oder geh nach rechts durchs Treppenhaus ins Bad zum <b>Spiegel</b>, drück W und lade jemanden zu einem Rätsel ein. Unten links liegt dein Notizbuch.", 40);
+  hinweisZeigen("Klick den <b>Barkeeper</b> an, wenn du Hilfe brauchst. Oder geh nach rechts durchs Treppenhaus ins Bad zum <b>Spiegel</b>, drück W und lade jemanden zu einem Rätsel ein. Unten links liegt dein Notizbuch.", 40);
 }
 
 function rundeKnoepfe(l) {
@@ -246,6 +246,7 @@ const blaettern = (n) => () => { rundeSeite += n; rundeMalen(); rundeBau.wurzel.
       texte.map((t) => "<p>" + t + "</p>").join("") + (zusatz ? '<p class="leise">' + zusatz + "</p>" : "") + "</div>" : "";
     k.innerHTML = "<h2>Neu in deinem Notizbuch</h2>" +
       kasten("Gemeinsamer Fund", false, l.funde.map((id) => "<b>" + FUNDE[id].titel + "</b>"), "Dein Partner hat denselben Fund.") +
+      (l.funde.includes("tv") ? kasten("Euer Gewinn", false, ["<b>" + GEGENSTAENDE.headset.zeichen + " Zwei Headsets, für jeden von euch eines</b>", GEGENSTAENDE.headset.text]) : "") +
       kasten("Deine Erinnerung", true, l.akte.map(rSicher), "Du entscheidest, ob du davon erzählst.") +
       kasten("Private Beobachtung", true, l.beob.map(rSicher), "Im Notizbuch kannst du sie mit der Gruppe teilen.") +
       (l.erste ? LOHN_HINWEIS : "") + "<p class='leise'>" + rundeFortschritt() + "</p>" +

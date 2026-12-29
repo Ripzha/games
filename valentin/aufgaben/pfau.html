@@ -13,7 +13,7 @@
 <script>
 // Der Pfau schlägt sein Rad und legt es wieder zusammen. Jeder sieht dabei
 // nur jede zweite Feder, legen muss er aber die anderen. Also merken und
-// weitersagen. Man darf nochmals hinschauen, so oft man will.
+// weitersagen. Nochmals hinschauen darf man im ganzen Spiel nur einmal.
 const WIEVIEL = [5, 7, 9], FARBEN = [["blau", "#2a63c4"], ["grün", "#2f8f52"], ["gold", "#d09a2a"], ["violett", "#7f3fa8"]], AUGEN = ["Punkt", "Stern", "Herz", "Mond"], wem = (i) => i % 2, SCHAU = [9, 10, 12];
 function fach(s, r) { const n = WIEVIEL[r]; let f; do f = [...Array(n)].map(() => [A.zufall(4), A.zufall(4)]); while (f.some((q, i) => i > 1 && q.join() === f[i - 2].join())); return Object.assign(s, { runde: r, n, f, ist: f.map(() => [0, 0]), schau: SCHAU[r], ja: [false, false], pause: 0, fehler: 0 }); }
 const ORT = (s, i) => { const a = -Math.PI / 2 + (i - (s.n - 1) / 2) * (2.5 / (s.n - 1)); return [500 + Math.cos(a) * 330, 440 + Math.sin(a) * 330 * .98, a]; };
@@ -24,12 +24,12 @@ A.starten({
   neu: () => fach({ zug: 0, blick: 0 }, 0),
   schritt(s, dt) { if (s.schau > 0) { s.schau = Math.max(0, s.schau - dt); return; } if (s.pause) { s.pause += dt; if (s.pause > 3) { if (s.runde === 2) s.fertig = "gut"; else fach(s, s.runde + 1); } } },
   tu(s, wer, z) {
-    if (s.pause || s.schau) return; if (z.noch) { s.schau = 6; s.blick++; s.ja = [false, false]; return; }
+    if (s.pause || s.schau) return; if (z.noch) { if (s.blick) return; s.schau = 6; s.blick++; s.ja = [false, false]; return; }
     if (z.ja) { s.ja[wer] = !s.ja[wer]; if (A.allein ? s.ja[wer] : s.ja[0] && s.ja[1]) { s.fehler = s.f.filter((q, i) => q.join() !== s.ist[i].join()).length; s.ja = [false, false]; if (!s.fehler) s.pause = .01; } return; }
     if (z.i >= 0 && z.i < s.n && (A.allein || wem(z.i) === wer) && (z.w === 0 || z.w === 1)) { s.ist[z.i][z.w] = (s.ist[z.i][z.w] + 1) % 4; s.ja = [false, false]; s.fehler = 0; s.zug++; }
   },
-  druck(x, y) { const s = A.s; if (s.schau || s.pause) return; if (A.drin(NOCH, x, y)) { A.tu({ noch: 1 }); return; } if (A.drin(FERTIG, x, y)) { A.tu({ ja: 1 }); return; } let b = -1, d = 62; for (let i = 0; i < s.n; i++) { const [a, e] = ORT(s, i), q = Math.hypot(x - a, y - e); if (q < d) { d = q; b = i; } } if (b >= 0) { if (A.darf(wem(b))) A.tu({ i: b, w: d < 24 ? 1 : 0 }); else A.ton(110, .12, "square", .04); } },
-  kopf: (s) => "Rad <b>" + (s.runde + 1) + "</b> von 3 · " + s.n + " Federn" + (s.schau ? " · noch <b>" + Math.ceil(s.schau) + "</b> Sekunden" : "") + (s.blick ? " · " + s.blick + "-mal nachgeschaut" : ""),
+  druck(x, y) { const s = A.s; if (s.schau || s.pause) return; if (!s.blick && A.drin(NOCH, x, y)) { A.tu({ noch: 1 }); return; } if (A.drin(FERTIG, x, y)) { A.tu({ ja: 1 }); return; } let b = -1, d = 62; for (let i = 0; i < s.n; i++) { const [a, e] = ORT(s, i), q = Math.hypot(x - a, y - e); if (q < d) { d = q; b = i; } } if (b >= 0) { if (A.darf(wem(b))) A.tu({ i: b, w: d < 24 ? 1 : 0 }); else A.ton(110, .12, "square", .04); } },
+  kopf: (s) => "Rad <b>" + (s.runde + 1) + "</b> von 3 · " + s.n + " Federn" + (s.schau ? " · noch <b>" + Math.ceil(s.schau) + "</b> Sekunden" : "") + (s.blick ? "" : " · <b>1</b>-mal nachschauen übrig"),
   malen(c, s, t) {
     A.wenn("zug", s.zug, () => A.ton(820, .05, "triangle", .06)); A.wenn("p", s.pause > 0, (v) => v && A.klang([587, 740, 880], .1)); A.wenn("fe", s.fehler, (v) => v && A.ton(230, .5, "sawtooth", .06, 420)); const zeig = s.schau > 0;
     for (let i = 0; i < s.n; i++) {
@@ -41,7 +41,7 @@ A.starten({
     // Der Pfau selbst
     c.beginPath(); c.moveTo(452, 480); c.bezierCurveTo(440, 400, 480, 380, 486, 330); c.bezierCurveTo(490, 296, 536, 298, 530, 336); c.bezierCurveTo(526, 384, 566, 400, 548, 480); c.closePath(); c.fillStyle = "#1f56a8"; c.fill(); c.strokeStyle = "#0f2a55"; c.lineWidth = 4; c.stroke(); A.strich([[490, 322], [466, 332], [490, 334]], "#e0b04a", 5); [[-10, -34], [2, -40], [14, -34]].forEach(([u, v]) => { A.strich([[508, 306], [508 + u, 306 + v]], "#1f56a8", 3); A.kreis(508 + u, 306 + v, 5, "#d09a2a"); }); const zu = !A.RUHIG && t % 5 < .15; if (zu) A.strich([[500, 322], [512, 322]], "#0a1530", 3); else { A.kreis(506, 321, 7, "#fff"); A.kreis(504, 321, 3.6, "#0a1530"); }
     if (zeig) A.text(A.allein ? "Merk dir alle Federn." : "Merk dir deine Federn. Die grauen sieht " + A.er + ".", 500, 520, 19, "#f0c173", "center", true);
-    else if (!s.pause) { A.knopf(NOCH, "Nochmals ansehen"); A.knopf(FERTIG, "So stimmt es", s.ja[A.seite]); A.text(s.fehler ? (s.fehler === 1 ? "Eine Feder stimmt nicht." : s.fehler + " Federn stimmen nicht.") : A.allein ? "Leg das Rad nach." : s.ja[1 - A.seite] ? A.er + " ist zufrieden. Du auch?" : "Leg die gelb umrandeten Federn.", 500, 514, 18, s.fehler ? "#ef9a86" : "#ded6c2", "center", true); }
+    else if (!s.pause) { if (!s.blick) A.knopf(NOCH, "Einmal nachschauen"); A.knopf(FERTIG, "So stimmt es", s.ja[A.seite]); A.text(s.fehler ? (s.fehler === 1 ? "Eine Feder stimmt nicht." : s.fehler + " Federn stimmen nicht.") : A.allein ? "Leg das Rad nach." : s.ja[1 - A.seite] ? A.er + " ist zufrieden. Du auch?" : "Leg die gelb umrandeten Federn.", 500, 514, 18, s.fehler ? "#ef9a86" : "#ded6c2", "center", true); }
     else A.meldung(["Er nickt", "Er nickt wieder", "Er verneigt sich"][s.runde], s.runde < 2 ? "Jetzt mit " + WIEVIEL[s.runde + 1] + " Federn." : "", 250);
   }
 });
