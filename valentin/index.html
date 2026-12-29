@@ -3324,17 +3324,17 @@ function netzAndereImRaum(raum) {
 // Von Raum zu Raum
 //
 //    Zwischen zwei Räumen liegt ein Stück Wand, und die Böden sind auf den
-//    Bildern nicht gleich hoch. Damit niemand springt, läuft jeder das Stück
-//    sichtbar hinüber. Liegt der nächste Boden deutlich höher oder tiefer,
-//    verblasst er dabei und ist auf der neuen Höhe wieder da, so wie auf
-//    Treppen und Leitern.
+//    Bildern nicht gleich hoch. Damit niemand über die Mauer rutscht, läuft
+//    jeder weiter und verblasst dabei. An der Mauer ist er unsichtbar und
+//    wechselt auf die neue Höhe. Das gilt bei jedem Raumwechsel.
 //
 //    Währenddessen gehört er zu keinem Raum und wird am Schluss über das
 //    ganze Haus gemalt. Merken muss man sich nur, wo er zuletzt stand.
 // ----------------------------------------------------------------------
 const GANG_TEMPO = 0.55;                // Bildhöhen pro Sekunde
-const GANG_STUFE = 0.015;               // ab diesem Unterschied wird verblasst
 andereBereit = true;
+// Wie gut man ihn unterwegs sieht. In der Mitte, auf der Mauer, ein Stück weit gar nicht.
+const gangDa = (u) => { const k = Math.max(0, (Math.abs(2 * u - 1) - .55) / .45); return k * k * (3 - 2 * k); };
 
 function andereVorbereiten() {
   if (film) { andereJetzt = filmSchritt(vergangen); return; }
@@ -3351,9 +3351,10 @@ function andereVorbereiten() {
       // Schon wieder ein neuer Raum, bevor der letzte Wechsel fertig war:
       // dort weitermachen, wo er gerade zu sehen ist
       if (alt && alt.eben) {
-        const u = Math.min(1, (jetzt - alt.seit) / alt.dauer), stufe = Math.abs(alt.dy) > GANG_STUFE;
+        const u = Math.min(1, (jetzt - alt.seit) / alt.dauer);
         x0 += alt.dx * (1 - u);
-        if (stufe) { if (u < .5) y0 += alt.dy; anfang = u < .5 ? u : 1 - u; } else y0 += alt.dy * (1 - u * u * (3 - 2 * u));
+        if (u < .5) y0 += alt.dy;
+        anfang = u < .5 ? u : 1 - u;
       }
       if (alt && !alt.eben) {                             // kommt gerade erst von der Treppe
         const u = Math.min(1, (jetzt - alt.seit) / alt.dauer);
@@ -3363,10 +3364,8 @@ function andereVorbereiten() {
       const eben = (RAEUME[v.raum].etage || 0) === (RAEUME[a.raum].etage || 0) && Math.abs(x1 - x0) < 1.5;
       a.weg = { anfang, hell, dauer: eben ? Math.max(280, Math.min(1100, Math.abs(x1 - x0) / GANG_TEMPO * 1000)) : 520,
                 eben, dx: x0 - x1, dy: y0 - y1, raum: v.raum, x: v.x };
-      // Verblasst er schon, geht es mit derselben Blässe weiter
-      if (eben && Math.abs(a.weg.dy) <= GANG_STUFE) a.weg.anfang = 0;
       if (!eben && alt && alt.eben) {                     // gleich weiter auf die Treppe
-        if (Math.abs(alt.dy) > GANG_STUFE && (jetzt - alt.seit) / alt.dauer < .5) a.weg.raum = alt.raum;
+        if ((jetzt - alt.seit) / alt.dauer < .5) a.weg.raum = alt.raum;
         a.weg.x = (x0 * H - L.x[a.weg.raum]) / L.breit[a.weg.raum] * 100;
       }
       a.weg.seit = jetzt - a.weg.anfang * a.weg.dauer;
@@ -3385,13 +3384,9 @@ function uebergaengeMalen() {
     const u = Math.min(1, (performance.now() - w.seit) / w.dauer);
     stift.save();
     if (w.eben) {
-      // Fast gleich hohe Böden: sanft angleichen. Sonst läuft er weiter und
-      // verblasst dabei, unten weg und auf der neuen Höhe wieder da.
-      const stufe = Math.abs(w.dy) > GANG_STUFE;
-      const hoehe = stufe ? (u < .5 ? 1 : 0) : 1 - u * u * (3 - 2 * u);
-      if (stufe) stift.globalAlpha = Math.abs(2 * u - 1);
+      stift.globalAlpha = gangDa(u);
       if (w.hell < 1) stift.globalAlpha *= Math.min(1, w.hell + u * 3);
-      stift.translate(L.x[a.raum] + w.dx * H * (1 - u), weltY(a.raum) + w.dy * H * hoehe);
+      stift.translate(L.x[a.raum] + w.dx * H * (1 - u), weltY(a.raum) + (u < .5 ? w.dy * H : 0));
       a.liefZuletzt = performance.now();
       netzFigurMalen(a, RAEUME[a.raum], u * w.dauer / 60);
     } else {
