@@ -14,13 +14,18 @@ const AKT_FRAGE = ["", "Was haben wir gestern überhaupt gemacht?", "Was war im 
 const PHASE_NAME = { akt1: "Akt 1", akt2: "Akt 2", wahl1: "Erste Abstimmung", akt3: "Akt 3", wahl2: "Schlussabstimmung", stich: "Stichwahl", ende: "Das Ende" };
 const WEITER = { akt1: "Akt 2 öffnen", akt2: "Erste Abstimmung öffnen", wahl1: "Abstimmung schliessen und Akt 3 öffnen", akt3: "Schlussabstimmung öffnen", wahl2: "Schlussabstimmung auszählen", stich: "Stichwahl auszählen" };
 
+// In Akt 1 weiss noch niemand, dass jemand etwas verbockt hat. Von Schuld,
+// Verdacht und Abstimmungen ist darum erst ab Akt 2 die Rede.
+const abAkt2 = () => !!RUNDE && RUNDE.akt > 1;
+const ZIEL_AKT2 = "Jemand hat gestern etwas verbockt. Vielleicht war es sogar mehr als eine Person. Findet heraus, wer dahintersteckt, und sorge dafür, dass am Ende nicht du beschuldigt wirst.";
 const ANFANG = [
   ["Was ist gestern passiert?", () => "<p>Gestern war Valentinsfeier im Château Le Baux. Du bist heute Morgen im Salon aufgewacht. Auf den Tischen stehen leere Gläser, der Barkeeper räumt bereits auf. Du weisst, wer du bist, aber an die Feier selbst kannst du dich nicht erinnern. Den anderen Gästen geht es offenbar genauso.</p>" +
-    "<p>Irgendetwas ist gestern schiefgelaufen. Findet gemeinsam heraus, was es war. Überleg dir aber gut, was du den anderen erzählst. Vielleicht hast du selbst etwas angestellt, von dem du lieber nichts mehr wissen würdest.</p>"],
-  ["Dein Ziel", () => '<p class="ziel"><b>Findet heraus, was gestern passiert ist. Und sorge dafür, dass am Ende nicht du beschuldigt wirst.</b></p>' +
+    (abAkt2() ? "<p>Irgendetwas ist gestern schiefgelaufen. Findet gemeinsam heraus, was es war. Überleg dir aber gut, was du den anderen erzählst. Vielleicht hast du selbst etwas angestellt, von dem du lieber nichts mehr wissen würdest.</p>"
+      : "<p>Findet gemeinsam heraus, was gestern los war. Was du den anderen erzählst, entscheidest du selbst. Vielleicht kommt etwas zum Vorschein, das du lieber für dich behältst.</p>")],
+  ["Dein Ziel", () => '<p class="ziel"><b>' + (abAkt2() ? ZIEL_AKT2 : "Findet heraus, was gestern passiert ist.") + '</b></p>' +
     "<p>Ihr sucht gemeinsam nach Spuren im Haus. Wer ein Rätsel zu zweit löst, erhält einen Fund über die Feier. Ausserdem erfährst du nach und nach, was du und andere Gäste gestern getan haben.</p>" +
-    "<p>Was du über dich oder die anderen erfährst, musst du nicht preisgeben. Du darfst Fragen stellen, Hinweise austauschen, etwas für dich behalten oder deinen Verdacht äussern. Du musst dafür keine Rolle ausspielen.</p>" +
-    "<p>Am Ende stimmt ihr darüber ab, wer verantwortlich ist. Du erreichst dein persönliches Spielziel, wenn du dabei nicht beschuldigt wirst – egal, was du gestern getan hast.</p>"],
+    "<p>Was du über dich oder die anderen erfährst, musst du nicht preisgeben. Du darfst Fragen stellen, Hinweise austauschen, etwas für dich behalten" + (abAkt2() ? " oder deinen Verdacht äussern" : "") + ". Du musst dafür keine Rolle ausspielen.</p>" +
+    (!abAkt2() ? "" : "<p>Am Ende stimmt ihr darüber ab, wer verantwortlich ist. Du erreichst dein persönliches Spielziel, wenn du dabei nicht beschuldigt wirst – egal, was du gestern getan hast.</p>")],
   ["So spielst du mit anderen", () => "<ul><li>Stell dich im Haus zu einem Gegenstand mit einem Zeichen und drück <kbd>W</kbd>. Er zeigt dir, was du dort machen kannst.</li>" +
     "<li>Lade einen anderen echten Spieler ein. Sobald ihr beide bereit seid, beginnt das Rätsel. Ihr bekommt unterschiedliche Aufgaben oder Hinweise. Sprecht euch im Chat ab.</li>" +
     "<li>Ihr müsst keine festen Teams bilden. Frag jemanden, der gerade Zeit hat, und löst ein Rätsel zu zweit. Auch wer die Aufgabe schon kennt, darf dir helfen. Deine eigenen Funde und Erinnerungen erhältst du trotzdem. Seid ihr zu dritt, wechselt euch ab, damit jeder mal dran ist.</li>" +
@@ -35,7 +40,7 @@ function rundeSpaeter() {
 }
 function rundeNaechste() {
   const r = RUNDE;
-  return r.wahl ? "Abstimmung ist offen" : r.phase === "akt3" ? "Schlussabstimmung nach diesem Akt, die Spielleitung kündigt sie an"
+  return r.phase === "akt1" ? "Akt 2 öffnet die Spielleitung" : r.wahl ? "Abstimmung ist offen" : r.phase === "akt3" ? "Schlussabstimmung nach diesem Akt, die Spielleitung kündigt sie an"
     : r.phase === "ende" ? "Die Runde ist zu Ende" : "Erste Abstimmung nach Akt 2, die Spielleitung kündigt sie an";
 }
 function rundeFortschritt() {
@@ -49,7 +54,7 @@ let rundeBau = null, rundeWahl = [], rundeSagt = "", rundeSeite = -1, rundeMerk 
 let rundeLohn = null, lohnWarte = [];      // was gerade neu dazukam, und was noch gezeigt werden will
 let rundeZiel = null, zielHolt = false;    // das persönliche Ergebnis am Ende
 const LOHN_HINWEIS = "<h3>Dein Notizbuch</h3><p>Hier findest du die Dinge, die du im Haus entdeckt hast, und Erinnerungen an den gestrigen Abend. Es gibt drei Arten von Hinweisen:</p><ul><li><b>Funde</b> habt ihr bei gemeinsam gelösten Rätseln entdeckt. Ihr beide bekommt denselben.</li><li><b>Deine Erinnerungen</b> sind, was dein eigener Charakter gestern erlebt hat.</li><li><b>Beobachtungen</b> verraten etwas über einen anderen Gast. Du entscheidest, ob du sie weitergibst.</li></ul>" +
-  "<p>Die Erinnerungen und Beobachtungen deines Partners sind nicht dieselben wie deine. Du kannst selbst entscheiden, was du jemandem erzählst. Ein verdächtiger Fleck oder eine merkwürdige Erinnerung ist noch kein Beweis.</p>" +
+  "<p>Die Erinnerungen und Beobachtungen deines Partners sind nicht dieselben wie deine. Du kannst selbst entscheiden, was du jemandem erzählst. Ein Fleck oder eine merkwürdige Erinnerung kann vieles bedeuten.</p>" +
   "<p>Pro Akt kannst du drei eigene Erinnerungen und drei Beobachtungen freispielen. Insgesamt sind es neun von jeder Art. Dafür genügen drei Rätsel aus jedem Akt; du musst nicht alle 28 lösen. Mit jedem neuen Akt kommen neue Rätsel dazu.</p>";
 
 function rundeStil() {
@@ -108,7 +113,7 @@ function rundeSeither(d) {
   let v = null; try { v = JSON.parse(localStorage.getItem(BESUCH_FACH)); } catch (e) {}
   if (!v || v.f !== d.figur || v.r !== d.runde) return "Deine Funde und Erinnerungen sind noch da. ";
   const n = d.geteilt.length - v.g;
-  return (v.p !== d.phase ? "Seit deinem letzten Besuch ist etwas passiert, jetzt läuft: " + PHASE_NAME[d.phase] + ". " : "") +
+  return (v.p !== d.phase ? "Seit deinem letzten Besuch ist etwas passiert, jetzt läuft: " + PHASE_NAME[d.phase] + ". " + (v.p === "akt1" ? ZIEL_AKT2 + " " : "") : "") +
     (n > 0 ? (n === 1 ? "Eine Beobachtung wurde" : n + " Beobachtungen wurden") + " neu mit allen geteilt, du findest sie im Notizbuch. " : v.p === d.phase ? "Seit deinem letzten Besuch hat sich nichts Neues ergeben. " : "");
 }
 
@@ -139,7 +144,7 @@ function rundeBekommen(d) {
   }
   // Ein neuer Akt: was das für einen selbst heisst
   if (vorher && vorher.runde === d.runde && d.akt > vorher.akt)
-    hinweisZeigen("<b>Akt " + d.akt + " hat begonnen.</b> " + (d.akte.length >= 3 * (d.akt - 1) ? "Weitere Rätsel sind jetzt im Château verfügbar. Schau in der Hausübersicht nach offenen Aufgaben."
+    hinweisZeigen("<b>Akt " + d.akt + " hat begonnen.</b> " + (d.akt === 2 ? ZIEL_AKT2 + " " : "") + (d.akte.length >= 3 * (d.akt - 1) ? "Weitere Rätsel sind jetzt im Château verfügbar. Schau in der Hausübersicht nach offenen Aufgaben."
       : "Du kannst frühere Erinnerungen noch nachholen. Such dir für jedes Rätsel einen Partner."), 40);
   // Wer wiederkommt, sieht, dass noch alles da ist
   if (!vorher && !film && !rundeErstmals && d.phase !== "ende" && d.sachen.some((g) => g.startsWith("fund-")))
@@ -198,8 +203,21 @@ function rundeNachschlagen() {
 }
 function rundeNachNotiz() { if (notizDannWahl) { notizDannWahl = false; rundeAuf(); } }
 
+// Aufgewacht wird einmal je Runde und Figur, auch wenn man bei einer neuen
+// Runde schon angemeldet ist. Wer bereits etwas gelöst hat, schläft nicht mehr.
+const WACH_FACH = "valentin_wach";
+let wachJetzt = false, wachFuer = null;
+try { wachFuer = localStorage.getItem(WACH_FACH); } catch (e) {}
+setInterval(() => {
+  if (!RUNDE || ADMIN || RUNDE.figur !== MEINE_FIGUR) return;
+  const k = RUNDE.figur + "/" + RUNDE.runde;
+  if (wachJetzt) { wachJetzt = false; wachFuer = k; try { localStorage.setItem(WACH_FACH, k); } catch (e) {} return; }
+  if (wachFuer === k || RUNDE.phase !== "akt1" || RUNDE.sachen.some((g) => g.startsWith("fund-"))) return;
+  if (film || !HAUS || !tagDa() || notizGesperrt() || document.activeElement === satzfeld) return;
+  rundeAnfang();
+}, 500);
 // Der Einstieg: aufwachen, dann die Erklärung. Danach steht man im Salon.
-function rundeAnfang() { filmAufwachen(() => { rundeErstmals = true; rundeSeite = 0; rundeAuf(); }); }
+function rundeAnfang() { wachJetzt = true; filmAufwachen(() => { rundeErstmals = true; rundeSeite = 0; rundeAuf(); }); }
 function rundeAnleitung() { rundeErstmals = false; rundeLohn = null; rundeSeite = 0; rundeAuf(); }
 function rundeErsterSchritt() {
   rundeErstmals = false;
@@ -238,14 +256,15 @@ const blaettern = (n) => () => { rundeSeite += n; rundeMalen(); rundeBau.wurzel.
   }
   let h = "<h2>" + PHASE_NAME[r.phase] + "</h2>";
   if (r.phase.startsWith("akt")) {
-    h += "<p>" + AKT_FRAGE[r.akt] + "</p><p>" + rundeFortschritt() + "</p>" +
+    h += "<p>" + AKT_FRAGE[r.akt] + "</p>" + (r.akt > 1 ? "<p>" + ZIEL_AKT2 + "</p>" : "") + "<p>" + rundeFortschritt() + "</p>" +
       (r.akte.length < 3 * (r.akt - 1) ? "<p class='leise'>Du hast noch nicht alle Erinnerungen aus dem vorherigen Akt. Kein Problem: Du kannst sie nachholen. Such dir für jedes Rätsel einen Partner. Danach stehen dir auch die Rätsel dieses Aktes offen.</p>" : "") +
       "<table>" + [["Akt 1", "Erkunde die Räume, löse Rätsel, sammle erste Erinnerungen und Funde.", "Danach wird der nächste Akt freigeschaltet."],
         ["Akt 2", "Neue Rätsel sind da. Finde weitere Hinweise und vergleiche, was du und andere erlebt haben.", "Danach erste, unverbindliche Abstimmung."],
         ["Akt 3", "Die letzten Rätsel öffnen sich. Setze die Funde zusammen, kläre deinen Verdacht und entscheide, was du preisgeben willst.", "Danach letzte Abstimmung. Dort entscheidet ihr, wer beschuldigt wird."]]
+        .map((z, i) => r.akt === 1 && i ? [z[0], i === 1 ? "Neue Rätsel kommen dazu." : "Die letzten Rätsel öffnen sich.", ""] : z)
         .map((z, i) => "<tr" + (i + 1 === r.akt ? " class='jetzt'" : "") + ">" + z.map((t) => "<td>" + t + "</td>").join("") + "</tr>").join("") + "</table>" +
       (r.akte.length >= 3 * r.akt ? "<p>" + (r.akt < 3 ? "Du hast alle Erinnerungen für diesen Akt gesammelt. Du kannst weitere Funde suchen oder anderen Gästen bei ihren Rätseln helfen. Neue Erinnerungen gibt es im nächsten Akt." : "Du hast alle deine Erinnerungen gesammelt. Du kannst weitere Funde suchen, anderen helfen und die Spuren miteinander vergleichen.") + "</p>" : "") +
-      "<p class='leise'>" + rundeNaechste() + ". Niemand scheidet vor dem Ende aus.</p>";
+      "<p class='leise'>" + rundeNaechste() + "." + (r.akt > 1 ? " Niemand scheidet vor dem Ende aus." : "") + "</p>";
     if (r.akt === 3 && r.stimmung && Object.keys(r.stimmung).length) {
       const m = Math.max(...Object.values(r.stimmung));
       h += "<p>So sah euer erster Verdacht aus:</p><div class='balken'>" + Object.keys(FIGUREN).map((f) => { const n = r.stimmung[f] || 0; return "<span>" + nameVon(f) + "</span><i style='width:" + n / m * 100 + "%'></i><span>" + n + "</span>"; }).join("") + "</div>";
