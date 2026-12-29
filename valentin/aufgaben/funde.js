@@ -52,7 +52,7 @@ var FUNDE = {
     name: "Der Spiegel",
     haus: "Im beschlagenen Spiegel erkennst du am Kragen einen dunkleren Fleck. Mehr ist kaum zu erkennen.",
     lobby: "Bringt die Figur im Bad und ihr Spiegelbild gleichzeitig an ihr Ziel.",
-    start: "Ihr steuert gemeinsam zwei Figuren: eine im Badezimmer und eine im Spiegel. Bring beide gleichzeitig auf ihre leuchtenden Zielfelder. Jeder steuert nur eine Bewegungsrichtung. Eine Bewegung wirkt auf beide Figuren; das Spiegelbild reagiert spiegelverkehrt. Trifft eine Figur auf ein Möbel, bleibt sie dort stehen, die andere kann sich weiterbewegen. Das hilft euch, die Positionen anzugleichen. Bei Scherben starten beide erneut. Insgesamt gibt es drei Spiegel.",
+    start: "Ihr steuert gemeinsam zwei Figuren: eine im Badezimmer und eine im Spiegel. Bring beide gleichzeitig auf ihre leuchtenden Zielfelder. Jeder steuert nur eine Bewegungsrichtung. Eine Bewegung wirkt auf beide Figuren; das Spiegelbild reagiert spiegelverkehrt. Trifft eine Figur auf ein Möbel, bleibt sie dort stehen, die andere kann sich weiterbewegen. Das hilft euch, die Positionen anzugleichen. Bei Scherben starten beide erneut. Insgesamt gibt es drei Spiegel. Kommt ihr nicht weiter, könnt ihr den Spiegel dreimal freiwischen. Dann seht ihr kurz beide Seiten und die nächsten Schritte.",
     blau: "Du steuerst links und rechts und siehst nur die Hindernisse im Bad. [Partner] steuert hoch und runter. Sagt einander, wo der Weg frei ist.",
     gelb: "Du steuerst hoch und runter und siehst nur die Hindernisse im Spiegel. [Partner] steuert links und rechts. Sagt einander, wo der Weg frei ist.",
     gut: "Der Spiegel ist frei.",
@@ -60,8 +60,8 @@ var FUNDE = {
     text: "Auf eurem Kragen sind kleine rosa Flecken zu sehen. Die Ränder sind eingetrocknet und klebrig. Es riecht schwach nach Orange und Zimt.",
     zeichen: "Spiegel",
     zahl: 0,
-    regel: "Mit den Tasten W A S D oder den Knöpfen unten. «Von vorn» stellt beide Figuren zurück. Es gibt kein Zeitlimit.",
-    hilfe: "Schau zuerst auf die Hindernisse, die du sehen kannst, und sag deinem Partner, wann er sich bewegen darf. Nutzt Möbel als Stopper, wenn eine Figur weiter muss als die andere. Vermeidet die Scherben.",
+    regel: "Mit den Tasten W A S D oder den Knöpfen unten. «Von vorn» stellt beide Figuren zurück. «Freiwischen» geht im ganzen Spiel dreimal, für euch beide zusammen. Es gibt kein Zeitlimit.",
+    hilfe: "Schau zuerst auf die Hindernisse, die du sehen kannst, und sag deinem Partner, wann er sich bewegen darf. Nutzt Möbel als Stopper, wenn eine Figur weiter muss als die andere. Vermeidet die Scherben. Steckt ihr fest, wischt den Spiegel frei, am besten hebt ihr euch das für den letzten auf.",
     bar: "Riecht nach Orange und Zimt. Hm, klebt offenbar nicht nur an einem von euch."
   },
   toilette: {

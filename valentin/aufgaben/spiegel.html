@@ -18,7 +18,12 @@
 // seiner Seite, die andere ist beschlagen.
 //   Möbel halten eine Figur auf, die andere geht trotzdem weiter. Nur so
 //   kommen sie an verschiedene Ziele. Scherben werfen beide zurück.
+//   Freiwischen geht dreimal im ganzen Spiel, für beide zusammen: Kurz sieht
+//   jeder beide Seiten, und in der Mitte stehen die nächsten Schritte. Sie
+//   bleiben, bis sie gegangen sind. Tritt jemand daneben, rechnen sie neu.
 const G = 6, STUFEN = [{ m: 6, s: 2, von: 6, bis: 9 }, { m: 7, s: 4, von: 9, bis: 13 }, { m: 8, s: 6, von: 12, bis: 19 }], ZUG = { a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] }, F = 62, OX = [84, 544], OY = 104;
+const WISCHEN = 3, KLAR = 10, TIPPS = 4, VORN = { x: 250, y: 498, b: 150, h: 42 }, WISCH = { x: 425, y: 498, b: 320, h: 42 };
+function tippen(s, zahl) { s.tipp = zahl > 0 ? (kuerzester(s) || []).slice(0, zahl) : []; }
 const nr = (x, y) => y * G + x;
 // Ein Schritt. Liefert die neuen Plätze oder null, wenn es Scherben gibt
 function geh(z, p, [dx, dy]) { const q = p.map((i, k) => { const x = i % G + (k ? -dx : dx), y = ((i / G) | 0) + dy; return x < 0 || y < 0 || x >= G || y >= G || z.moebel[k].includes(nr(x, y)) ? i : nr(x, y); }); return q.some((i, k) => z.scherben[k].includes(i)) ? null : q; }
@@ -28,23 +33,25 @@ function zimmer(s, r) {
     const x = A.zufall(G), y = A.zufall(G), start = [nr(x, y), nr(G - 1 - x, y)], ziel = [A.zufall(G * G), A.zufall(G * G)], z = { p: start.slice(), start, ziel, moebel: [], scherben: [] };
     if (ziel.some((q, k) => q === start[k])) continue; [0, 1].forEach((k) => { const l = A.mischen([...Array(G * G).keys()].filter((i) => i !== start[k] && i !== ziel[k])); z.moebel[k] = l.slice(0, S.m); z.scherben[k] = l.slice(S.m, S.m + S.s); });
     const w = kuerzester(z); if (!w || w.length < S.von || w.length > S.bis || w.filter((t) => "ad".includes(t)).length < 3 || w.filter((t) => "ws".includes(t)).length < 3) continue;
-    return Object.assign(s, z, { runde: r, pause: 0, schritte: 0 });
+    return Object.assign(s, z, { runde: r, pause: 0, schritte: 0, klar: 0, tipp: [], fest: false });
   }
 }
 const KN = [["a", "◀", 60, 0], ["d", "▶", 150, 0], ["w", "▲", 770, 1], ["s", "▼", 860, 1]].map(([t, z, x, k]) => ({ t, z, k, x, y: 492, b: 80, h: 52 }));
 let seh = null;
 A.starten({
   id: "spiegel", titel: FUNDE.spiegel.name, chatImmer: true, chatText: "Was steht auf deiner Seite?", bild: ["bad.jpg", 40, 26, 14, 34], dunkel: .82,
-  neu: () => zimmer({ zug: 0, autsch: 0 }, 0), anfang() { seh = null; },
-  schritt(s, dt) { if (!s.pause) return; s.pause += dt; if (s.pause > 2.6) { if (s.runde === 2) s.fertig = "gut"; else zimmer(s, s.runde + 1); } },
-  tu(s, wer, z) { if (s.pause) return; if (z.neu) { s.p = s.start.slice(); s.zug++; return; } const d = ZUG[z.t]; if (!d || !(A.allein || (d[0] ? 0 : 1) === wer)) return; const q = geh(s, s.p, d); s.zug++; s.schritte++; if (!q) { s.p = s.start.slice(); s.autsch++; return; } s.p = q; if (q[0] === s.ziel[0] && q[1] === s.ziel[1]) s.pause = .01; },
+  neu: () => zimmer({ zug: 0, autsch: 0, wischen: WISCHEN }, 0), anfang() { seh = null; },
+  schritt(s, dt) { if (s.klar > 0) s.klar = Math.max(0, s.klar - dt); if (!s.pause) return; s.pause += dt; if (s.pause > 2.6) { if (s.runde === 2) s.fertig = "gut"; else zimmer(s, s.runde + 1); } },
+  tu(s, wer, z) { if (s.pause) return; if (z.neu) { s.p = s.start.slice(); s.zug++; s.fest = false; tippen(s, s.tipp.length); return; }
+    if (z.wisch) { if (!s.wischen || s.klar || s.tipp.length) return; const w = kuerzester(s); if (!w) { s.fest = true; return; } s.wischen--; s.klar = KLAR; s.tipp = w.slice(0, TIPPS); return; }
+    const d = ZUG[z.t]; if (!d || !(A.allein || (d[0] ? 0 : 1) === wer)) return; const q = geh(s, s.p, d); s.zug++; s.schritte++; s.fest = false; const n = s.tipp.length, passt = n && s.tipp[0] === z.t; if (!q) { s.p = s.start.slice(); s.autsch++; tippen(s, n); return; } s.p = q; if (passt) s.tipp.shift(); else tippen(s, n); if (q[0] === s.ziel[0] && q[1] === s.ziel[1]) s.pause = .01; },
   taste(k, an) { if (an && ZUG[k] && A.darf(ZUG[k][0] ? 0 : 1)) A.tu({ t: k }); },
-  druck(x, y) { const k = KN.find((k) => A.drin(k, x, y)); if (k && A.darf(k.k)) A.tu({ t: k.t }); if (A.drin({ x: 420, y: 498, b: 160, h: 42 }, x, y)) A.tu({ neu: 1 }); },
+  druck(x, y) { const k = KN.find((k) => A.drin(k, x, y)); if (k && A.darf(k.k)) A.tu({ t: k.t }); if (A.drin(VORN, x, y)) A.tu({ neu: 1 }); if (A.drin(WISCH, x, y)) A.tu({ wisch: 1 }); },
   kopf: (s) => "Spiegel <b>" + (s.runde + 1) + "</b> von 3 · " + s.schritte + " Schritte" + (s.autsch ? " · " + s.autsch + "-mal in Scherben getreten" : ""),
   malen(c, s, t) {
     A.wenn("zug", s.zug, () => A.ton(200, .07, "triangle", .06, 140)); A.wenn("au", s.autsch, () => { A.ton(2200, .15, "square", .04, 1500); A.ton(1700, .3, "triangle", .05, 900); }); A.wenn("p", s.pause > 0, (v) => v && A.klang([523, 659, 784], .1)); A.wenn("ru", s.runde, () => { seh = null; });
     [0, 1].forEach((k) => {
-      const X = OX[k], klar = A.darf(k) || s.pause; A.text(k ? "Im Spiegel" : "Im Zimmer", X + G * F / 2, 36, 19, A.FARBE[k], "center", true); A.text(klar ? (A.allein ? "" : "deine Seite") : "beschlagen, das sieht " + A.er, X + G * F / 2, 60, 14, "#a39b8a");
+      const X = OX[k], klar = A.darf(k) || s.pause || s.klar > 0; A.text(k ? "Im Spiegel" : "Im Zimmer", X + G * F / 2, 36, 19, A.FARBE[k], "center", true); A.text(!A.darf(k) && s.klar > 0 ? "freigewischt, noch " + Math.ceil(s.klar) + " Sekunden" : klar ? (A.allein || !A.darf(k) ? "" : "deine Seite") : "beschlagen, das sieht " + A.er, X + G * F / 2, 60, 14, "#a39b8a");
       A.kasten(X - 14, OY - 20, G * F + 28, G * F + 34, k ? 26 : 8, k ? "#8a6a2c" : "#3a2a20", k ? "#e0bd6a" : "#6b4c34", 4); for (let i = 0; i < G * G; i++) { const x = i % G, y = (i / G) | 0; c.fillStyle = (x + y) % 2 ? (k ? "#b9c9cf" : "#2c2a2a") : (k ? "#8ea3ab" : "#e4ddcf"); c.fillRect(X + x * F, OY + y * F, F, F); }
       if (klar) { s.moebel[k].forEach((i) => { const x = X + i % G * F, y = OY + ((i / G) | 0) * F, a = i % 3; A.kasten(x + 5, y + 8, F - 10, F - 14, a === 1 ? 26 : 7, ["#1f5a58", "#7a4b2a", "#6b2f3c"][a], "#15100c", 3); if (a === 0) A.strich([[x + 14, y + 30], [x + F - 14, y + 30]], "#d9b469", 3); if (a === 1) A.kreis(x + F / 2, y + F / 2, 9, "#3f8a4a", "#15100c", 2); if (a === 2) A.strich([[x + F / 2, y + 14], [x + F / 2, y + F - 14]], "#d9b469", 3); });
         s.scherben[k].forEach((i) => { const x = X + (i % G + .5) * F, y = OY + (((i / G) | 0) + .5) * F; [[-16, 8, -4, -14, 2, 10], [4, 12, 18, -6, 20, 14], [-20, -8, -8, -18, -14, 0]].forEach((q) => { c.beginPath(); c.moveTo(x + q[0], y + q[1]); c.lineTo(x + q[2], y + q[3]); c.lineTo(x + q[4], y + q[5]); c.closePath(); c.fillStyle = "#e8fbff"; c.fill(); c.strokeStyle = "#c0392b"; c.lineWidth = 2; c.stroke(); }); }); }
@@ -52,7 +59,11 @@ A.starten({
       const zi = s.ziel[k], zx = X + (zi % G + .5) * F, zy = OY + (((zi / G) | 0) + .5) * F, pu = A.RUHIG ? 0 : Math.sin(t * 4) * 3; const l = c.createRadialGradient(zx, zy, 4, zx, zy, 34 + pu); l.addColorStop(0, "rgba(255,214,90,.95)"); l.addColorStop(1, "rgba(255,190,60,0)"); c.fillStyle = l; c.fillRect(zx - 40, zy - 40, 80, 80); A.kreis(zx, zy, 20, null, "#ffcf4a", 4);
     });
     if (!seh || A.RUHIG) seh = s.p.map((i) => [i % G, (i / G) | 0]); s.p.forEach((i, k) => { seh[k][0] += (i % G - seh[k][0]) * .3; seh[k][1] += (((i / G) | 0) - seh[k][1]) * .3; const x = OX[k] + (seh[k][0] + .5) * F, y = OY + (seh[k][1] + 1) * F - 5; c.beginPath(); c.ellipse(x, y - 1, 19, 6, 0, 0, 7); c.fillStyle = "rgba(0,0,0,.35)"; c.fill(); A.kreis(x, y - 28, 27, "rgba(255,255,255,.35)"); A.figurMalen(A.figur[A.allein ? A.seite : 0], x, y, 72, !k); });
-    KN.forEach((k) => { c.globalAlpha = A.darf(k.k) ? 1 : .3; A.knopf(k, k.z, false, 24); c.globalAlpha = 1; }); A.knopf({ x: 420, y: 498, b: 160, h: 42 }, "Von vorn", false, 16);
+    KN.forEach((k) => { c.globalAlpha = A.darf(k.k) ? 1 : .3; A.knopf(k, k.z, false, 24); c.globalAlpha = 1; }); A.knopf(VORN, "Von vorn", s.fest, 16);
+    const kann = s.wischen && !s.klar && !s.tipp.length; c.globalAlpha = kann ? 1 : .4; A.knopf(WISCH, s.wischen ? "Spiegel freiwischen (noch " + s.wischen + "-mal)" : "Freiwischen aufgebraucht", false, 16); c.globalAlpha = 1;
+    // Die nächsten Schritte stehen zwischen den beiden Feldern, in der Farbe dessen, der dran ist
+    if (s.tipp.length && !s.pause) { A.text("Jetzt", 500, 128, 14, "#ffe2a0", "center", true); s.tipp.forEach((q, i) => { const w = ZUG[q][0] ? 0 : 1, y = 164 + i * 58; c.globalAlpha = i ? .6 : 1; A.kasten(477, y - 23, 46, 46, 9, "#14110c", A.FARBE[w], i ? 2 : 4); A.text(KN.find((k) => k.t === q).z, 500, y + 1, 22, A.FARBE[w], "center", true); c.globalAlpha = 1; }); }
+    if (s.fest) A.meldung("Von hier geht es nicht weiter", "Fangt mit «Von vorn» neu an. Das kostet kein Freiwischen.", 290);
     if (s.pause) A.meldung(["Beide am Platz", "Schon wieder gleichzeitig", "Wie aus einem Guss"][s.runde], s.runde < 2 ? "Der Nächste hat mehr Scherben." : "", 300);
   }
 });
