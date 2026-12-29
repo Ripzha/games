@@ -5,8 +5,7 @@
 //    der Datenbank (valentin_stand) und ist schon auf die eigene Figur
 //    zugeschnitten. Was man nicht wissen darf, kommt gar nicht erst an.
 //
-//    Umgeschaltet wird von der Spielleitung, das ist, wer Delsyn spielt.
-//    Sie sieht dabei nichts, was die anderen nicht auch sehen.
+//    Umgeschaltet wird von der Spielleitung in der Ansicht ?admin.
 // ======================================================================
 "use strict";
 var RUNDE = null;                     // der letzte Stand aus der Datenbank
@@ -46,7 +45,7 @@ function rundeFortschritt() {
 }
 
 let rundeErstmals = false;
-let rundeBau = null, rundeWahl = [], rundeSagt = "", rundeSicher = "", rundeSeite = -1, rundeMerk = null;
+let rundeBau = null, rundeWahl = [], rundeSagt = "", rundeSeite = -1, rundeMerk = null;
 let rundeLohn = null, lohnWarte = [];      // was gerade neu dazukam, und was noch gezeigt werden will
 let rundeZiel = null, zielHolt = false;    // das persönliche Ergebnis am Ende
 const LOHN_HINWEIS = "<h3>Dein Notizbuch</h3><p>Hier findest du die Dinge, die du im Haus entdeckt hast, und Erinnerungen an den gestrigen Abend. Es gibt drei Arten von Hinweisen:</p><ul><li><b>Funde</b> habt ihr bei gemeinsam gelösten Rätseln entdeckt. Ihr beide bekommt denselben.</li><li><b>Deine Erinnerungen</b> sind, was dein eigener Charakter gestern erlebt hat.</li><li><b>Beobachtungen</b> verraten etwas über einen anderen Gast. Du entscheidest, ob du sie weitergibst.</li></ul>" +
@@ -71,7 +70,6 @@ function rundeStil() {
   #runde-karte .leute button.an { border-color: #f0c173; background: #2a2210; } #runde-karte .leute img { display: block; height: 84px; margin: 0 auto 4px; }
   #runde-karte .balken { display: grid; grid-template-columns: 76px 1fr 20px; gap: 4px 10px; align-items: center; margin: 0 0 14px; font-size: 14px; }
   #runde-karte .balken i { display: block; height: 10px; border-radius: 5px; background: #c9a06a; min-width: 2px; }
-  #runde-karte .leitung { margin-top: 16px; padding-top: 12px; border-top: 1px solid #332f24; }
   #runde-karte .ziel { font-size: 17px; color: #f3e3bd; } #runde-karte ol { margin: 0 0 12px; padding-left: 22px; font-size: 15px; line-height: 1.5; }
   #runde-karte ul { margin: 0 0 12px; padding-left: 20px; font-size: 15px; line-height: 1.5; } #runde-karte h3 { margin: 16px 0 4px; font-size: 16px; font-weight: 500; color: #f0c173; }
   #runde-karte kbd { display: inline-block; padding: 0 7px; border: 1px solid #5a4a1c; border-radius: 5px; background: #0c0b09; color: #f0c173; font: 13px/20px sans-serif; }
@@ -119,7 +117,7 @@ function rundeBekommen(d) {
   rundeBauen();
   const vorher = RUNDE;
   RUNDE = d;
-  if (!vorher || vorher.phase !== d.phase || vorher.runde !== d.runde) { rundeWahl = d.wahl && d.wahl.meine || []; rundeSicher = ""; rundeSagt = ""; }
+  if (!vorher || vorher.phase !== d.phase || vorher.runde !== d.runde) { rundeWahl = d.wahl && d.wahl.meine || []; rundeSagt = ""; }
   const offeneWahl = d.wahl && !d.wahl.meine, neuesEnde = d.phase === "ende" && rundeMerk !== d.runde + "ende";
   rundeBau.knopf.textContent = offeneWahl ? "Jetzt abstimmen" : PHASE_NAME[d.phase];
   rundeBau.knopf.classList.add("da");
@@ -287,16 +285,6 @@ const blaettern = (n) => () => { rundeSeite += n; rundeMalen(); rundeBau.wurzel.
     r.phase !== "ende" && [partnerLust ? "Für ein Rätsel verfügbar ✓" : "Ich bin für ein Rätsel verfügbar", () => { partnerLust = !partnerLust; rundeMalen(); }, true],
     ["Spielanleitung", rundeAnleitung, true],
     ["Zurück", rundeZu, true]]);
-  if (r.leitung) {
-    const l = document.createElement("div");
-    l.className = "leitung";
-    l.innerHTML = "<p class='leise'>Spielleitung. " + (r.phase === "ende" ? "Eine neue Runde lost neu aus, und alle fangen ohne Funde an."
-      : "Das gilt sofort für alle und lässt sich nicht zurücknehmen.") + "</p>";
-    k.appendChild(l);
-    const knopf = (was, t, still) => { const b = document.createElement("button"); b.textContent = rundeSicher === was ? "Wirklich? " + t : t; if (still) b.className = "still"; b.onclick = () => rundeLeiten(was); l.appendChild(b); };
-    if (WEITER[r.phase]) knopf("weiter", WEITER[r.phase]);
-    knopf("neu", "Neue Runde starten", r.phase !== "ende");
-  }
 }
 
 async function rundeRuf(wie, angaben) {
@@ -309,15 +297,6 @@ async function rundeStimme() {
   const wie = await rundeRuf("valentin_stimme", { p_figuren: rundeWahl });
   rundeSagt = wie === "ok" ? "Danke, das ist gezählt." : wie === "zu" ? "Die Abstimmung ist schon geschlossen." : "Das hat gerade nicht geklappt. Versuch es nochmals.";
   await inventarLaden();
-  rundeMalen();
-}
-async function rundeLeiten(was) {
-  if (rundeSicher !== was) { rundeSicher = was; rundeMalen(); return; }
-  rundeSicher = "";
-  const wie = await rundeRuf("valentin_leitung", { p_was: was, p_von: RUNDE.phase });
-  await inventarLaden();
-  rundeSagt = wie === "ok" ? "" : wie === "leer" ? "Es hat noch niemand abgestimmt." : wie === "veraltet" ? "Es war schon weitergeschaltet." : "Das hat gerade nicht geklappt.";
-  if (wie === "ok" && netzKanal) { try { netzKanal.send({ type: "broadcast", event: "runde", payload: {} }); } catch (e) {} }
   rundeMalen();
 }
 

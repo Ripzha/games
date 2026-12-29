@@ -13,7 +13,7 @@
 //    Nie übertragen werden Passwörter. Alles andere sieht die Spielleitung,
 //    auch Notizbuch und Stimmen. So hat Knox es am 29.12.2026 entschieden.
 //
-//    Wer zuschauen darf, entscheidet die Datenbank (zuschauen.sql). Den
+//    Wer zuschauen darf, entscheidet die Datenbank (admin.sql). Den
 //    Namen des Kanals erfahren nur die Spielleitung und dieser Spieler.
 //    Die Bilder gehen direkt von Browser zu Browser. Wo das nicht geht,
 //    laufen sie kleiner und seltener über Supabase.
@@ -141,7 +141,12 @@ function schauSeite(doc, weg, s, m, art) {
 // Bei der Spielleitung
 // ----------------------------------------------------------------------
 if (ADMIN) (function schauAdmin() {
-  const LEITUNG = "chase", $ = (id) => document.getElementById(id);
+  // Die Leitung hat ein eigenes Passwort und eine eigene Sitzung (admin.sql).
+  // So kann man im selben Browser daneben jede Figur spielen.
+  const LEIT_FACH = "valentin_leitung";
+  let leitung = ""; try { leitung = localStorage.getItem(LEIT_FACH) || ""; } catch (e) {}
+  const leitungMerken = (s) => { leitung = s; try { if (s) localStorage.setItem(LEIT_FACH, s); else localStorage.removeItem(LEIT_FACH); } catch (e) {} };
+  const $ = (id) => document.getElementById(id);
   const s = document.createElement("style");
   s.textContent = `
   body.admin #eingabe, body.admin .hinweis, body.admin #umrissfeld { display: none; }
@@ -165,12 +170,14 @@ if (ADMIN) (function schauAdmin() {
   #admin-stand { margin: 16px 0 0; font-size: 14px; color: #ded6c2; } #admin-stand h2 { margin: 0 0 8px; font-size: 17px; font-weight: 500; color: #f0c173; } #admin-stand .tab { overflow-x: auto; }
   #admin-stand table { width: 100%; border-collapse: collapse; } #admin-stand th { padding: 6px 10px; text-align: left; font-size: 12px; font-weight: 500; color: #a39b8a; } #admin-stand td { padding: 8px 10px; border-top: 1px solid #262218; vertical-align: top; }
   #admin-stand td b { font-weight: 500; color: #f0c173; } #admin-stand .frei td, #admin-stand .frei b, #admin-stand .spaeter { color: #7d766a; } #admin-stand .ja { color: #8fd49a; } #admin-stand .nein { color: #e8b07a; }
-  #admin-stand summary { cursor: pointer; } #admin-stand details p { max-width: 380px; margin: 6px 0; font-size: 13px; line-height: 1.45; } #admin-stand details i { font-style: normal; color: #a39b8a; } #admin-stand .leise { font-size: 13px; color: #a39b8a; } #admin-stand .warnt { color: #e8907a; font-weight: 500; }
+  #admin-stand summary { cursor: pointer; } #admin-stand details p { max-width: 380px; margin: 6px 0; font-size: 13px; line-height: 1.45; } #admin-stand details i { font-style: normal; color: #a39b8a; } #admin-stand .leise { font-size: 13px; color: #a39b8a; } #admin-stand .rand { margin-top: 22px; padding-top: 14px; border-top: 1px solid #262218; } #admin-stand .warnt { color: #e8907a; font-weight: 500; }
   #admin-stand button { padding: 4px 10px; background: transparent; color: #a39b8a; border: 1px solid #3a352c; border-radius: 6px; font: inherit; font-size: 13px; cursor: pointer; } #admin-stand .weiter { padding: 8px 16px; background: #3a2f12; color: #f0c173; border-color: #5a4a1c; font-size: 14px; }
   body.zu #admin-stand, body.zu #buehne, body.zu #admin-leute, body.zu #admin-schau { display: none; }
   @media (max-width: 760px) { #admin-leute { grid-template-columns: repeat(3, minmax(0, 1fr)); } }`;
   document.head.appendChild(s);
   document.body.classList.add("admin");
+  // Ändert sich die Form der Bühne, muss die Zeichenfläche mit, sonst wird das Haus verzerrt
+  new ResizeObserver(() => { if (leinwand.clientWidth) groesseAnpassen(); }).observe(leinwand);
   document.querySelector("#huelle > h1").textContent = "Château Le Baux von aussen";
   document.title = "Château Le Baux, Zuschauen";
   const leute = document.createElement("div"), feld = document.createElement("div");
@@ -214,16 +221,17 @@ if (ADMIN) (function schauAdmin() {
 
   // ---------- Fortschritt und Aktwechsel ----------
   // Nur Zahlen. Wer pausiert, zählt beim Aktwechsel nicht mit, unbesetzte Figuren auch nicht.
-  let lage0 = null, sicher = false, sagtStand = "";
+  let lage0 = null, sicher = "", sagtStand = "";
   const vor = (s) => (s < 90 ? "gerade eben" : s < 5400 ? "vor " + Math.round(s / 60) + " Min." : s < 129600 ? "vor " + Math.round(s / 3600) + " Std." : "vor " + Math.round(s / 86400) + " Tagen");
   const jeAkt = (n) => [1, 2, 3].map((a) => Math.max(0, Math.min(3, n - 3 * (a - 1))) + "/3");
   async function rufen(wie, was) {
-    try { const { data, error } = await inventarKlient.rpc(wie, Object.assign({ p_sitzung: meineSchluessel[LEITUNG] }, was)); return error ? null : data; } catch (e) { return null; }
+    try { const { data, error } = await inventarKlient.rpc(wie, Object.assign({ p_sitzung: leitung }, was)); return error ? null : data; } catch (e) { return null; }
   }
   async function standHolen() {
-    if (!meineSchluessel[LEITUNG] || document.visibilityState === "hidden") return;
+    if (!leitung || document.visibilityState === "hidden") return;
     const l = await rufen("valentin_uebersicht", {});
     if (l) { lage0 = l; standMalen(); }
+    else if (!lage0 && leitung) { const { data, error } = await inventarKlient.rpc("valentin_uebersicht", { p_sitzung: leitung }).then((x) => x, () => ({ error: true })); if (!error && !data) { leitungMerken(""); anmelden("Bitte melde dich nochmals an."); } }
   }
   const brauchtZeit = () => Object.keys(FIGUREN).filter((f) => lage0.spieler[f] && !lage0.spieler[f].pausiert && lage0.spieler[f].hinweise < 3 * lage0.akt);
   function standMalen() {
@@ -243,20 +251,21 @@ if (ADMIN) (function schauAdmin() {
     stand.innerHTML = "<h2>" + PHASE_NAME[l.phase] + " · " + (wahl ? dabei.length - fehltStimme.length + " von " + dabei.length + " haben abgestimmt" : dabei.length - offen.length + " von " + dabei.length + " bereit") + "</h2>" +
       "<div class='tab'><table><tr><th>Spieler</th><th>Zuletzt</th><th>Dabei seit</th><th>Akt 1</th><th>Akt 2</th><th>Akt 3</th><th>Rätsel</th><th>Tür</th><th>Stand</th></tr>" + Object.keys(FIGUREN).map(zeile).join("") + "</table></div>" +
       "<p class='leise'>Die Zahlen je Akt gelten für eigene Erinnerungen und für Beobachtungen, beide kommen immer zusammen. Rollen und Texte stehen hier nicht.</p>" +
-      (w ? "<p>" + (sicher ? (warnt.length ? "<b class='warnt'>" + warnt.map((f) => fzeichen(wer(f))).join(", ") + (warnt.length === 1 ? " ist" : " sind") + " noch nicht so weit.</b> " : "") + "Das gilt sofort für alle und lässt sich nicht zurücknehmen. " : "") +
-        "<button type='button' class='weiter'>" + (sicher ? "Ja, " + w : w) + "</button>" + (sicher ? " <button type='button' class='doch'>Doch nicht</button>" : "") + "</p>" : "") + (sagtStand ? "<p>" + sagtStand + "</p>" : "");
+      (w ? "<p>" + (sicher === "weiter" ? (warnt.length ? "<b class='warnt'>" + warnt.map((f) => fzeichen(wer(f))).join(", ") + (warnt.length === 1 ? " ist" : " sind") + " noch nicht so weit.</b> " : "") + "Das gilt sofort für alle und lässt sich nicht zurücknehmen. " : "") +
+        "<button type='button' class='weiter'>" + (sicher === "weiter" ? "Ja, " + w : w) + "</button>" + (sicher === "weiter" ? " <button type='button' class='doch'>Doch nicht</button>" : "") + "</p>" : "") +
+      "<p class='rand'>" + (sicher === "neu" ? "<b class='warnt'>Alle fangen von vorn an.</b> Funde, Erinnerungen und Stimmen dieser Runde zählen nicht mehr, und die beiden werden neu ausgelost. <button type='button' class='neu'>Ja, neue Runde starten</button> <button type='button' class='doch'>Doch nicht</button>" : "<button type='button' class='neu'>Neue Runde starten</button>") + "</p>" + (sagtStand ? "<p>" + sagtStand + "</p>" : "");
     stand.querySelectorAll("[data-p]").forEach((b) => { b.onclick = async () => { b.disabled = true; await rufen("valentin_pause", { p_figur: b.dataset.p, p_an: !l.spieler[b.dataset.p].pausiert }); standHolen(); }; });
     stand.querySelectorAll("details").forEach((d) => { d.ontoggle = () => { if (d.open) auf0.add(d.dataset.f); else auf0.delete(d.dataset.f); }; });
     const weiter = stand.querySelector(".weiter"), doch = stand.querySelector(".doch");
-    if (doch) doch.onclick = () => { sicher = false; standMalen(); };
-    if (weiter) weiter.onclick = async () => {
-      if (!sicher) { sicher = true; sagtStand = ""; standMalen(); return; }
-      sicher = false; weiter.disabled = true;
-      const wie = await rufen("valentin_leitung", { p_was: "weiter", p_von: l.phase });
+    if (doch) doch.onclick = () => { sicher = ""; standMalen(); };
+    [[weiter, "weiter"], [stand.querySelector(".neu"), "neu"]].forEach(([knopf, was]) => { if (knopf) knopf.onclick = async () => {
+      if (sicher !== was) { sicher = was; sagtStand = ""; standMalen(); return; }
+      sicher = ""; knopf.disabled = true;
+      const wie = await rufen("valentin_leitung", { p_was: was, p_von: l.phase });
       sagtStand = wie === "ok" ? "" : wie === "leer" ? "Es hat noch niemand abgestimmt." : wie === "veraltet" ? "Es war schon weitergeschaltet." : "Das hat gerade nicht geklappt.";
       if (wie === "ok" && netzKanal) try { netzKanal.send({ type: "broadcast", event: "runde", payload: {} }); } catch (e) {}
       await standHolen(); if (lage0) standMalen();
-    };
+    }; });
   }
   const auf0 = new Set();
   setTimeout(standHolen, 1200);
@@ -278,32 +287,43 @@ if (ADMIN) (function schauAdmin() {
   leinwand.addEventListener("click", (e) => { const f = unter(e); if (f) auf(f); });
   leinwand.addEventListener("pointermove", (e) => { leinwand.style.cursor = unter(e) ? "pointer" : ""; });
 
-  // ---------- Anmelden: es gilt, was auch sonst gilt, Delsyn leitet ----------
+  // ---------- Anmelden ----------
   let tor = null;
-  function anmelden(satz) {
+  const LEIT_GRUND = { falsch: "Das Passwort stimmt nicht.", gesperrt: "Zu oft falsch. Warte eine Minute und versuch es dann nochmals.", laenge: "Mindestens acht Zeichen, höchstens etwa siebzig.",
+    vergeben: "Es gibt inzwischen schon ein Passwort. Lade die Seite neu und melde dich damit an.", nein: "Das geht nur, wenn du in diesem Browser mit Delsyn angemeldet bist." };
+  async function anmelden(satz) {
     if (tor) return;
     document.body.classList.add("zu");
     tor = document.createElement("form"); tor.id = "admin-tor";
-    tor.innerHTML = '<h2>Zuschauen</h2><p>Das darf nur die Spielleitung. Melde dich mit dem Passwort von Delsyn an.</p><input type="text" autocomplete="username" value="Delsyn" hidden>' +
-      '<input type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort"><p class="sagt" role="alert"></p><button type="submit">Anmelden</button>';
-    tor.querySelector(".sagt").textContent = satz || "";
+    $("huelle").appendChild(tor);
+    let da = true;
+    try { const { data, error } = await inventarKlient.rpc("valentin_admin_da", {}); if (!error) da = data !== false; } catch (e) {}
+    const neu = !da, darf = !!meineSchluessel.chase;
+    tor.innerHTML = "<h2>Spielleitung</h2><p>" + (!neu ? "Melde dich mit dem Admin-Passwort an." : darf ? "Leg ein eigenes Admin-Passwort fest. Ab dann hängt die Leitung an keiner Figur mehr, und du kannst spielen, wen du willst."
+      : "Es gibt noch kein Admin-Passwort. Festlegen kannst du es in dem Browser, in dem du mit Delsyn angemeldet bist.") + "</p>" +
+      (neu && !darf ? "" : '<input type="text" autocomplete="username" value="Spielleitung" hidden><input type="password" autocomplete="' + (neu ? "new-password" : "current-password") + '" placeholder="Admin-Passwort" aria-label="Admin-Passwort">' +
+        (neu ? '<input type="password" autocomplete="new-password" placeholder="Nochmals" aria-label="Admin-Passwort nochmals">' : "") + '<p class="sagt" role="alert"></p><button type="submit">' + (neu ? "Festlegen" : "Anmelden") + "</button>");
+    const sagt = tor.querySelector(".sagt"), feld = [...tor.querySelectorAll("[type=password]")];
+    if (sagt) sagt.textContent = satz || "";
     tor.onsubmit = async (e) => {
       e.preventDefault();
-      const wie = await figurAnmelden(LEITUNG, tor.querySelector("[type=password]").value);
-      if (wie !== "ok") { tor.querySelector(".sagt").textContent = ANMELDE_GRUND[wie] || ANMELDE_GRUND.offline; return; }
+      if (neu && feld[0].value !== feld[1].value) { sagt.textContent = "Die beiden Passwörter sind verschieden."; return; }
+      let a = null;
+      try { a = (await inventarKlient.rpc(neu ? "valentin_admin_setzen" : "valentin_admin_anmelden", Object.assign({ p_passwort: feld[0].value }, neu ? { p_sitzung: meineSchluessel.chase } : {}))).data; } catch (x) {}
+      if (!a || !a.sitzung) { sagt.textContent = LEIT_GRUND[a && a.grund] || ANMELDE_GRUND.offline; return; }
+      leitungMerken(a.sitzung);
       tor.remove(); tor = null; document.body.classList.remove("zu"); groesseAnpassen(); standHolen();
     };
-    $("huelle").appendChild(tor);
   }
   async function kanalHolen(f) {
     try {
-      const { data, error } = await inventarKlient.rpc("valentin_schauen", { p_sitzung: meineSchluessel[LEITUNG], p_figur: f });
+      const { data, error } = await inventarKlient.rpc("valentin_schauen", { p_sitzung: leitung, p_figur: f });
       if (error) return "";
-      if (!data) { sitzungVergessen(LEITUNG); zu(); anmelden("Bitte melde dich nochmals an."); }
+      if (!data) { leitungMerken(""); zu(); anmelden("Bitte melde dich nochmals an."); }
       return data === "frei" ? "" : data || "";
     } catch (e) { return ""; }
   }
-  if (!meineSchluessel[LEITUNG]) anmelden();
+  if (!leitung) anmelden();
 
   // ---------- Einem Spieler zuschauen ----------
   let blick = null;                      // { f, k, pc, seiten, letzte, … }
