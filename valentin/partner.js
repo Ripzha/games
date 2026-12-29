@@ -32,7 +32,7 @@ const partnerRaum = (id) => RAEUME.find((r) => (r.punkte || []).some((p) => part
 function partnerStand() {
   if (partnerImSpiel()) partnerLust = false;               // hat jemanden gefunden
   return {
-    lust: partnerLust,
+    lust: partnerLust, stufe: raetselStufe(),
     tut: partnerImSpiel() ? { a: partnerSpielt && partnerSpielt.id || "", m: partnerSpielt && partnerSpielt.name || "" }
       : lobbyOffen && lobbyZustand ? { w: lobbyZustand.raum } : null,
     zu: hatFund("tuer") ? 2 : hatFund("tuercode") ? 1 : 0,
@@ -40,7 +40,8 @@ function partnerStand() {
   };
 }
 // Darf jemand mit diesem Zugang an dieses Rätsel? Gibt den Grund zurück oder "".
-function partnerZugang(id, zu, name) {
+function partnerZugang(id, zu, name, stufe, kennt) {
+  if (!kennt && RAETSEL_AKT[id] > (stufe || 1)) return name + " holt gerade noch Akt " + (stufe || 1) + " nach und kann hier noch nicht mitspielen.";
   const r = partnerRaum(id);
   if (r && r.geheim && zu < 2) return name + " hat diesen Teil des Hauses noch nicht freigeschaltet.";
   if (id === "tuer" && zu < 1) return name + " hat den Zifferncode noch nicht.";
@@ -83,7 +84,7 @@ function einlAuf(p) {
   if (p.art === "frage") {
     if (!partnerRaetsel(p.id) || !netzDarf()) return;
     if (partnerImSpiel()) { einlSenden("beschaeftigt", p.von, p.id); return; }
-    if (partnerZugang(p.id, partnerStand().zu, "x")) { einlSenden("zugang", p.von, p.id); return; }
+    if (partnerZugang(p.id, partnerStand().zu, "x", raetselStufe(), hatFund(p.id))) { einlSenden("zugang", p.von, p.id); return; }
     einlDa = einlDa.filter((e) => e.von !== p.von).concat({ von: p.von, id: p.id, name, seit: Date.now() });
     einlMalen();
     return;
@@ -92,7 +93,7 @@ function einlAuf(p) {
   if (!einlMein || einlMein.an !== p.von || einlMein.id !== p.id) return;
   einlVorbei(p.art === "absage" ? name + " hat die Einladung abgelehnt. Du kannst jemand anderen fragen."
     : p.art === "vergeben" ? name + " hat inzwischen eine andere Einladung angenommen. Wähle jemanden, der gerade frei ist."
-    : p.art === "zugang" ? partnerZugang("tuer", 0, name)
+    : p.art === "zugang" ? name + " kann bei diesem Rätsel noch nicht mitspielen."
     : name + " spielt gerade ein Rätsel. Frag nachher oder lade jemand anderen ein.");
 }
 function einlAblehnen(e) {
@@ -168,7 +169,7 @@ function partnerListe(z) {
     const a = online[f], rolle = FIGUREN[f].name, name = !a || a.name === rolle ? rolle : a.name + " · " + rolle;
     if (!a) return { rang: 9, html: '<li class="weg"><span>' + name + '</span><span class="stand">' + (belegt[f] ? "offline" : "wird nicht gespielt") + "</span></li>" };
     da++;
-    const woran = a.hier ? "" : partnerWoran(a), zugang = partnerZugang(z.raum, a.zu || 0, a.name), grund = woran || zugang;
+    const woran = a.hier ? "" : partnerWoran(a), zugang = partnerZugang(z.raum, a.zu || 0, a.name, a.stufe, partnerKennt(a, z.raum)), grund = woran || zugang;
     if (grund) return { rang: 5, html: '<li class="weg"><span>' + name + "<small>" + fzeichen(grund) + '</small></span><span class="stand">' + (woran ? "im Rätsel" : "gesperrt") + "</span></li>" };
     frei++;
     const wahl = meiner === a.id, lust = a.lust ? "<small style='color:#8fd49a'>möchte gerade ein Rätsel spielen</small>" : "", kennt = partnerKennt(a, z.raum) ? "<small>kennt es schon und kann dir helfen</small>" : "";

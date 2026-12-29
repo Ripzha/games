@@ -17,6 +17,12 @@
 //
 //    Die Funde zeigen, WAS in der Nacht passiert ist, nie WER es war.
 // ======================================================================
+// Ab welchem Akt man ein Rätsel spielen kann. Dieselbe Liste steht in akte.sql.
+var RAETSEL_AKT = {
+  klavier: 1, spiegel: 1, uhr: 1, tv: 1, duft: 1, sauna: 1, becher: 1, fenster: 1, kochen: 1,
+  pfau: 2, toilette: 2, loewen: 2, raetsel: 2, buecher: 2, bett: 2, kerzen: 2, tuer: 2, traenke: 2,
+  kissen: 3, loewen2: 3, angeln: 3, funk: 3, pinnwand: 3, schaltpult: 3, malen: 3, globus: 3, truhe: 3, sterne: 3
+};
 var FUNDE = {
   pfau: {
     name: "Der Pfau",

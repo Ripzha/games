@@ -1424,7 +1424,26 @@ function punktMitte(p) {
   return p.von !== undefined ? (p.von + p.bis) / 2 : p.x;
 }
 
+// Der Akt, bis zu dem man selbst spielen kann: höchstens der, den die
+// Spielleitung geöffnet hat, und erst mit den drei Erinnerungen aus jedem davor.
+function raetselStufe() {
+  const r = typeof RUNDE === "undefined" ? null : RUNDE;
+  return r ? Math.min(r.akt, 1 + Math.floor(r.akte.length / 3), 3) : 1;
+}
+function raetselFrei(id) { return LABYRINTH_FREI || !RAETSEL_AKT[id] || hatFund(id) || RAETSEL_AKT[id] <= raetselStufe(); }
+// Was hier steht, verrät nichts über spätere Rätsel
+function nochNichts(p, id) {
+  const spaeter = !RUNDE || RAETSEL_AKT[id] > RUNDE.akt, n = raetselStufe();
+  offenerPunkt = p;
+  document.getElementById("tafel").innerHTML = "<h2>" + (spaeter ? p.treppe ? "Die verschlossene Tür" : p.titel : p.titel) + "</h2><p>" +
+    (spaeter ? "Hier gibt es im Moment nichts zu untersuchen." : "Das kommt für dich etwas später. Hol dir zuerst deine drei Erinnerungen aus Akt " + n + ", dir fehlen noch " + (3 * n - RUNDE.akte.length) + ". Such dir für jedes Rätsel einen Partner.") + "</p><button id='zu'>Zurück</button>";
+  document.getElementById("fenster").classList.add("auf");
+  document.getElementById("zu").onclick = fensterZu;
+  letzteBewegung = Date.now();
+}
 function punktOeffnen(p) {
+  const art = p.klavier ? "klavier" : p.aufgabe;
+  if (art && !raetselFrei(art)) { nochNichts(p, art); return; }
   if (p.klavier) {                       // das Klavierspiel im Salon
     offenerPunkt = p;
     klavierStarten();
@@ -1719,7 +1738,7 @@ function raetselOffen(raum) {
   if (verschlossen(raum) || typeof RUNDE === "undefined" || !RUNDE || RUNDE.phase === "ende") return false;
   return (raum.punkte || []).some((p) => {
     const id = p.klavier ? "klavier" : p.aufgabe;
-    return FUNDE[id] && !hatFund(id) && !(id === "tuer" && !hatFund("tuercode"));
+    return FUNDE[id] && !hatFund(id) && raetselFrei(id) && !(id === "tuer" && !hatFund("tuercode"));
   });
 }
 function offenSchreiben(raum, massstab) {
@@ -1883,6 +1902,7 @@ function zeichenStand(p) {
   const id = p.klavier ? "klavier" : p.aufgabe;
   if (!id || !FUNDE[id] || typeof partnerStand !== "function" || (p.treppe && hatFund(id))) return "";
   const andere = Object.values(netzAndere).filter((a) => a.tut);
+  if (!raetselFrei(id)) return "";
   if (id === "tuer" && !hatFund("tuercode")) return "Gesperrt";
   if (andere.some((a) => a.tut.w === id)) return "Partner gesucht";
   if (andere.some((a) => a.tut.a === id)) return "Wird gespielt";

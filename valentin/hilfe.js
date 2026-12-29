@@ -14,8 +14,8 @@ const HILFE = {
     ["Was ist hier überhaupt passiert?", "Gestern war die Valentinsfeier. Heute wissen die Gäste nichts mehr davon. Seht euch um, sammelt Funde und versucht herauszubekommen, was passiert ist. Ich war gestern nicht hier, ich kann euch nur bei der Suche helfen."],
     ["Was soll ich im Spiel erreichen?", "Die Gruppe versucht herauszufinden, was gestern passiert ist. Am Ende werdet ihr zwei Gäste beschuldigen. Du möchtest natürlich nicht zu den beiden gehören. Ob du gestern wirklich etwas angestellt hast, findest du beim Spielen heraus."],
     ["Wie bewege ich mich im Château?", "Mit A und D läufst du, auch in den nächsten Raum. Treppen und Leitern nimmst du am Zeichen mit W hinauf und mit S hinunter. Die Leertaste hüpft. Mit Enter schreibst du den anderen, mit N schlägst du dein Notizbuch auf. Wenn etwas verschlossen ist, kannst du erst nach dem Freischalten hinein."],
-    ["Wo fange ich an?", "Stell dich zu einem Gegenstand mit einem Zeichen, zum Beispiel zum Pfau hier im Salon, und drück W. Da steht, was zu tun ist. Lade jemanden ein und lest euch die Aufgaben durch. Ihr könnt auch in einem anderen offenen Raum beginnen."],
-    ["Muss ich alle Aufgaben lösen?", "Nein. Für alle eigenen Erinnerungen und Beobachtungen brauchst du neun unterschiedliche Rätsel. Du kannst auswählen, welche dir gefallen. Die Gruppe braucht aber auch Funde, die etwas über die Nacht verraten. Wenn ihr nur dieselben Aufgaben macht, fehlen euch eventuell wichtige Spuren."],
+    ["Wo fange ich an?", "Stell dich zu einem Gegenstand mit einem Zeichen, zum Beispiel zum Spiegel im Bad gleich nebenan, und drück W. Da steht, was zu tun ist. Lade jemanden ein und lest euch die Aufgaben durch. Ihr könnt auch in einem anderen offenen Raum beginnen."],
+    ["Muss ich alle Aufgaben lösen?", "Nein. Für alle eigenen Erinnerungen und Beobachtungen brauchst du neun unterschiedliche Rätsel, drei aus jedem Akt. Du kannst auswählen, welche dir gefallen. In jedem Akt kommen neue dazu. Die Gruppe braucht aber auch Funde, die etwas über die Nacht verraten. Wenn ihr nur dieselben Aufgaben macht, fehlen euch eventuell wichtige Spuren."],
     ["Ich bin später eingestiegen oder war weg.", "Du kannst jederzeit aufholen, solange die Runde läuft. Deine eigenen Erinnerungen gehen der Reihe nach los. Bitte andere Spieler, dir bei Aufgaben zu helfen, auch wenn sie diese schon kennen."]
   ],
   "Einen Partner finden": [
@@ -34,14 +34,14 @@ const HILFE = {
   ],
   "Hinweise und Notizbuch": [
     ["Ich habe ein Rätsel gelöst. Was bekomme ich?", "Einen gemeinsamen Fund. Solange du noch persönliche Hinweise freispielen kannst, ausserdem deine nächste eigene Erinnerung und eine Beobachtung über jemand anderen. Schau ins Notizbuch."],
-    ["Warum habe ich diesmal keine neue Erinnerung?", () => "Schau auf deinen Fortschritt. Wenn du die drei Hinweise für diesen Akt schon hast, zählt ein neues Rätsel für den nächsten. Hast du alle neun oder das Rätsel schon früher abgeschlossen, gibt es keinen weiteren persönlichen Hinweis daraus. " + rundeFortschritt()],
-    ["Was sind private Beobachtungen?", "Das sind Spuren oder Erinnerungen über andere Gäste vom gestrigen Abend. Du bekommst sie beim Lösen von Rätseln, nicht indem du einer Figur heute hinterherläufst. Nur du siehst deine private Beobachtung, solange du sie niemandem verrätst."],
+    ["Warum habe ich diesmal keine neue Erinnerung?", () => "Schau auf deinen Fortschritt. Pro Akt gibt es drei. Hast du die schon, bekommst du aus weiteren Rätseln dieses Aktes noch die Funde, aber keine neuen Erinnerungen. Die nächsten gibt es mit den Rätseln des nächsten Aktes. " + rundeFortschritt()],
+    ["Was sind private Beobachtungen?", "Das sind Spuren oder Erinnerungen über andere Gäste vom gestrigen Abend. Du bekommst sie beim Lösen von Rätseln, nicht indem du einer Figur heute hinterherläufst. Du entscheidest selbst, ob du sie jemandem verrätst."],
     ["Wozu soll ich Hinweise teilen?", "Einer allein kennt nicht alle Spuren. Wenn du jemandem erzählst, was du beobachtet hast, könnt ihr eure Hinweise vergleichen. Du entscheidest, was du erzählen möchtest. Manche Erinnerungen sind dir vielleicht peinlich, und manchmal ist eine Information für dich selbst nützlicher als für die anderen."],
     ["Muss ich mein Notizbuch zeigen?", "Nein. Deine Erinnerungen und privaten Beobachtungen sind deine Sache. Du kannst etwas weitergeben oder für dich behalten. Ein anderer Spieler kann dich nicht zwingen, es zu zeigen."],
     ["Wir haben einen Fehler gemacht.", "Schau, was im Rätsel steht. Manche Fehler kosten Zeit, manche setzen eine Runde zurück. Wenn der Versuch beendet ist, könnt ihr es erneut probieren. Bereits gefundene Hinweise bleiben euch."]
   ],
   "Akte und Abstimmungen": [
-    ["Wann wechselt der Akt?", "Das entscheidet die Spielleitung. Den aktuellen Akt siehst du unten neben dem Notizbuch. Du kannst auch dann noch frühere Erinnerungen sammeln, wenn andere schon weiter sind."],
+    ["Wann wechselt der Akt?", "Das entscheidet die Spielleitung. Den aktuellen Akt siehst du unten neben dem Notizbuch. Mit jedem Akt kommen neue Rätsel dazu. Du kannst auch dann noch frühere Erinnerungen sammeln, wenn andere schon weiter sind."],
     ["Was passiert bei der ersten Abstimmung?", "Ihr gebt nach Akt zwei eine erste Einschätzung ab. Auch wer dann verdächtigt wird, kann weiterspielen. Ihr erfahrt dadurch nicht, ob ihr richtigliegt."],
     ["Wie funktioniert die letzte Abstimmung?", "Nach Akt drei wählst du zwei verschiedene andere Gäste. Die zwei Figuren mit den meisten Stimmen werden beschuldigt. Du kannst auch jemanden wählen, der gerade nicht von einem Spieler gesteuert wird. Du möchtest selbst nicht darunter sein."],
     ["Was, wenn ich eine Abstimmung verpasse?", "Deine bisherigen Funde bleiben erhalten. Wenn du die Abstimmung verpasst, wird keine Stimme für dich abgegeben. Bei der Schlussabstimmung zählt trotzdem, ob dein Charakter beschuldigt wird. Später kannst du das Ergebnis nachlesen."],
@@ -56,7 +56,7 @@ const HILFE = {
 const hilfeFehlt = () => TUERCODE.filter((id) => !hatFund(id));
 function hilfeZiffern() {
   const f = hilfeFehlt();
-  return hatFund("tuer") ? "Du hast die Tür schon offen." : !f.length ? "Du hast alle vier. Geh zur Tür im Treppenhaus." : "Dir " + (f.length === 1 ? "fehlt" : "fehlen") + " noch " + f.map((id) => FUNDE[id].name + " (" + partnerRaum(id).name + ")").join(", ") + ".";
+  return hatFund("tuer") ? "Du hast die Tür schon offen." : raetselStufe() < 2 ? "Noch gibt es nicht alle davon zu finden. Kümmere dich erst um die anderen Rätsel." : !f.length ? "Du hast alle vier. Geh zur Tür im Treppenhaus." : "Dir " + (f.length === 1 ? "fehlt" : "fehlen") + " noch " + f.map((id) => FUNDE[id].name + " (" + partnerRaum(id).name + ")").join(", ") + ".";
 }
 const hilfeZurueck = [["Noch etwas anderes", barOeffnen, true], ["Zurück", fensterZu, true]];
 
@@ -71,11 +71,11 @@ function barThema(t) {
 // Hilfe zu einem Rätsel: erst der Raum, dann das Rätsel. Was hinter der Tür
 // liegt, kommt erst vor, wenn man sie selbst offen hat.
 function barRaetsel() {
-  const raeume = RAEUME.filter((r) => !verschlossen(r) && mitFund().some((id) => partnerRaum(id) === r));
+  const raeume = RAEUME.filter((r) => !verschlossen(r) && mitFund().some((id) => raetselFrei(id) && partnerRaum(id) === r));
   barZeigen("«Sag mir, um welches Rätsel es geht. In welchem Raum steht es?»", raeume.map((r) => [r.name, () => barRaetselIn(r)]).concat(hilfeZurueck));
 }
 function barRaetselIn(r) {
-  barZeigen("«" + r.name + ". Welches davon?»", mitFund().filter((id) => partnerRaum(id) === r).map((id) =>
+  barZeigen("«" + r.name + ". Welches davon?»", mitFund().filter((id) => raetselFrei(id) && partnerRaum(id) === r).map((id) =>
     [FUNDE[id].name + (hatFund(id) ? " ✓" : ""), () => barErklaert(id)]).concat([["Anderer Raum", barRaetsel, true], ["Zurück", fensterZu, true]]));
 }
 function barErklaert(id) {
@@ -86,7 +86,7 @@ function barErklaert(id) {
 let barTippNr = 0;
 function barWasJetzt() {
   const r = RUNDE || {}, da = Object.values(netzAndere).filter((a) => FIGUREN[a.figur]), frei = da.filter((a) => !partnerWoran(a));
-  const offen = mitFund().filter((id) => !hatFund(id) && !verschlossen(partnerRaum(id) || {}) && !(id === "tuer" && !hatFund("tuercode")));
+  const offen = mitFund().filter((id) => !hatFund(id) && raetselFrei(id) && !verschlossen(partnerRaum(id) || {}) && !(id === "tuer" && !hatFund("tuercode")));
   const vorschlag = offen.length ? offen[barTippNr++ % offen.length] : null, wo = (id) => FUNDE[id].name + " (" + partnerRaum(id).name + ")";
   const s = [], mehr = [];
   if (r.wahl && !r.wahl.meine) { s.push("Die Abstimmung ist offen, und deine Stimme fehlt noch."); mehr.push(["Zur Abstimmung", () => { fensterZu(); rundeAuf(); }]); }
@@ -94,11 +94,12 @@ function barWasJetzt() {
   if (!da.length) s.push("Du bist gerade allein im Haus. Sieh dich um, lies deine Funde und komm wieder, sobald jemand da ist.");
   else if (!frei.length) s.push("Alle anderen spielen gerade. Schau dich um, bis jemand frei ist.");
   else s.push((frei.length === 1 ? frei[0].name + " ist" : frei.map((a) => a.name).join(" und ") + " sind") + " gerade frei.");
-  if (r.wartet > 0) s.push("Du hast deine Erinnerungen für diesen Akt gesammelt. Du kannst noch offene Funde suchen, anderen bei ihren Rätseln helfen oder die bisherigen Spuren miteinander vergleichen.");
+  if (r.akte && r.akte.length >= 3 * r.akt && r.akt < 3) s.push("Du hast alle Erinnerungen für diesen Akt gesammelt. Du kannst weitere Funde suchen oder anderen Gästen bei ihren Rätseln helfen. Neue Erinnerungen gibt es im nächsten Akt.");
+  else if (r.akte && r.akte.length < 3 * (r.akt - 1)) s.push("Du kannst frühere Erinnerungen noch nachholen. Such dir für jedes Rätsel einen Partner.");
   if (vorschlag) s.push("Noch nicht gelöst hast du zum Beispiel " + wo(vorschlag) + ".");
   else s.push("Du hast alles gelöst, was dir offensteht. Du kannst anderen helfen und deine Funde vergleichen.");
   const f = hilfeFehlt();
-  if (!hatFund("tuer") && f.length && f.length < 4) s.push("Für die verschlossene Tür " + (f.length === 1 ? "fehlt" : "fehlen") + " dir noch " + f.map(wo).join(" und ") + ".");
+  if (!hatFund("tuer") && raetselStufe() > 1 && f.length && f.length < 4) s.push("Für die verschlossene Tür " + (f.length === 1 ? "fehlt" : "fehlen") + " dir noch " + f.map(wo).join(" und ") + ".");
   const gruppe = (r.fehlt || []).map((k) => BAR_FEHLT[k]).filter(Boolean)[0];
   if (gruppe) s.push(gruppe);
   if (vorschlag) mehr.push(["Erklär mir das", () => barErklaert(vorschlag)]);

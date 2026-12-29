@@ -111,9 +111,8 @@ function notizSeiten() {
       '<p class="stand">' + (da.length ? "bis jetzt gefunden: " + '<b>' + "<span>||||</span>".repeat(Math.floor(da.length / 5)) + "|".repeat(da.length % 5) + "</b>" : "bis jetzt gefunden: nichts. Umschauen!") + "</p></div>"];
   const r = RUNDE || {}, zeugen = r.zeugen || [];
   if (r.akte) notizListe(s, "Wo ich stehe", ["Akt " + r.akt + " von 3", "eigene Erinnerungen: " + r.akte.length + " von 9", "Beobachtungen: " + r.beob.length + " von 9"]
-    .concat(r.wartet > 0 ? ["für den nächsten Akt vorgemerkt: " + r.wartet] : [])
-    .concat(hatFund("tuer") ? [] : ["Zeichen an der Tür: " + TUERCODE.map((id) => FUNDE[id].zeichen + " " + (hatFund(id) ? FUNDE[id].zahl : "?")).join(", ")]), "neun Rätsel reichen!");
-  notizListe(s, "Meine Erinnerungen", (r.akte || []).map(notizText), "nur für mich!");
+    .concat(hatFund("tuer") || raetselStufe() < 2 ? [] : ["Zeichen an der Tür: " + TUERCODE.map((id) => FUNDE[id].zeichen + " " + (hatFund(id) ? FUNDE[id].zahl : "?")).join(", ")]), "drei pro Akt reichen!");
+  notizListe(s, "Meine Erinnerungen", (r.akte || []).map(notizText), "behalten? erzählen?");
   notizListe(s, "Private Beobachtungen", (r.beob || []).map((b) => notizText(b.text) + (b.geteilt ? ' <span class="geteilt">allen erzählt</span>'
     : ' <button class="teilen" data-id="' + b.id + '">mit der Gruppe teilen</button>')), "sagen oder behalten?");
   notizListe(s, "Was erzählt wird", (r.geteilt || []).filter((t) => !(r.beob || []).some((b) => b.text === t)).map(notizText), "stimmt das alles?");

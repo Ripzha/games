@@ -49,9 +49,9 @@ let rundeErstmals = false;
 let rundeBau = null, rundeWahl = [], rundeSagt = "", rundeSicher = "", rundeSeite = -1, rundeMerk = null;
 let rundeLohn = null, lohnWarte = [];      // was gerade neu dazukam, und was noch gezeigt werden will
 let rundeZiel = null, zielHolt = false;    // das persönliche Ergebnis am Ende
-const LOHN_HINWEIS = "<h3>Dein Notizbuch</h3><p>Hier findest du die Dinge, die du im Haus entdeckt hast, und Erinnerungen an den gestrigen Abend. Es gibt drei Arten von Hinweisen:</p><ul><li><b>Funde</b> habt ihr bei gemeinsam gelösten Rätseln entdeckt. Ihr beide bekommt denselben.</li><li><b>Deine Erinnerungen</b> sind, was dein eigener Charakter gestern erlebt hat. Nur du siehst sie.</li><li><b>Beobachtungen</b> verraten etwas über einen anderen Gast. Zunächst siehst nur du sie.</li></ul>" +
+const LOHN_HINWEIS = "<h3>Dein Notizbuch</h3><p>Hier findest du die Dinge, die du im Haus entdeckt hast, und Erinnerungen an den gestrigen Abend. Es gibt drei Arten von Hinweisen:</p><ul><li><b>Funde</b> habt ihr bei gemeinsam gelösten Rätseln entdeckt. Ihr beide bekommt denselben.</li><li><b>Deine Erinnerungen</b> sind, was dein eigener Charakter gestern erlebt hat.</li><li><b>Beobachtungen</b> verraten etwas über einen anderen Gast. Du entscheidest, ob du sie weitergibst.</li></ul>" +
   "<p>Die Erinnerungen und Beobachtungen deines Partners sind nicht dieselben wie deine. Du kannst selbst entscheiden, was du jemandem erzählst. Ein verdächtiger Fleck oder eine merkwürdige Erinnerung ist noch kein Beweis.</p>" +
-  "<p>Pro Akt kannst du drei eigene Erinnerungen und drei Beobachtungen freispielen. Insgesamt sind es neun von jeder Art. Dafür genügen neun verschiedene Rätsel; du musst nicht alle 28 lösen.</p>";
+  "<p>Pro Akt kannst du drei eigene Erinnerungen und drei Beobachtungen freispielen. Insgesamt sind es neun von jeder Art. Dafür genügen drei Rätsel aus jedem Akt; du musst nicht alle 28 lösen. Mit jedem neuen Akt kommen neue Rätsel dazu.</p>";
 
 function rundeStil() {
   const s = document.createElement("style");
@@ -139,6 +139,10 @@ function rundeBekommen(d) {
       if (rundeOffen() && rundeSeite < 0) rundeMalen();
     });
   }
+  // Ein neuer Akt: was das für einen selbst heisst
+  if (vorher && vorher.runde === d.runde && d.akt > vorher.akt)
+    hinweisZeigen("<b>Akt " + d.akt + " hat begonnen.</b> " + (d.akte.length >= 3 * (d.akt - 1) ? "Weitere Rätsel sind jetzt im Château verfügbar. Schau in der Hausübersicht nach offenen Aufgaben."
+      : "Du kannst frühere Erinnerungen noch nachholen. Such dir für jedes Rätsel einen Partner."), 40);
   // Wer wiederkommt, sieht, dass noch alles da ist
   if (!vorher && !film && !rundeErstmals && d.phase !== "ende" && d.sachen.some((g) => g.startsWith("fund-")))
     hinweisZeigen("<b>Willkommen zurück.</b> " + rundeSeither(d) + rundeFortschritt() + ". " + rundeNaechste() + ".", 25);
@@ -201,7 +205,7 @@ function rundeAnfang() { filmAufwachen(() => { rundeErstmals = true; rundeSeite 
 function rundeAnleitung() { rundeErstmals = false; rundeLohn = null; rundeSeite = 0; rundeAuf(); }
 function rundeErsterSchritt() {
   rundeErstmals = false;
-  hinweisZeigen("Sprich den <b>Barkeeper</b> an, wenn du Hilfe brauchst. Oder geh zum <b>Pfau</b> neben der Bar, drück W und lade jemanden zu einem Rätsel ein. Unten links liegt dein Notizbuch.", 40);
+  hinweisZeigen("Sprich den <b>Barkeeper</b> an, wenn du Hilfe brauchst. Oder geh nach rechts durchs Treppenhaus ins Bad zum <b>Spiegel</b>, drück W und lade jemanden zu einem Rätsel ein. Unten links liegt dein Notizbuch.", 40);
 }
 
 function rundeKnoepfe(l) {
@@ -226,10 +230,10 @@ const blaettern = (n) => () => { rundeSeite += n; rundeMalen(); rundeBau.wurzel.
       texte.map((t) => "<p>" + t + "</p>").join("") + (zusatz ? '<p class="leise">' + zusatz + "</p>" : "") + "</div>" : "";
     k.innerHTML = "<h2>Neu in deinem Notizbuch</h2>" +
       kasten("Gemeinsamer Fund", false, l.funde.map((id) => "<b>" + FUNDE[id].titel + "</b>"), "Dein Partner hat denselben Fund.") +
-      kasten("Deine Erinnerung", true, l.akte.map(rSicher), "Nur du siehst sie.") +
-      kasten("Private Beobachtung", true, l.beob.map(rSicher), "Nur du siehst sie. Im Notizbuch kannst du sie mit der Gruppe teilen.") +
+      kasten("Deine Erinnerung", true, l.akte.map(rSicher), "Du entscheidest, ob du davon erzählst.") +
+      kasten("Private Beobachtung", true, l.beob.map(rSicher), "Im Notizbuch kannst du sie mit der Gruppe teilen.") +
       (l.erste ? LOHN_HINWEIS : "") + "<p class='leise'>" + rundeFortschritt() + "</p>" +
-      (l.voll ? '<p class="leise">Du hast deine drei Erinnerungen und Beobachtungen für diesen Akt bereits erhalten. Du kannst weiter Rätsel lösen und Funde sammeln. Rätsel vorgemerkt: ' + r.wartet + ". Sobald der nächste Akt beginnt, werden daraus deine nächsten persönlichen Hinweise.</p>"
+      (l.voll ? '<p class="leise">' + (r.akte.length >= 3 * r.akt && r.akt < 3 ? "Du hast alle Erinnerungen für diesen Akt gesammelt. Du kannst weitere Funde suchen oder anderen Gästen bei ihren Rätseln helfen. Neue Erinnerungen gibt es im nächsten Akt." : "Aus diesem Akt hast du deine drei Erinnerungen schon. Neue gibt es mit den Rätseln aus dem nächsten.") + "</p>"
         : r.akte.length >= 9 ? '<p class="leise">Du hast alle neun Erinnerungen und neun Beobachtungen erhalten. Weitere Rätsel bringen dir weiterhin Funde und können anderen helfen.</p>' : "");
     rundeKnoepfe([["Weiter", rundeZu], ["Notizbuch aufschlagen", () => { rundeZu(); if (typeof notizAuf === "function") notizAuf(); }, true]]);
     return;
@@ -237,13 +241,12 @@ const blaettern = (n) => () => { rundeSeite += n; rundeMalen(); rundeBau.wurzel.
   let h = "<h2>" + PHASE_NAME[r.phase] + "</h2>";
   if (r.phase.startsWith("akt")) {
     h += "<p>" + AKT_FRAGE[r.akt] + "</p><p>" + rundeFortschritt() + "</p>" +
-      (r.akte.length < 3 * (r.akt - 1) ? "<p class='leise'>Du hast noch nicht alle Erinnerungen aus dem vorherigen Akt. Kein Problem: Löse weitere unterschiedliche Rätsel, um sie nachzuholen.</p>" : "") +
-      (r.wartet > 0 ? "<p class='leise'>Rätsel vorgemerkt: " + r.wartet + ". Sobald der nächste Akt beginnt, werden daraus deine nächsten persönlichen Hinweise.</p>" : "") +
+      (r.akte.length < 3 * (r.akt - 1) ? "<p class='leise'>Du hast noch nicht alle Erinnerungen aus dem vorherigen Akt. Kein Problem: Du kannst sie nachholen. Such dir für jedes Rätsel einen Partner. Danach stehen dir auch die Rätsel dieses Aktes offen.</p>" : "") +
       "<table>" + [["Akt 1", "Erkunde die Räume, löse Rätsel, sammle erste Erinnerungen und Funde.", "Danach wird der nächste Akt freigeschaltet."],
-        ["Akt 2", "Finde weitere Hinweise und vergleiche, was du und andere erlebt haben.", "Danach erste, unverbindliche Abstimmung."],
-        ["Akt 3", "Setze die Funde zusammen, kläre deinen Verdacht und entscheide, was du preisgeben willst.", "Danach letzte Abstimmung. Zwei Figuren werden beschuldigt."]]
+        ["Akt 2", "Neue Rätsel sind da. Finde weitere Hinweise und vergleiche, was du und andere erlebt haben.", "Danach erste, unverbindliche Abstimmung."],
+        ["Akt 3", "Die letzten Rätsel öffnen sich. Setze die Funde zusammen, kläre deinen Verdacht und entscheide, was du preisgeben willst.", "Danach letzte Abstimmung. Zwei Figuren werden beschuldigt."]]
         .map((z, i) => "<tr" + (i + 1 === r.akt ? " class='jetzt'" : "") + ">" + z.map((t) => "<td>" + t + "</td>").join("") + "</tr>").join("") + "</table>" +
-      (r.akte.length >= 3 * r.akt && r.akt < 4 ? "<p>Du hast deine Erinnerungen für diesen Akt gesammelt. Du kannst noch offene Funde suchen, anderen bei ihren Rätseln helfen oder die bisherigen Spuren miteinander vergleichen.</p>" : "") +
+      (r.akte.length >= 3 * r.akt ? "<p>" + (r.akt < 3 ? "Du hast alle Erinnerungen für diesen Akt gesammelt. Du kannst weitere Funde suchen oder anderen Gästen bei ihren Rätseln helfen. Neue Erinnerungen gibt es im nächsten Akt." : "Du hast alle deine Erinnerungen gesammelt. Du kannst weitere Funde suchen, anderen helfen und die Spuren miteinander vergleichen.") + "</p>" : "") +
       "<p class='leise'>" + rundeNaechste() + ". Niemand scheidet vor dem Ende aus.</p>";
     if (r.akt === 3 && r.stimmung && Object.keys(r.stimmung).length) {
       const m = Math.max(...Object.values(r.stimmung));
@@ -262,7 +265,7 @@ const blaettern = (n) => () => { rundeSeite += n; rundeMalen(); rundeBau.wurzel.
     h += "<p>Beschuldigt: <b>" + r.ende.beschuldigt.map(nameVon).join("</b> und <b>") + "</b></p><div class='ergebnis'>" + absaetze(r.ende.text) + "</div>" +
       (r.ende.a ? "<p>Beim ersten Stück war es <b>" + nameVon(r.ende.a) + "</b>, bei der Zugabe <b>" + nameVon(r.ende.b) + "</b>.</p>" : "") +
       "<p class='leise'>Gemeinsam habt ihr " + ["keinen", "einen", "beide"][r.ende.treffer] + " der Verantwortlichen gefunden.</p>" +
-      (rundeZiel && rundeZiel.runde === r.runde ? "<div class='eigen'><img class='bild' src='" + FIGUREN[r.figur].portrait + "' alt=''><small>Dein persönliches Ergebnis · nur für dich</small><p><b>" +
+      (rundeZiel && rundeZiel.runde === r.runde ? "<div class='eigen'><img class='bild' src='" + FIGUREN[r.figur].portrait + "' alt=''><small>Dein persönliches Ergebnis</small><p><b>" +
         (rundeZiel.erreicht ? "Ziel erreicht." : "Ziel nicht erreicht.") + "</b> " + rSicher(rundeZiel.text) + "</p>" +
         (r.ende.privat ? "<p>" + rSicher(r.ende.privat) + "</p>" : "") + "</div>" : "") +
       "<p>Der Barkeeper: «" + rSicher(r.ende.bar) + "»</p>";

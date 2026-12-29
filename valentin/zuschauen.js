@@ -234,7 +234,8 @@ if (ADMIN) (function schauAdmin() {
       const bereit = s.hinweise >= 3 * l.akt, je = jeAkt(s.hinweise), geloest = s.funde.filter((id) => FUNDE[id]);
       return "<tr" + (s.pausiert ? " class='frei'" : "") + ">" + name + "<td>" + (s.pausiert ? "pausiert" : a ? "online" : "offline, " + vor(s.gesehen)) + "</td><td>" + new Date(s.dabei).toLocaleDateString("de-CH", { day: "numeric", month: "numeric" }) + "</td>" +
         je.map((t, i) => "<td class='" + (i >= l.akt ? "spaeter" : t === "3/3" ? "ja" : "nein") + "'>" + t + "</td>").join("") +
-        "<td><details data-f='" + f + "'" + (auf0.has(f) ? " open" : "") + "><summary>" + geloest.length + " von " + alle.length + "</summary><p><i>Gelöst:</i> " + (geloest.map((id) => FUNDE[id].name).join(", ") || "nichts") + "</p><p><i>Offen:</i> " + alle.filter((id) => !geloest.includes(id)).map((id) => FUNDE[id].name).join(", ") + "</p></details></td>" +
+        "<td><details data-f='" + f + "'" + (auf0.has(f) ? " open" : "") + "><summary>" + geloest.length + " von " + alle.length + "</summary>" + [1, 2, 3].map((n) => { const g = alle.filter((id) => RAETSEL_AKT[id] === n), ja = g.filter((id) => geloest.includes(id)), nein = g.filter((id) => !geloest.includes(id));
+          return "<p><i>Akt " + n + ", " + ja.length + " von " + g.length + ":</i> " + ja.map((id) => FUNDE[id].name + " ✓").concat(nein.map((id) => "<span class='spaeter'>" + FUNDE[id].name + "</span>")).join(", ") + "</p>"; }).join("") + "</details></td>" +
         "<td>" + (s.funde.includes("tuer") ? "offen" : s.funde.includes("tuercode") ? "Code gelöst" : "zu") + "</td><td>" + (wahl ? (s.gestimmt ? "hat abgestimmt" : "Stimme fehlt") : bereit ? "bereit" : "braucht noch Zeit") +
         " <button type='button' data-p='" + f + "'>" + (s.pausiert ? "wieder dabei" : "pausieren") + "</button></td></tr>";
     };
