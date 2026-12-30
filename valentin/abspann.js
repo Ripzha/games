@@ -55,7 +55,7 @@ const ABSPANN = [
 
   ["abteilung", "Qualität"],
   ["titel", "QA Lead"], ["zeile", "Knox"],
-  ["titel", "Playtesting"], ["zeile", "Knox"],
+  ["titel", "Playtesting"], ["zeile", "Knox"], ["zeile", "Sonja"],
   ["titel", "Final Pass"], ["zeile", "Knox"],
 
   ["abteilung", "Besetzung"],
