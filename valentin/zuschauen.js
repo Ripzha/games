@@ -167,6 +167,7 @@ if (ADMIN) (function schauAdmin() {
   #admin-maus { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid #f0c173; border-radius: 50%; background: rgba(240,193,115,.25); display: none; pointer-events: none; transition: left .15s, top .15s; }
   #admin-tor { max-width: 380px; margin: 60px auto; padding: 22px 24px; background: #131210; border: 1px solid #5a4a1c; border-radius: 12px; } #admin-tor h2 { margin: 0 0 6px; font-size: 19px; font-weight: 500; color: #f0c173; }
   #admin-tor p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; } #admin-tor input { width: 100%; margin: 0 0 10px; padding: 9px 11px; background: #0c0b09; color: #ded6c2; border: 1px solid #3a352c; border-radius: 7px; font: 16px sans-serif; } #admin-tor .sagt { color: #e8907a; min-height: 20px; margin: 0; }
+  #admin-spoiler { margin: 22px 0 0; font-size: 14px; line-height: 1.7; color: #ded6c2; } #admin-spoiler summary { cursor: pointer; color: #f0c173; } #admin-spoiler p { margin: 6px 0 0; }
   #admin-szenen { margin: 22px 0 0; font-size: 14px; color: #ded6c2; } #admin-szenen h2 { margin: 0 0 8px; font-size: 17px; font-weight: 500; color: #f0c173; } #admin-szenen p { margin: 0 0 10px; } #admin-szenen label { display: inline-block; margin: 0 16px 6px 0; }
   #admin-szenen select { padding: 5px 8px; background: #131210; color: #ded6c2; border: 1px solid #3a352c; border-radius: 6px; font: inherit; } #admin-szenen button { padding: 7px 14px; margin: 0 4px 6px 0; background: #1f1a10; color: #f0c173; border: 1px solid #5a4a1c; border-radius: 6px; font: inherit; cursor: pointer; } #admin-szenen .leise { color: #a39b8a; }
   #admin-stand { margin: 16px 0 0; font-size: 14px; color: #ded6c2; } #admin-stand h2 { margin: 0 0 8px; font-size: 17px; font-weight: 500; color: #f0c173; } #admin-stand .tab { overflow-x: auto; }
@@ -174,7 +175,7 @@ if (ADMIN) (function schauAdmin() {
   #admin-stand td b { font-weight: 500; color: #f0c173; } #admin-stand .frei td, #admin-stand .frei b, #admin-stand .spaeter { color: #7d766a; } #admin-stand .ja { color: #8fd49a; } #admin-stand .nein { color: #e8b07a; }
   #admin-stand summary { cursor: pointer; } #admin-stand details p { max-width: 380px; margin: 6px 0; font-size: 13px; line-height: 1.45; } #admin-stand details i { font-style: normal; color: #a39b8a; } #admin-stand .leise { font-size: 13px; color: #a39b8a; } #admin-stand .rand { margin-top: 22px; padding-top: 14px; border-top: 1px solid #262218; } #admin-stand .warnt { color: #e8907a; font-weight: 500; }
   #admin-stand button { padding: 4px 10px; background: transparent; color: #a39b8a; border: 1px solid #3a352c; border-radius: 6px; font: inherit; font-size: 13px; cursor: pointer; } #admin-stand .weiter { padding: 8px 16px; background: #3a2f12; color: #f0c173; border-color: #5a4a1c; font-size: 14px; }
-  body.zu #admin-stand, body.zu #admin-szenen, body.zu #buehne, body.zu #admin-leute, body.zu #admin-schau { display: none; }
+  body.zu #admin-stand, body.zu #admin-szenen, body.zu #admin-spoiler, body.zu #buehne, body.zu #admin-leute, body.zu #admin-schau { display: none; }
   @media (max-width: 760px) { #admin-leute { grid-template-columns: repeat(3, minmax(0, 1fr)); } }`;
   document.head.appendChild(s);
   document.body.classList.add("admin");
@@ -190,7 +191,7 @@ if (ADMIN) (function schauAdmin() {
   // Hier läuft keine Figur, also hört das Haus auf keine Taste
   ["keydown", "keyup"].forEach((art) => addEventListener(art, (e) => {
     if (art === "keydown" && e.key === "Escape") zu();
-    if (!e.target.closest || !e.target.closest("#admin-tor, #admin-stand, #admin-szenen")) e.stopImmediatePropagation();
+    if (!e.target.closest || !e.target.closest("#admin-tor, #admin-stand, #admin-szenen, #admin-spoiler")) e.stopImmediatePropagation();
   }, true));
 
   // ---------- Wer ist gerade wo ----------
@@ -232,7 +233,7 @@ if (ADMIN) (function schauAdmin() {
   async function standHolen() {
     if (!leitung || document.visibilityState === "hidden") return;
     const l = await rufen("valentin_uebersicht", {});
-    if (l) { lage0 = l; standMalen(); }
+    if (l) { if (lage0 && lage0.runde !== l.runde) spoiler.open = false; lage0 = l; standMalen(); }
     else if (!lage0 && leitung) { const { data, error } = await inventarKlient.rpc("valentin_uebersicht", { p_sitzung: leitung }).then((x) => x, () => ({ error: true })); if (!error && !data) { leitungMerken(""); anmelden("Bitte melde dich nochmals an."); } }
   }
   const brauchtZeit = () => Object.keys(FIGUREN).filter((f) => lage0.spieler[f] && !lage0.spieler[f].pausiert && lage0.spieler[f].hinweise < 3 * lage0.akt);
@@ -252,7 +253,7 @@ if (ADMIN) (function schauAdmin() {
     const fehltStimme = wahl ? dabei.filter((f) => !l.spieler[f].gestimmt) : [], warnt = wahl ? fehltStimme : offen, w = WEITER[l.phase];
     stand.innerHTML = "<h2>" + PHASE_NAME[l.phase] + (l.phase === "stich" && l.stich > 1 ? " Nr. " + l.stich : "") + " · " + (wahl ? dabei.length - fehltStimme.length + " von " + dabei.length + " haben abgestimmt" : dabei.length - offen.length + " von " + dabei.length + " bereit") + "</h2>" +
       "<div class='tab'><table><tr><th>Spieler</th><th>Zuletzt</th><th>Dabei seit</th><th>Akt 1</th><th>Akt 2</th><th>Akt 3</th><th>Rätsel</th><th>Tür</th><th>Stand</th></tr>" + Object.keys(FIGUREN).map(zeile).join("") + "</table></div>" +
-      "<p class='leise'>Die Zahlen je Akt gelten für eigene Erinnerungen und für Beobachtungen, beide kommen immer zusammen. Rollen und Texte stehen hier nicht.</p>" +
+      "<p class='leise'>Die Zahlen je Akt gelten für eigene Erinnerungen und für Beobachtungen, beide kommen immer zusammen. Rollen und Texte stehen in dieser Tabelle nicht.</p>" +
       (w ? "<p>" + (sicher === "weiter" ? (warnt.length ? "<b class='warnt'>" + warnt.map((f) => fzeichen(wer(f))).join(", ") + (warnt.length === 1 ? " ist" : " sind") + " noch nicht so weit.</b> " : "") + "Das gilt sofort für alle und lässt sich nicht zurücknehmen. " : "") +
         "<button type='button' class='weiter'>" + (sicher === "weiter" ? "Ja, " + w : w) + "</button>" + (sicher === "weiter" ? " <button type='button' class='doch'>Doch nicht</button>" : "") + "</p>" : "") +
       (l.phase === "stich" && l.stich > 1 && sicher !== "weiter" ? "<p>" + (sicher === "los" ? "<b class='warnt'>Der freie Platz wird unter den Gleichstehenden ausgelost.</b> Die Runde endet damit sofort. <button type='button' class='los'>Ja, auslosen</button> <button type='button' class='doch'>Doch nicht</button>" : "Kommt ihr so nicht weiter? <button type='button' class='los'>Los entscheiden lassen</button>") + "</p>" : "") +
@@ -282,6 +283,18 @@ if (ADMIN) (function schauAdmin() {
     sagt.textContent = "Nur zum Anschauen, frei wählbar. Mit der laufenden Runde hat das nichts zu tun.";
     window.open(location.pathname + "?film=ende," + [a, b].concat([[a, b], [a, x], [b, x], [x, y]][i]).join(","), "_blank");
   }; });
+  // ---------- Wer ausgelost wurde (zum Testen, siehe taeter.sql) ----------
+  // Zugeklappt und erst beim Öffnen geholt. Nach jedem Laden wieder zu.
+  const spoiler = document.createElement("details"); spoiler.id = "admin-spoiler";
+  spoiler.innerHTML = "<summary>Spoiler: Wer ausgelost wurde</summary><p role='status'></p>";
+  stand.after(spoiler);
+  spoiler.ontoggle = async () => {
+    const p = spoiler.querySelector("p"); p.textContent = "";
+    if (!spoiler.open) return;
+    p.textContent = "Einen Moment …";
+    const t = await rufen("valentin_taeter", {});
+    if (spoiler.open) p.innerHTML = t ? "Runde " + t.runde + "<br>23:10, erster Trank: <b>" + FIGUREN[t.a].name + "</b><br>23:40, zweiter Trank: <b>" + FIGUREN[t.b].name + "</b>" : "Das hat gerade nicht geklappt.";
+  };
   const auf0 = new Set();
   setTimeout(standHolen, 1200);
   setInterval(() => { if (!sicher) standHolen(); }, 15000);
