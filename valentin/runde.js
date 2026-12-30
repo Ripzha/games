@@ -248,7 +248,7 @@ const blaettern = (n) => () => { rundeSeite += n; rundeMalen(); rundeBau.wurzel.
       kasten("Gemeinsamer Fund", false, l.funde.map((id) => "<b>" + FUNDE[id].titel + "</b>"), "Dein Partner hat denselben Fund.") +
       (l.funde.includes("tv") ? kasten("Euer Gewinn", false, ["<b>" + GEGENSTAENDE.headset.zeichen + " Zwei Headsets, für jeden von euch eines</b>", GEGENSTAENDE.headset.text]) : "") +
       kasten("Deine Erinnerung", true, l.akte.map(rSicher), "Du entscheidest, ob du davon erzählst.") +
-      kasten("Private Beobachtung", true, l.beob.map(rSicher), "Im Notizbuch kannst du sie mit der Gruppe teilen.") +
+      kasten("Private Beobachtung", true, l.beob.map(rSicher), "Im Notizbuch kannst du ankreuzen, ob du sie der Gruppe erzählst.") +
       (l.erste ? LOHN_HINWEIS : "") + "<p class='leise'>" + rundeFortschritt() + "</p>" +
       (l.voll ? '<p class="leise">' + (r.akte.length >= 3 * r.akt && r.akt < 3 ? "Du hast alle Erinnerungen für diesen Akt gesammelt. Du kannst weitere Funde suchen oder anderen Gästen bei ihren Rätseln helfen. Neue Erinnerungen gibt es im nächsten Akt." : "Aus diesem Akt hast du deine drei Erinnerungen schon. Neue gibt es mit den Rätseln aus dem nächsten.") + "</p>"
         : r.akte.length >= 9 ? '<p class="leise">Du hast alle neun Erinnerungen und neun Beobachtungen erhalten. Weitere Rätsel bringen dir weiterhin Funde und können anderen helfen.</p>' : "");
