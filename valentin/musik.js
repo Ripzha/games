@@ -20,6 +20,7 @@ let musik = null;                        // { k, summe, spieler: [{ ton, g }], j
 
 function musikZiel() {
   if (!musikWahl.an || RUHIG || ADMIN || document.visibilityState === "hidden") return 0;
+  if (typeof abspannOffen !== "undefined" && abspannOffen) return 0;      // da läuft das Lied einzeln
   if (film && film.kulisse || film && film.himmel || film && film.musikAn === false) return 0;      // Revier, Nacht und Mitternacht
   if (klavierOffen || ttOffen || automatOffen || labyrinthOffen) return 0;
   if (aufgabeOffen && MUSIK_STILL.includes(aufgabeWelche)) return 0;

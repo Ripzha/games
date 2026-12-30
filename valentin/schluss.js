@@ -7,8 +7,10 @@
 //    Eine richtig    Zwei Anrufe vom Polizeirevier, danach die Person, die
 //                    davongekommen ist, auf der Dachterrasse. Zu beiden
 //                    Verantwortlichen gibt es einen kurzen Rückblick.
-//    Keine richtig   Die zwei Unschuldigen in der Zelle, dann stossen die
-//                    beiden Verantwortlichen auf der Dachterrasse an.
+//    Keine richtig   Die zwei Unschuldigen in der Zelle, dann alle anderen
+//                    auf der Dachterrasse. Erst je ein Rückblick zu den beiden
+//                    Verantwortlichen, dann stossen sie an, ohne voneinander
+//                    zu wissen.
 //
 //    Regeln: Niemand gesteht, und die Figuren erfahren nichts voneinander.
 //    Nur wer zuschaut, sieht in den kurzen Rückblicken, wer es war. Warum
@@ -255,7 +257,7 @@ function schlussHilfe(f) {
   h.einblenden = function* (titel, zeile, dauer) { h.wo(""); h.schwarz.classList.remove("weg"); h.gross(titel, zeile); yield h.pause(dauer || 2.9); h.gross(""); yield h.pause(.5); };
   // Zeit und Ort zeigen, dann aufblenden. Die Angabe bleibt klein stehen.
   h.szene = function* (titel, zeile, rueck) { filmBau.classList.toggle("rueck", !!rueck); yield* h.einblenden(titel, zeile); h.wo((rueck ? "Rückblende · " : titel + " · ") + zeile); h.schwarz.classList.add("weg"); yield h.pause(.5); };
-  h.aufloesung = () => h.einblenden(RUECK_TITEL, RUECK_TEXT, 6.5);
+  h.aufloesung = () => h.einblenden(RUECK_TITEL, RUECK_TEXT, 4.8);
   // Einen Text sprechen, in Stücken und nacheinander
   h.sagt = function* (p, text, luft) {
     for (const t of schlussStuecke(text)) { filmSagt(p, t); yield h.pause(Math.max(1.7, .8 + t.length * .052, stimmDauer(p, t) + .9)); filmSagt(null, ""); yield h.pause(luft || .3); }
@@ -266,7 +268,7 @@ function schlussHilfe(f) {
   return h;
 }
 // Das hier sieht nur, wer zuschaut. Die Figuren erinnern sich dadurch an nichts.
-const RUECK_TITEL = "Was wirklich geschah", RUECK_TEXT = "Die folgende Rückblende zeigt dir als Spieler die Ereignisse. Deine Figur erhält dadurch keine neuen Erinnerungen.";
+const RUECK_TITEL = "Was wirklich geschah", RUECK_TEXT = "Das siehst nur du als Zuschauer. Die Figuren erfahren es nie.";
 const VNACHT = "Valentinsnacht", SPAETER = "Später am Abend", TERRASSE = "Dachterrasse des Château Le Baux";
 const lichtRueck = (raum) => lichtWarm(raum, "#f2b6c0");
 // Ganze Sätze, kurze zusammengefasst
@@ -452,21 +454,30 @@ function* filmAblaufTelefon(f) {
 }
 const SEKT = "rgba(244,212,120,.85)", WASSER = "rgba(190,226,248,.75)";
 const trinken = (g, u) => { g.kipp = Math.sin(Math.PI * Math.min(1, u * .85)); g.voll = .7 * (1 - u * .8); };
-const dachterrasse = (leute, kamera, zoom) => ({ raum: RAEUME.findIndex((r) => r.name === "Dachterrasse"), leute, kamera, zoom, nah: zoom, licht: lichtNacht, himmel: schlussHimmel });
+const dachterrasse = (leute, kamera, zoom) => ({ raum: RAEUME.findIndex((r) => r.name === "Dachterrasse"), leute, kamera, zoom, nah: zoom, licht: (r) => { lichtNacht(r); fokusMalen(r); }, himmel: schlussHimmel });
+// Um wen es geht, bleibt hell, der Rest wird dunkler. fokus ist eine Liste von Figuren.
+function fokusMalen(raum) {
+  const f = film; f.fokusStark = (f.fokusStark || 0) + ((f.fokus ? 1 : 0) - (f.fokusStark || 0)) * .06; if (f.fokus) f.fokusBei = f.fokus;
+  if (!f.fokusBei || f.fokusStark < .02) return;
+  const b = bereich(raum), l = f.fokusBei, x = b.x + b.b * l.reduce((n, p) => n + p.x, 0) / l.length / 100, h = b.h * .3, y = b.y + b.h * (raum.boden - 6.5) / 100 - h * .55, r = h * (l.length > 1 ? 1.15 : .72), g = stift.createRadialGradient(x, y, r * .72, x, y, r * 1.35);
+  g.addColorStop(0, "rgba(3,4,16,0)"); g.addColorStop(1, "rgba(3,4,16," + .72 * f.fokusStark + ")"); stift.fillStyle = g; stift.fillRect(b.x, b.y, b.b, b.h);
+}
 
 // ----------------------------------------------------------------------
 // Keine richtig: die Zelle, dann das Anstossen auf der Dachterrasse
 // ----------------------------------------------------------------------
 function filmAnstossen(paar, frei, danach) {
-  const [A, B] = paar.map((f, i) => Object.assign(filmPerson(f, i ? 56 : 78, 1), { hinten: 6.5 })), zelle = frei.length > 1;
+  // Auf der Terrasse sind alle, die noch frei sind. Namen haben nur die beiden, um die es geht.
+  const [A, B] = paar.map((f, i) => Object.assign(filmPerson(f, i ? 69 : 79, i ? 1 : -1), { hinten: 6.5 })), gaeste = Object.keys(FIGUREN).filter((f) => !paar.includes(f) && !frei.includes(f)).slice(0, 2).map((f, i) => Object.assign(filmPerson(f, i ? 86 : 62, i ? -1 : 1), { hinten: 6.5, name: "" })), zelle = frei.length > 1;
   if (zelle && schlussPaar("zelle", ...frei).steht !== frei[0]) frei = [frei[1], frei[0]];
   // Die erste geht auf und ab, die zweite sitzt auf der Pritsche. Die Plätze liegen so, dass kein Stab vor einem Gesicht steht.
-  const Z = zelle ? [Object.assign(filmPerson(frei[0], 44.9, 1), { satzBild: schlussSatz(frei[0], "ernst") }), Object.assign(filmPerson(frei[1], 20.4, 1), { sitzt: true, hinten: 26, wach: { dreh: -3, steht: 0 } })] : [], dach = dachterrasse([A, B], 74, 1.12);
-  filmAn(Object.assign({ A, B, Z, dach, bilder: schlussBilder(paar.concat(frei), ["haelt", "hebt"]).concat(schlussBilder(frei, ["beine", "sitzt", "schlaeft", "ernst", "klagt"]), SCHLUSS_NACHT, KULISSE.zelle.bild, KULISSE.zelle.vordergrundbild), ablauf: filmAblaufAnstossen, fertig: danach || (() => {}) },
+  const Z = zelle ? [Object.assign(filmPerson(frei[0], 44.9, 1), { satzBild: schlussSatz(frei[0], "ernst") }), Object.assign(filmPerson(frei[1], 20.4, 1), { sitzt: true, hinten: 26, wach: { dreh: -3, steht: 0 } })] : [], dach = dachterrasse([...gaeste, A, B], 74, 1.05);
+  filmAn(Object.assign({ A, B, Z, gaeste, dach, bilder: schlussBilder(Object.keys(FIGUREN), ["haelt", "hebt"]).concat(schlussBilder(frei, ["beine", "sitzt", "schlaeft", "ernst", "klagt"]), SCHLUSS_NACHT, KULISSE.zelle.bild, KULISSE.zelle.vordergrundbild), ablauf: filmAblaufAnstossen, fertig: danach || (() => {}) },
     zelle ? { raum: 0, leute: Z, kulisse: KULISSE.zelle, gross: 1.35, kamera: 42, nah: 1, zoom: 1.04 } : dach));
 }
 function* filmAblaufAnstossen(f) {
-  const h = schlussHilfe(f), { A, B, Z } = f, [ga, gb] = [[A, B], [B, A]].map(([p, q]) => ({ voll: .7, farbe: p.figur === "chase" && q.figur === "figur4" ? WASSER : SEKT }));      // da nimmt Delsyn Wasser
+  const h = schlussHilfe(f), { A, B, Z, gaeste } = f, dach = SPAETER + " · " + TERRASSE;
+  const glas = new Map([A, B, ...gaeste].map((p) => [p, { voll: .7, kipp: 0, farbe: WASSER }])), halten = (wie, ...l) => l.forEach((p) => schlussHalten(p, wie, dingGlas(glas.get(p))));
   yield h.bereit();
   if (Z.length) {
     yield* h.szene(SPAETER, "Polizeirevier");
@@ -481,20 +492,28 @@ function* filmAblaufAnstossen(f) {
     }
     geht.ziel = 51.5; yield h.pause(1.1); yield* h.dunkel(f.dach);
   }
-  schlussHalten(A, "haelt", dingGlas(ga));
-  yield* h.szene(SPAETER, TERRASSE); schlussTon("nacht"); yield h.pause(.6);
-  B.ziel = 70; yield h.da(B); A.blickt = -1; schlussHalten(B, "haelt", dingGlas(gb)); f.zoom = 1.4; yield h.pause(.5);
-  // Ein unverfängliches Gespräch. Keiner weiss, dass der andere auch beteiligt war.
+  halten("haelt", A, B, ...gaeste);
+  yield* h.szene(SPAETER, TERRASSE); schlussTon("nacht"); yield h.pause(1);
+  // Alle trinken noch einmal, diesmal Wasser
+  halten("hebt", A, B, ...gaeste); yield h.pause(.4);
+  yield h.ueber(1.5, (u) => glas.forEach((g) => { g.kipp = Math.sin(Math.PI * Math.min(1, u * .85)) * .8; g.voll = .7 - .25 * u; }));
+  glas.forEach((g) => { g.kipp = 0; }); halten("haelt", A, B, ...gaeste); yield h.pause(.5);
+  // Zuerst einzeln: Jeder schaut für sich weg, dann sieht man, was er getan hat
+  for (const [p, zweite] of [[A, false], [B, true]]) {
+    f.fokus = [p]; f.kamera = p.x; f.zoom = 1.8; yield h.pause(1); p.blickt = p === A ? 1 : -1; yield h.pause(1);
+    yield* schlussRueckblick(f, h, p.figur, zweite);
+    yield* h.blitz(Object.assign(f.dach, { kamera: p.x, nah: 1.7, zoom: 1.7 })); h.wo(dach); yield h.pause(.8);
+  }
+  // Jetzt wissen es die Zuschauer, die beiden aber nicht voneinander
+  f.fokus = [A, B]; f.kamera = 74; f.zoom = 1.35; yield h.pause(.5); A.blickt = -1; B.blickt = 1; yield h.pause(.4);
+  h.gross("Keiner weiss vom anderen", ""); yield h.pause(3); h.gross(""); yield h.pause(.5);
   for (const [wer, satz] of schlussPaar("terrasse", A.figur, B.figur)) yield* h.sagt(A.figur === wer ? A : B, satz);
-  schlussHalten(A, "hebt", dingGlas(ga)); schlussHalten(B, "hebt", dingGlas(gb)); yield h.pause(.5);
-  yield* schlussRueckblick(f, h, A.figur, false);
-  yield* schlussRueckblick(f, h, B.figur, true);
-  yield* h.blitz(Object.assign(f.dach, { nah: 1.45, zoom: 1.45 })); h.wo(SPAETER + " · " + TERRASSE);
-  A.ziel = 77.2; B.ziel = 70.8; yield h.da(A, B); A.blickt = -1; B.blickt = 1; f.kling = f.uhr; schlussTon("glas");
+  halten("hebt", A, B); f.zoom = 1.5; A.ziel = 77.2; B.ziel = 70.8; yield h.da(A, B); A.blickt = -1; B.blickt = 1; yield h.pause(.3); f.kling = f.uhr; schlussTon("glas");
   yield h.pause(1.1);
-  yield h.ueber(1.5, (u) => [ga, gb].forEach((g) => trinken(g, u)));
-  ga.kipp = gb.kipp = 0; schlussHalten(A, "haelt", dingGlas(ga)); schlussHalten(B, "haelt", dingGlas(gb));
-  f.zoom = 1.15; yield h.pause(1.8);
+  const [ga, gb] = [glas.get(A), glas.get(B)];
+  yield h.ueber(1.5, (u) => [ga, gb].forEach((g) => { g.kipp = Math.sin(Math.PI * Math.min(1, u * .85)); g.voll = .45 * (1 - u * .8); }));
+  ga.kipp = gb.kipp = 0; halten("haelt", A, B);
+  f.fokus = null; f.zoom = 1.05; yield h.pause(2.2);
   yield* h.dunkel();
 }
 // Der kleine Stern, wenn die Gläser sich berühren

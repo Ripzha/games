@@ -275,9 +275,10 @@ if (ADMIN) (function schauAdmin() {
   // Öffnet ein eigenes Fenster und hat mit der laufenden Runde nichts zu tun
   const probe = document.createElement("div"); probe.id = "admin-szenen";
   probe.innerHTML = "<h2>Schlussszenen ansehen</h2><p>" + ["Erster Trank", "Zweiter Trank", "Unschuldig 1", "Unschuldig 2"].map((t, i) => "<label>" + t + " <select>" + Object.keys(FIGUREN).map((f, j) => "<option value='" + f + "'" + (i === j ? " selected" : "") + ">" + FIGUREN[f].name + "</option>").join("") + "</select></label>").join("") + "</p><p>" +
-    ["Beide richtig", "Eine richtig (erster Trank)", "Eine richtig (zweiter Trank)", "Keine richtig"].map((t) => "<button type='button'>" + t + "</button>").join(" ") + "</p><p class='leise' role='status'>Nur zum Anschauen, frei wählbar. Mit der laufenden Runde hat das nichts zu tun.</p>";
+    ["Beide richtig", "Eine richtig (erster Trank)", "Eine richtig (zweiter Trank)", "Keine richtig", "Abspann"].map((t) => "<button type='button'>" + t + "</button>").join(" ") + "</p><p class='leise' role='status'>Nur zum Anschauen, frei wählbar. Mit der laufenden Runde hat das nichts zu tun.</p>";
   stand.after(probe);
   probe.querySelectorAll("button").forEach((k, i) => { k.onclick = () => {
+    if (i === 4) { window.open(location.pathname + "?abspann", "_blank"); return; }
     const [a, b, x, y] = [...probe.querySelectorAll("select")].map((s) => s.value), sagt = probe.querySelector(".leise");
     if (new Set([a, b, x, y]).size < 4) { sagt.textContent = "Wähle vier verschiedene Figuren."; return; }
     sagt.textContent = "Nur zum Anschauen, frei wählbar. Mit der laufenden Runde hat das nichts zu tun.";
