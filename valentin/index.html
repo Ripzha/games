@@ -1675,7 +1675,7 @@ function malen(untaetig) {
       stift.restore(); return;
     }
     hintergrundMalen(raum);
-    if (raum.wirt) wirtMalen(raum, i === raumNr);
+    if (raum.wirt && !(film && film.gestern)) wirtMalen(raum, i === raumNr);
     if (i === raumNr && !film && !ADMIN) figurMalen(raum);
     vordergrundMalen(raum);
     if (typeof andenkenMalen === "function") andenkenMalen(raum, true);
@@ -3253,7 +3253,7 @@ function netzFigurMalen(a, raum, schrittDazu) {
   if (a.wach) { wachMalen(a, raum); return; }     // liegt oder steht gerade auf, siehe film.js
   const satz = a.satzBild || FIGUREN[a.figur] || FIGUREN[MEINE_FIGUR];
   const f = bereich(raum);
-  const h = f.h * (FIGURHOEHE / 100) * ((satz && satz.groesse) || 1);
+  const h = f.h * (FIGURHOEHE / 100) * ((satz && satz.groesse) || 1) * (film && film.gross || 1);
   const x = f.x + f.b * (a.x / 100);
   const boden = f.y + f.h * ((raum.boden - (a.hinten || 0)) / 100);
   const hoch = a.hoch || 0;
@@ -3274,6 +3274,7 @@ function netzFigurMalen(a, raum, schrittDazu) {
     stift.save();
     stift.translate(x, y);
     if (a.blickt > 0) stift.scale(-1, 1);
+    if (film && a.satz && a.tippt < a.satz.length) stift.scale(1, 1 + .008 * Math.sin(film.uhr * 9));      // wippt beim Reden ein wenig
     stift.drawImage(bild, -satz.anker * b, -h, b, h);
     stift.restore();
   } else {
@@ -3294,7 +3295,7 @@ function netzFigurMalen(a, raum, schrittDazu) {
   stift.font = Math.round(Math.max(h * 0.10, ADMIN ? 12 * (window.devicePixelRatio || 1) / massstabMerk : 0)) + "px -apple-system, sans-serif";
   stift.textAlign = "center";
   stift.fillStyle = "rgba(237,230,214,0.78)";
-  stift.fillText(a.name || "", x, y - h * kopfHoehe - h * 0.03);
+  if (!(film && (film.licht || film.gross > 1))) stift.fillText(a.name || "", x, y - h * kopfHoehe - h * 0.03);     // sonst in filmObendrauf
 
   // Sprechblase, nur wenn man in Hörweite ist
   if (!film && a.satz && Date.now() < a.satzBis &&
@@ -3304,7 +3305,7 @@ function netzFigurMalen(a, raum, schrittDazu) {
 }
 
 // raumBreit: Der Raum ist zugeschnitten. Die Blase bleibt darum in ihm und im Bild.
-function netzBlaseMalen(text, x, y, h, raumBreit) {
+function netzBlaseMalen(text, x, y, h, raumBreit, bis) {
   // In einer Szene soll man den Satz auch auf dem Handy lesen können
   const groesse = film ? Math.max(h * 0.11 / Math.sqrt(film.nah || 1), 12 * (window.devicePixelRatio || 1)) : ADMIN ? Math.max(h * .1, 12 * (window.devicePixelRatio || 1) / massstabMerk) : h * 0.1;
   stift.font = groesse + "px -apple-system, sans-serif";
@@ -3327,7 +3328,11 @@ function netzBlaseMalen(text, x, y, h, raumBreit) {
   stift.fill(); stift.stroke();
   stift.fillStyle = film ? "#f3ead6" : "#ded6c2";
   stift.textAlign = "center";
-  zeilen.forEach((z, i) => stift.fillText(z, bx + bw / 2, by + ph + groesse * 0.85 + i * hoch, breite));
+  if (bis === undefined) return zeilen.forEach((z, i) => stift.fillText(z, bx + bw / 2, by + ph + groesse * 0.85 + i * hoch, breite));
+  // In einer Szene wird getippt. Die Blase hat von Anfang an ihre Grösse, damit nichts springt.
+  stift.textAlign = "left";
+  let rest = bis;
+  zeilen.forEach((z, i) => { if (rest > 0) stift.fillText(z.slice(0, rest), bx + bw / 2 - stift.measureText(z).width / 2, by + ph + groesse * 0.85 + i * hoch); rest -= z.length + 1; });
 }
 
 // Jeder Raum wird in sein eigenes Koordinatensystem verschoben und
@@ -3340,10 +3345,14 @@ function netzAndereImRaum(raum) {
 // In einer Szene kommt zuletzt das Licht und darüber die Sprechblase, damit niemand davorsteht
 function filmObendrauf(raum) {
   if (film.licht) { film.licht(raum); if (film.kling) klingMalen(raum); }
-  andereJetzt.filter((a) => a.satz).forEach((a) => {
-    const f = bereich(raum), h = f.h * (FIGURHOEHE / 100) * 1.184;
-    netzBlaseMalen(a.satz, f.x + f.b * a.x / 100, f.y + f.h * (raum.boden - (a.hinten || 0)) / 100 - h * ((a.satzBild || {}).oben || 1) - h * 0.14, h);
+  const f = bereich(raum), h = f.h * (FIGURHOEHE / 100) * 1.184, kopf = (a) => f.y + f.h * (raum.boden - (a.hinten || 0)) / 100 - h * (film.gross || 1) * ((a.satzBild || FIGUREN[a.figur] || {}).oben || 1);
+  // Mit eigenem Licht kommen die Namen erst danach, sonst wären sie kaum zu lesen
+  if (film.licht || film.gross > 1) andereJetzt.filter((a) => a.name && !a.wach).forEach((a) => {
+    stift.font = Math.round(Math.max(h * .1 / Math.sqrt(film.nah || 1), 10 * (window.devicePixelRatio || 1))) + "px -apple-system, sans-serif"; stift.textAlign = "center"; stift.lineJoin = "round";
+    stift.lineWidth = h * .022; stift.strokeStyle = "rgba(12,8,6,.85)"; stift.fillStyle = "#f3ead6";
+    stift.strokeText(a.name, f.x + f.b * a.x / 100, kopf(a) - h * .03); stift.fillText(a.name, f.x + f.b * a.x / 100, kopf(a) - h * .03);
   });
+  andereJetzt.filter((a) => a.satz).forEach((a) => netzBlaseMalen(a.satz, f.x + f.b * a.x / 100, kopf(a) - h * 0.17, h, undefined, a.tippt));
 }
 
 // ----------------------------------------------------------------------

@@ -20,6 +20,7 @@ let musik = null;                        // { k, summe, spieler: [{ ton, g }], j
 
 function musikZiel() {
   if (!musikWahl.an || RUHIG || ADMIN || document.visibilityState === "hidden") return 0;
+  if (film && film.kulisse || film && film.himmel || film && film.musikAn === false) return 0;      // Revier, Nacht und Mitternacht
   if (klavierOffen || ttOffen || automatOffen || labyrinthOffen) return 0;
   if (aufgabeOffen && MUSIK_STILL.includes(aufgabeWelche)) return 0;
   return Math.pow(musikWahl.laut / 100, 2) * (aufgabeOffen ? MUSIK_RAETSEL : 1);
@@ -73,7 +74,7 @@ function einstellungen() {
   Object.keys(tasten).forEach((t) => (tasten[t] = false));
   const t = document.getElementById("tafel"), regler = (k, name, min) => '<label class="regler"><span>' + name + '</span><input type="range" data-k="' + k + '" min="' + min + '" max="100" step="5"><b></b></label>';
   t.innerHTML = '<h2>Einstellungen</h2><p class="tag">Dein Gamertag <b></b> <button type="button">Ändern</button></p><div class="musik"><label><input type="checkbox"> Musik im Haus</label>' +
-    regler("laut", "Musik", 5) + regler("schritte", "Schritte", 0) + regler("raetsel", "Töne in Rätseln", 20) +
+    regler("laut", "Musik", 5) + regler("schritte", "Schritte", 0) + regler("raetsel", "Rätsel und Stimmen", 20) +
     '<label><input type="checkbox" class="bewegt"> Licht, Feuer und Blätter bewegen sich</label></div><p class="leise"></p>';
   const an = t.querySelector("[type=checkbox]"), alle = [...t.querySelectorAll("[type=range]")], bewegt = t.querySelector(".bewegt"), sagt = t.querySelector(".leise");
   t.querySelector(".tag b").textContent = meinName();
@@ -101,7 +102,7 @@ function einstellungen() {
     border: 1px solid #332f24; border-radius: 9px; cursor: pointer; } #einstellungen:hover { color: #f0c173; border-color: #5a4a1c; } #einstellungen svg { display: block; width: 20px; height: 20px; }
   #tafel .tag b { margin: 0 10px 0 6px; font-weight: 500; color: #f0c173; } #tafel .tag button { padding: 5px 12px; font-size: 13px; }
   #tafel .musik { margin: 4px 0 14px; } #tafel .musik label { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 15px; color: #ded6c2; cursor: pointer; }
-  #tafel .musik .regler span { width: 112px; }
+  #tafel .musik .regler span { width: 142px; }
   #tafel .musik input { accent-color: #f0c173; } #tafel .musik [type=checkbox] { width: 18px; height: 18px; } #tafel .musik [type=range] { flex: 1; min-width: 0; height: 26px; }
   #tafel .musik b { width: 48px; text-align: right; font-weight: 500; color: #f0c173; } #tafel .leise { font-size: 13px; color: #a39b8a; }`;
   document.head.appendChild(s);

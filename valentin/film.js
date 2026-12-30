@@ -51,10 +51,11 @@ function filmBauen() {
   #film .unten { position: absolute; left: 0; right: 0; bottom: 0; height: 3.5%; background: #050404; }
   #film .schwarz { position: absolute; inset: 0; background: #050404; opacity: 1; transition: opacity .7s; pointer-events: none; }
   #film .schwarz.weg { opacity: 0; }
-  #film .titel { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); padding: 7px 18px; background: rgba(10,7,5,.72); color: #ffe2a0; border-radius: 6px; font: 17px Georgia, serif; text-align: center; opacity: 0; transition: opacity .5s; pointer-events: none; }
+  #film .schwarz.rosa { background: #a85d73; transition: opacity .28s; }
+  #film .titel { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: 94%; padding: 7px 18px; background: rgba(10,7,5,.72); color: #ffe2a0; border-radius: 6px; font: 17px Georgia, serif; text-align: center; opacity: 0; transition: opacity .5s; pointer-events: none; }
   #film .titel.da { opacity: 1; }
   #film button { position: absolute; right: 14px; top: 12px; padding: 8px 14px; background: rgba(16,14,11,.82); color: #ded6c2; border: 1px solid #5a4a1c; border-radius: 8px; font: 14px sans-serif; cursor: pointer; }
-  @media (max-width: 640px) { #film button { right: 4px; top: 4px; padding: 3px 7px; font-size: 11px; } }`;
+  @media (max-width: 640px) { #film button { right: 4px; top: auto; bottom: 9%; padding: 3px 7px; font-size: 11px; } #film .titel { top: 12%; padding: 4px 10px; font-size: 13px; } }`;
   document.head.appendChild(s);
   filmBau = document.createElement("div");
   filmBau.id = "film";
@@ -78,11 +79,25 @@ function filmAn(f) {
   offenerPunkt = { film: true };
   filmSagt(null, "");
   const s = filmBau.querySelector(".schwarz");
-  s.style.transition = "none"; s.classList.remove("weg"); void s.offsetWidth; s.style.transition = "";
+  s.style.transition = "none"; s.classList.remove("weg", "rosa"); void s.offsetWidth; s.style.transition = "";
   document.getElementById("buehne").classList.add("film");
-  blendZiel = null; blenden = 0; weite = 0; raumNr = f.raum || 0; figur.x = f.kamera;
+  blendZiel = null; blenden = 0; weite = 0;
+  filmOrt(f, { raum: f.raum || 0, kulisse: f.kulisse });
   filmBau.querySelector(".titel").classList.remove("da");
 }
+
+// Wechselt mitten in einer Szene den Ort. o kann alles enthalten, was filmAn
+// kennt. Eine Kulisse ist ein Bild, das es im Haus nicht gibt: Sie steht so
+// lange an der Stelle des Raums und verschwindet mit dem nächsten Wechsel.
+function filmOrt(f, o) {
+  filmKulisseWeg(f);
+  if (o.leute) Object.assign(f, { licht: null, himmel: null, gestern: false, gross: 1 });
+  Object.assign(f, o);
+  if (o.kulisse) { f.statt = [f.raum, RAEUME[f.raum]]; RAEUME[f.raum] = Object.assign({ etage: RAEUME[f.raum].etage, spalte: RAEUME[f.raum].spalte, punkte: [] }, o.kulisse); }
+  f.leute.forEach((p) => { p.raum = f.raum; });
+  raumNr = f.raum; figur.x = f.kamera;
+}
+function filmKulisseWeg(f) { if (f.statt) { RAEUME[f.statt[0]] = f.statt[1]; f.statt = null; } }
 
 function filmVerhaftung(beschuldigt, danach) {
   const paar = beschuldigt.filter((f) => FIGUREN[f]).slice(0, 2), rest = Object.keys(FIGUREN).filter((f) => !paar.includes(f));
@@ -100,6 +115,7 @@ function filmVerhaftung(beschuldigt, danach) {
 function filmEnde() {
   if (!film) return;
   const f = film;
+  filmKulisseWeg(f);
   film = null;
   raumNr = f.vorher.raumNr; figur.x = f.vorher.x; figur.blickt = f.vorher.blickt;
   document.getElementById("buehne").classList.remove("film");
@@ -108,7 +124,45 @@ function filmEnde() {
   f.fertig();
 }
 // Sprechblasen wie bei den Spielern. Es redet immer nur einer.
-function filmSagt(wer, satz) { film.leute.forEach((p) => { p.satz = p === wer ? satz : ""; p.satzBis = Infinity; }); }
+function filmSagt(wer, satz) { film.leute.forEach((p) => { p.satz = p === wer ? satz : ""; p.satzBis = Infinity; p.tippt = 0; p.tippAb = film.uhr; }); }
+
+// ----------------------------------------------------------------------
+// Die Stimmen, wie im Osterspiel: Der Satz erscheint Buchstabe für
+// Buchstabe, und jeder Buchstabe ist ein kurzer Ton. hoehe ist der Grundton
+// in Hertz, streu die zufällige Abweichung, tempo die Sekunden je Buchstabe.
+// ----------------------------------------------------------------------
+const STIMMEN = {
+  chase: { hoehe: 165, streu: 30, tempo: .03, form: "triangle", laenge: .06 },
+  logan: { hoehe: 118, streu: 24, tempo: .031, form: "sawtooth", laenge: .07 },
+  figur3: { hoehe: 330, streu: 60, tempo: .026, form: "triangle", laenge: .055 },
+  figur4: { hoehe: 196, streu: 48, tempo: .027, form: "triangle", laenge: .055 },
+  figur5: { hoehe: 288, streu: 46, tempo: .029, form: "triangle", laenge: .06 },
+  figur6: { hoehe: 246, streu: 34, tempo: .032, form: "sawtooth", laenge: .07 },
+  zero: { hoehe: 132, streu: 16, tempo: .03, form: "triangle", laenge: .06 },
+  secco: { hoehe: 178, streu: 22, tempo: .028, form: "square", laenge: .045 }
+};
+const STIMME_LAUT = .06;
+let stimmKlang = null;
+function stimmTon(s) {
+  if (RUHIG || typeof musikWahl === "undefined") return;
+  try {
+    const k = stimmKlang = stimmKlang || new (window.AudioContext || window.webkitAudioContext)();
+    if (k.state !== "running") { k.resume().catch(() => {}); return; }          // sonst käme später alles auf einmal
+    const o = k.createOscillator(), g = k.createGain(), f = k.createBiquadFilter(), t = k.currentTime;
+    f.type = "lowpass"; f.frequency.value = 1500; o.type = s.form; o.frequency.value = s.hoehe + (Math.random() * 2 - 1) * s.streu;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, STIMME_LAUT * musikWahl.raetsel / 100 * (s.form === "triangle" ? 1 : .55)), t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + s.laenge);
+    o.connect(f); f.connect(g); g.connect(k.destination); o.start(t); o.stop(t + s.laenge + .02);
+  } catch (e) {}
+}
+const stimmeVon = (p) => STIMMEN[p.detective || p.figur] || STIMMEN.chase;
+const stimmPause = (s, c) => s.tempo * (/[.,!?…]/.test(c) ? 5 : /\s/.test(c) ? .6 : 1);
+const stimmDauer = (p, text) => [...text].reduce((n, c) => n + stimmPause(stimmeVon(p), c), 0);
+function stimmSchritt(p, uhr) {
+  if (!p.satz || p.tippt >= p.satz.length) return;
+  const s = stimmeVon(p); let klingt = false;
+  while (p.tippt < p.satz.length && p.tippAb <= uhr) { const c = p.satz[p.tippt++]; p.tippAb += stimmPause(s, c); if (/[^\s.,!?…’'«»]/.test(c)) klingt = true; }
+  if (klingt) stimmTon(s);
+}
 
 // Der Ablauf. Jedes yield sagt, worauf gewartet wird.
 function* filmAblauf(f) {
@@ -156,6 +210,7 @@ function filmSchritt(zeit) {
   f.leute.forEach((p) => {
     const weg = p.ziel - p.x, n = FILM_TEMPO * zeit / breite * 100;
     if (Math.abs(weg) > .001) { p.blickt = weg > 0 ? 1 : -1; p.x += Math.abs(weg) <= n ? weg : n * p.blickt; p.schritt += 15 * zeit; }
+    stimmSchritt(p, f.uhr);
     if (p.faellt) schlussFallen(p, f.uhr);
     else if (p.wach) p.wach = wachHaltung(p.regt === undefined ? -1 : f.uhr - p.regt, f.uhr + p.x);
     if (p.detective) { const d = DETECTIVES[p.detective]; p.satzBild = p.fuehrt ? d.fuehrt : p.blickt > 0 ? d.rechts : d.links; }
@@ -253,5 +308,5 @@ function* filmAblaufAufwachen(f) {
 
 (function filmProbe() {
   const p = new URLSearchParams(location.search).get("film");
-  if (p) setTimeout(() => (p === "aufwachen" ? filmAufwachen() : p.startsWith("rueckblende,") ? filmRueckblende(p.split(",").slice(1)) : p.startsWith("anstossen,") ? filmAnstossen(p.split(",").slice(1)) : filmVerhaftung(p.split(","))), 800);
+  if (p) setTimeout(() => (p === "aufwachen" ? filmAufwachen() : p.startsWith("ende,") ? schlussFilm(...p.split(",").slice(1, 3), p.split(",").slice(3)) : filmVerhaftung(p.split(","))), 800);
 })();

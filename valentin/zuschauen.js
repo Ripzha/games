@@ -167,12 +167,14 @@ if (ADMIN) (function schauAdmin() {
   #admin-maus { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid #f0c173; border-radius: 50%; background: rgba(240,193,115,.25); display: none; pointer-events: none; transition: left .15s, top .15s; }
   #admin-tor { max-width: 380px; margin: 60px auto; padding: 22px 24px; background: #131210; border: 1px solid #5a4a1c; border-radius: 12px; } #admin-tor h2 { margin: 0 0 6px; font-size: 19px; font-weight: 500; color: #f0c173; }
   #admin-tor p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; } #admin-tor input { width: 100%; margin: 0 0 10px; padding: 9px 11px; background: #0c0b09; color: #ded6c2; border: 1px solid #3a352c; border-radius: 7px; font: 16px sans-serif; } #admin-tor .sagt { color: #e8907a; min-height: 20px; margin: 0; }
+  #admin-szenen { margin: 22px 0 0; font-size: 14px; color: #ded6c2; } #admin-szenen h2 { margin: 0 0 8px; font-size: 17px; font-weight: 500; color: #f0c173; } #admin-szenen p { margin: 0 0 10px; } #admin-szenen label { display: inline-block; margin: 0 16px 6px 0; }
+  #admin-szenen select { padding: 5px 8px; background: #131210; color: #ded6c2; border: 1px solid #3a352c; border-radius: 6px; font: inherit; } #admin-szenen button { padding: 7px 14px; margin: 0 4px 6px 0; background: #1f1a10; color: #f0c173; border: 1px solid #5a4a1c; border-radius: 6px; font: inherit; cursor: pointer; } #admin-szenen .leise { color: #a39b8a; }
   #admin-stand { margin: 16px 0 0; font-size: 14px; color: #ded6c2; } #admin-stand h2 { margin: 0 0 8px; font-size: 17px; font-weight: 500; color: #f0c173; } #admin-stand .tab { overflow-x: auto; }
   #admin-stand table { width: 100%; border-collapse: collapse; } #admin-stand th { padding: 6px 10px; text-align: left; font-size: 12px; font-weight: 500; color: #a39b8a; } #admin-stand td { padding: 8px 10px; border-top: 1px solid #262218; vertical-align: top; }
   #admin-stand td b { font-weight: 500; color: #f0c173; } #admin-stand .frei td, #admin-stand .frei b, #admin-stand .spaeter { color: #7d766a; } #admin-stand .ja { color: #8fd49a; } #admin-stand .nein { color: #e8b07a; }
   #admin-stand summary { cursor: pointer; } #admin-stand details p { max-width: 380px; margin: 6px 0; font-size: 13px; line-height: 1.45; } #admin-stand details i { font-style: normal; color: #a39b8a; } #admin-stand .leise { font-size: 13px; color: #a39b8a; } #admin-stand .rand { margin-top: 22px; padding-top: 14px; border-top: 1px solid #262218; } #admin-stand .warnt { color: #e8907a; font-weight: 500; }
   #admin-stand button { padding: 4px 10px; background: transparent; color: #a39b8a; border: 1px solid #3a352c; border-radius: 6px; font: inherit; font-size: 13px; cursor: pointer; } #admin-stand .weiter { padding: 8px 16px; background: #3a2f12; color: #f0c173; border-color: #5a4a1c; font-size: 14px; }
-  body.zu #admin-stand, body.zu #buehne, body.zu #admin-leute, body.zu #admin-schau { display: none; }
+  body.zu #admin-stand, body.zu #admin-szenen, body.zu #buehne, body.zu #admin-leute, body.zu #admin-schau { display: none; }
   @media (max-width: 760px) { #admin-leute { grid-template-columns: repeat(3, minmax(0, 1fr)); } }`;
   document.head.appendChild(s);
   document.body.classList.add("admin");
@@ -188,7 +190,7 @@ if (ADMIN) (function schauAdmin() {
   // Hier läuft keine Figur, also hört das Haus auf keine Taste
   ["keydown", "keyup"].forEach((art) => addEventListener(art, (e) => {
     if (art === "keydown" && e.key === "Escape") zu();
-    if (!e.target.closest || !e.target.closest("#admin-tor, #admin-stand")) e.stopImmediatePropagation();
+    if (!e.target.closest || !e.target.closest("#admin-tor, #admin-stand, #admin-szenen")) e.stopImmediatePropagation();
   }, true));
 
   // ---------- Wer ist gerade wo ----------
@@ -267,6 +269,18 @@ if (ADMIN) (function schauAdmin() {
       await standHolen(); if (lage0) standMalen();
     }; });
   }
+  // ---------- Die drei Schlussszenen zur Probe ----------
+  // Öffnet ein eigenes Fenster und hat mit der laufenden Runde nichts zu tun
+  const probe = document.createElement("div"); probe.id = "admin-szenen";
+  probe.innerHTML = "<h2>Schlussszenen ansehen</h2><p>" + ["Erster Trank", "Zweiter Trank", "Unschuldig 1", "Unschuldig 2"].map((t, i) => "<label>" + t + " <select>" + Object.keys(FIGUREN).map((f, j) => "<option value='" + f + "'" + (i === j ? " selected" : "") + ">" + FIGUREN[f].name + "</option>").join("") + "</select></label>").join("") + "</p><p>" +
+    ["Beide richtig", "Eine richtig (erster Trank)", "Eine richtig (zweiter Trank)", "Keine richtig"].map((t) => "<button type='button'>" + t + "</button>").join(" ") + "</p><p class='leise' role='status'>Nur zum Anschauen, frei wählbar. Mit der laufenden Runde hat das nichts zu tun.</p>";
+  stand.after(probe);
+  probe.querySelectorAll("button").forEach((k, i) => { k.onclick = () => {
+    const [a, b, x, y] = [...probe.querySelectorAll("select")].map((s) => s.value), sagt = probe.querySelector(".leise");
+    if (new Set([a, b, x, y]).size < 4) { sagt.textContent = "Wähle vier verschiedene Figuren."; return; }
+    sagt.textContent = "Nur zum Anschauen, frei wählbar. Mit der laufenden Runde hat das nichts zu tun.";
+    window.open(location.pathname + "?film=ende," + [a, b].concat([[a, b], [a, x], [b, x], [x, y]][i]).join(","), "_blank");
+  }; });
   const auf0 = new Set();
   setTimeout(standHolen, 1200);
   setInterval(() => { if (!sicher) standHolen(); }, 15000);

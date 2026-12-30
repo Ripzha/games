@@ -301,7 +301,7 @@ const blaettern = (n) => () => { rundeSeite += n; rundeMalen(); rundeBau.wurzel.
     });
   }
   rundeKnoepfe([
-    schlussDa() && [schlussWar() ? "Szene nochmals ansehen" : SCHLUSS_KNOPF[r.ende.treffer], schlussZeigen, schlussWar()],
+    schlussDa() && [schlussWar() ? "Szene nochmals ansehen" : "Weiter", schlussZeigen, schlussWar()],
     r.wahl && [r.wahl.plaetze === 1 ? "Stimme abgeben" : "Stimmen abgeben", rundeStimme, false, rundeWahl.length !== r.wahl.plaetze],
     r.wahl && ["Notizbuch · N", rundeNachschlagen, true],
     r.phase !== "ende" && [partnerLust ? "Für ein Rätsel verfügbar ✓" : "Ich bin für ein Rätsel verfügbar", () => { partnerLust = !partnerLust; rundeMalen(); }, true],
