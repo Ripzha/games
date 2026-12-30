@@ -3,7 +3,8 @@
 //
 //    Der Text läuft hoch, dahinter wechseln Bilder aus der Entstehung,
 //    der Reihe nach vom ersten Klotz im Salon bis zum fertigen Haus. Dazu
-//    läuft das Lied des Hauses einmal ganz durch.
+//    läuft der Kanon aus dem Klavierspiel in grosser Besetzung: Lilly fängt
+//    allein am Flügel an, am Schluss spielt ein ganzes Orchester.
 //
 //    Den Text ändert man in ABSPANN: gross, abteilung, titel, zeile, klein
 //    und luft. Die Bilder liegen nummeriert in bilder/abspann.
@@ -94,7 +95,7 @@ const ABSPANN = [
 const ABSPANN_BILDER = ["klotz", "leere-kaesten", "klotz-gross", "haus-mit-burg", "raeume1", "raeume2", "raeume3", "raeume4", "erste-figur", "zaun", "labyrinth-nackt", "labyrinth-kaputt", "labyrinth", "figurenwahl-kloetze",
   "barkeeper", "barkeeper-im-salon", "quiz", "raster", "drauf", "augen", "logan", "gerda", "valentin", "maryama", "veronika", "delsyn", "alle-im-spielzimmer", "raetsel1", "raetsel2", "treppen", "notizbuch",
   "zero-secco", "aufwachen", "souvenirs", "revier", "lilly", "lilly-spielt", "schluss"].map((n, i) => "bilder/abspann/" + String(i + 1).padStart(2, "0") + "-" + n + ".webp");
-const ABSPANN_DAUER = 238, ABSPANN_SCHLUSS = 16;         // Sekunden: das Lied dauert 240, so lange steht das letzte Bild mindestens
+const ABSPANN_DAUER = 238, ABSPANN_SCHLUSS = 16;         // Sekunden: das Stück dauert 236, so lange steht das letzte Bild mindestens
 let abspannBau = null, abspannOffen = false, abspannUhren = [], abspannTon = null, abspannDanach = null;
 
 function abspannAuf(danach) {
@@ -141,14 +142,14 @@ function abspannAuf(danach) {
     if (n >= ABSPANN_BILDER.length) clearInterval(uhr);
   };
   const uhr = setInterval(zeigen, takt); zeigen();
-  // Die Rolle läuft so lange wie das Lied
+  // Die Rolle läuft so lange wie das Stück
   const hoehe = abspannBau.clientHeight;
   rolle.style.transition = "none"; rolle.style.transform = "translateY(" + hoehe * .4 + "px)"; void rolle.offsetHeight;
   rolle.style.transition = "transform " + (ABSPANN_DAUER - 6) + "s linear"; rolle.style.transform = "translateY(" + -rolle.scrollHeight + "px)";
   abspannUhren = [uhr, setTimeout(() => { abspannBau.querySelector(".nacht").classList.add("da"); abspannLeiser(6); }, (ABSPANN_DAUER - 7) * 1000), setTimeout(abspannZu, ABSPANN_DAUER * 1000)];
-  // Das Lied des Hauses, einmal von vorn. Es hängt am Regler «Musik».
+  // Der grosse Kanon, einmal von vorn. Er hängt am Regler «Musik».
   if (musikWahl.an && !RUHIG) {
-    const t = abspannTon = new Audio(MUSIK_DATEI), ziel = Math.min(1, musikWahl.laut / 100 * .9);
+    const t = abspannTon = new Audio("ton/kanon-gross.mp3"), ziel = Math.min(1, musikWahl.laut / 100 * .9);
     t.volume = ziel;
     const nochmal = () => { if (abspannTon === t && t.paused) t.play().catch(() => {}); };
     t.play().catch(() => addEventListener("pointerdown", nochmal, { once: true }));
