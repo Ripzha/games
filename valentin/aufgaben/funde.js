@@ -89,7 +89,7 @@ var FUNDE = {
     gut: "Die Uhr läuft wieder.",
     titel: "Zehn vor zwölf",
     text: "Die rekonstruierte letzte Stellung der Uhr lautet 23:50. Am Sockel fehlt ein Stück; das Holzstück liegt direkt davor. Daneben ist ein Glas umgekippt.",
-    regel: "A und D oder die Knöpfe drehen deinen Zeiger, die Leertaste stösst das Pendel an. Es gibt kein Zeitlimit, und falsche Versuche kosten nichts.",
+    regel: "A und D oder die Knöpfe drehen deinen Zeiger, die Leertaste stösst das Pendel an. Die Stunde ist immer die, die schon angefangen hat: Um 3:50 ist sie 3. Es gibt kein Zeitlimit, und falsche Versuche kosten nichts.",
     hilfe: "Der kleine Zeiger zeigt die Stunden, der grosse die Minuten. Sag deinem Partner den Hinweis für seinen Zeiger. Richtet beide aus, ehe ihr das Pendel betätigt. In den späteren Runden müsst ihr ohne Ziffern bzw. mit der gespiegelten Uhr auskommen.",
     bar: "Zehn vor zwölf. Wer auch immer diese Uhr erwischt hat, hat ganze Arbeit geleistet."
   },
