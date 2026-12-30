@@ -2596,59 +2596,57 @@ const LOBBY_QUELLE = {
     this._melden = melden;
     this._ich = { bereit: false, partner: null };
     melden([]);
+    this._seite = seite;
+    this._oeffnen(raum, 0);
+  },
+
+  _oeffnen(raum, versuch) {
     if (!inventarKlient) return;
     try {
-      this._kanal = inventarKlient.channel("lobby-" + raum, {
+      const kanal = this._kanal = inventarKlient.channel("lobby-" + raum, {
         config: { presence: { key: netzIch, enabled: true } }
       });
       // Wer das Paar zuerst erkennt, sagt es dem anderen ausdrücklich.
       // Sich nur auf die Anwesenheit zu verlassen reicht nicht: Der
       // Erste verlässt die Lobby sofort, und damit verschwindet seine
       // Meldung, bevor der Zweite sie gesehen hat.
-      this._kanal.on("broadcast", { event: "los" }, ({ payload }) => {
+      kanal.on("broadcast", { event: "los" }, ({ payload }) => {
         if (!payload || payload.an !== netzIch) return;
         if (this._losGesagt) return;
         this._losGesagt = true;
         if (typeof lobbyLosgehen === "function") lobbyLosgehen(payload.von);
       });
-      this._kanal.on("presence", { event: "sync" }, () => {
-        if (!this._kanal) return;       // gerade hinausgegangen
-        const stand = this._kanal.presenceState();
-        const andere = [];
-        Object.keys(stand).forEach((id) => {
-          if (id === netzIch) return;
-          const d = stand[id][0] || {};
-          andere.push({ id: id, name: nameSauber(d.name), figur: d.figur, seite: d.seite,
-                        bereit: !!d.bereit, partner: d.partner || null });
-        });
-        if (this._melden) this._melden(andere);
-      });
-      this._kanal.subscribe((s) => {
-        if (s !== "SUBSCRIBED") return;
-        this._seite = seite;
-        this._senden();
+      this._da = anwesend(kanal, { takt: 2500, stille: 9000,
+        holen: () => (this._kanal === kanal ? { id: netzIch, name: meinName(), figur: MEINE_FIGUR, seite: this._seite || null,
+          bereit: this._ich.bereit, partner: this._ich.partner, zeit: Date.now() } : null),
+        geaendert: (stand) => {
+          if (this._kanal !== kanal) return;       // gerade hinausgegangen
+          const andere = Object.keys(stand).map((id) => {
+            const d = stand[id];
+            return { id: id, name: nameSauber(d.name), figur: d.figur, seite: d.seite,
+                     bereit: !!d.bereit, partner: d.partner || null };
+          });
+          if (this._melden) this._melden(andere);
+        } });
+      kanal.subscribe((s) => {
+        if (this._kanal !== kanal) return;
+        if (s === "SUBSCRIBED") { this._senden(); return; }
+        // Abgebrochen: noch einmal, solange man wartet
+        this._da.zu(); this._kanal = null;
+        const melden = this._melden;
+        setTimeout(() => { if (melden && this._melden === melden && !this._kanal) this._oeffnen(raum, versuch + 1); }, Math.min(8000, 1500 * (versuch + 1)));
+        try { inventarKlient.removeChannel(kanal); } catch (e) {}
       });
     } catch (e) { this._kanal = null; }
   },
 
-  _senden() {
-    if (!this._kanal) return;
-    try {
-      this._kanal.track({
-        id: netzIch,
-        name: meinName(),
-        figur: MEINE_FIGUR,
-        seite: this._seite || null,
-        bereit: this._ich.bereit,
-        partner: this._ich.partner
-      });
-    } catch (e) {}
-  },
+  _senden() { if (this._kanal && this._da) this._da.senden(); },
 
   verlassen() {
     // Nicht sofort abmelden, damit ein eben gesendetes "los" noch
     // hinausgeht. Sonst startet nur einer von beiden.
     const kanal = this._kanal;
+    if (kanal && this._da) { this._da.tschuess(); this._da.zu(); }
     if (kanal) setTimeout(() => { try { kanal.unsubscribe(); } catch (e) {} }, 400);
     this._kanal = null;
     this._melden = null;
@@ -3159,21 +3157,110 @@ function netzVergeben() {       // welche Figuren schon jemand hat
   return weg;
 }
 
+// Wer ist da, und was tut er gerade?
+//
+//    Supabase erlaubt nur fünf Anwesenheitsmeldungen in 30 Sekunden. Wer
+//    mehr schickt, fliegt aus dem Kanal. Darum läuft das meiste über
+//    gewöhnliche Nachrichten: Jeder schickt seinen Stand, sobald sich etwas
+//    ändert, und sonst alle paar Sekunden. Wer jemand Neues hört, antwortet
+//    mit dem eigenen. Die Anwesenheit wird nur selten nachgeführt. Als da
+//    gilt, wer in der Anwesenheit steht oder kürzlich etwas geschickt hat.
+//
+//    o.holen      liefert den eigenen Stand oder null, wenn man nicht da ist
+//    o.geaendert  bekommt { id: Stand } aller anderen
+const ANWESEND_ABSTAND = 10000;          // Millisekunden, also höchstens drei Meldungen in 30 Sekunden
+const netzOffen = (k) => !!k && (!k.state || k.state === "joined");
+function anwesend(kanal, o) {
+  const gehoert = {}, weg = {};
+  let da = {}, dabei = false, gemeldet = false, letzte = 0, uhr = 0, zu = false;
+  const schicken = (art, d) => { if (netzOffen(kanal)) try { kanal.send({ type: "broadcast", event: art, payload: d }); } catch (e) {} };
+  const alles = () => {
+    if (zu) return;
+    const jetzt = Date.now(), stand = kanal.presenceState(), neu = {};
+    // Nach einem Neuladen kann die alte Meldung noch daneben liegen, es gilt die neueste
+    Object.keys(stand).forEach((id) => { if (id !== netzIch) neu[id] = stand[id].reduce((a, b) => ((b.zeit || 0) >= (a.zeit || 0) ? b : a), {}); });
+    Object.keys(gehoert).forEach((id) => {
+      const g = gehoert[id];
+      if (!neu[id] && jetzt - g.wann > o.stille) { delete gehoert[id]; return; }
+      if (!neu[id] || (neu[id].zeit || 0) <= (g.d.zeit || 0)) neu[id] = g.d;
+    });
+    Object.keys(weg).forEach((id) => { if (neu[id] && (neu[id].zeit || 0) <= weg[id]) delete neu[id]; });
+    da = neu;
+    o.geaendert(neu);
+  };
+  const melden = () => {                 // die Anwesenheit nachführen, selten
+    if (uhr || zu) return;
+    uhr = setTimeout(() => {
+      uhr = 0;
+      if (zu || !netzOffen(kanal)) return;
+      const d = o.holen();
+      if (!d && !gemeldet) return;
+      letzte = Date.now(); gemeldet = !!d;
+      try { if (d) kanal.track(d); else kanal.untrack(); } catch (e) {}
+    }, Math.max(0, letzte + ANWESEND_ABSTAND - Date.now()));
+  };
+  const senden = () => {
+    if (zu) return;
+    const d = o.holen();
+    if (d) schicken("stand", d); else if (dabei) schicken("weg", { id: netzIch, zeit: Date.now() });
+    dabei = !!d;
+    melden();
+  };
+  kanal.on("presence", { event: "sync" }, alles);
+  kanal.on("broadcast", { event: "stand" }, ({ payload }) => {
+    if (!payload || !payload.id || payload.id === netzIch) return;
+    const neu = !da[payload.id];
+    gehoert[payload.id] = { wann: Date.now(), d: payload };
+    alles();
+    if (neu) setTimeout(() => { const d = !zu && o.holen(); if (d) schicken("stand", d); }, 100 + Math.random() * 400);
+  });
+  kanal.on("broadcast", { event: "weg" }, ({ payload }) => {
+    if (!payload || !payload.id || payload.id === netzIch) return;
+    weg[payload.id] = payload.zeit || 0; delete gehoert[payload.id];
+    alles();
+  });
+  const puls = setInterval(() => { const d = o.holen(); if (d) schicken("stand", d); alles(); }, o.takt);
+  return {
+    senden,
+    gehoert(id) { if (gehoert[id]) gehoert[id].wann = Date.now(); },
+    tschuess() { if (dabei) schicken("weg", { id: netzIch, zeit: Date.now() }); },
+    zu() { zu = true; clearInterval(puls); clearTimeout(uhr); }
+  };
+}
+
+let netzKlient = null, netzDa = null, netzVersuch = 0, netzNeuUhr = 0;
+// Die Verbindung ist weg. Nach kurzer Pause einen frischen Kanal öffnen, mit jedem Fehlschlag etwas später.
+function netzNeu() {
+  if (netzNeuUhr) return;
+  netzNeuUhr = setTimeout(() => {
+    const alt = netzKanal;
+    netzKanal = null; if (netzDa) netzDa.zu(); netzDa = null;
+    const weiter = () => { if (!netzNeuUhr) return; netzNeuUhr = 0; netzVerbinden(); };
+    try { Promise.resolve(alt && netzKlient.removeChannel(alt)).then(weiter, weiter); } catch (e) {}
+    setTimeout(weiter, 1500);
+  }, [2000, 5000, 10000, 20000][Math.min(netzVersuch++, 3)]);
+}
 function netzStarten() {
   if (!NETZ_SCHLUESSEL || typeof supabase === "undefined") return;
-  const klient = supabase.createClient(NETZ_URL, NETZ_SCHLUESSEL);
+  netzKlient = supabase.createClient(NETZ_URL, NETZ_SCHLUESSEL);
+  netzVerbinden();
+  // Falls ein Abbruch einmal ohne Meldung kommt
+  setInterval(() => { if (netzKanal && netzKanal.state && !["joined", "joining"].includes(netzKanal.state)) netzNeu(); }, 5000);
+  addEventListener("pagehide", () => { if (netzDa) netzDa.tschuess(); });
+  addEventListener("pageshow", (e) => { if (e.persisted) netzAnmelden(); });
+}
+
+function netzVerbinden() {
+  const klient = netzKlient;
   // Ohne enabled meldet Supabase niemanden mehr als anwesend
   netzKanal = klient.channel("haus-valentin", {
     config: { presence: { key: netzIch, enabled: true } }
   });
 
-  netzKanal.on("presence", { event: "sync" }, () => {
-    const stand = netzKanal.presenceState();
+  netzDa = anwesend(netzKanal, { takt: 8000, stille: 25000, holen: netzStand, geaendert: (stand) => {
     const neu = {};
     Object.keys(stand).forEach((id) => {
-      if (id === netzIch) return;
-      // Nach einem Neuladen kann die alte Meldung noch daneben liegen, es gilt die neueste
-      const d = Object.assign({}, stand[id].reduce((a, b) => ((b.zeit || 0) >= (a.zeit || 0) ? b : a), {}));
+      const d = Object.assign({}, stand[id]);
       // Sicherheitsnetz: Wer dieselbe Figur spielt wie ich, bin ich —
       // eine Figur ist nur einmal vergeben.
       if (d.figur && d.figur === MEINE_FIGUR && !ADMIN) return;
@@ -3196,15 +3283,20 @@ function netzStarten() {
     if (typeof netzGeaendert === "function") netzGeaendert(netzAndere, neu);
     netzAndere = neu;
     if (wahlOffen) wahlMalen();
-  });
+  } });
 
   netzKanal.on("broadcast", { event: "pos" }, ({ payload }) => {
     if (!payload || payload.id === netzIch) return;
+    if (netzDa) netzDa.gehoert(payload.id);
     if (netzGehoert[payload.id]) Object.assign(netzGehoert[payload.id], { wann: Date.now(), zeit: payload.zeit });
     // Wer sich gerade abgemeldet hat, soll nicht als Schatten stehen bleiben
     const a = netzAndere[payload.id];
     if (!a) return;
-    ["raum", "x", "blickt", "hoch", "schritt", "zeit"].forEach((k) => { a[k] = payload[k]; });
+    // Gleitend an die neue Stelle, damit es auch mit weniger Meldungen ruhig läuft
+    const jetzt = performance.now(), dauer = Math.max(60, Math.min(500, jetzt - (a.posAb || 0)));
+    a.posAb = jetzt;
+    a.gleit = a.raum === payload.raum && Math.abs(payload.x - a.x) < 25 ? { ab: jetzt, dauer, x: [a.x, payload.x], schritt: [a.schritt || 0, payload.schritt] } : null;
+    (a.gleit ? ["blickt", "hoch", "zeit"] : ["raum", "x", "blickt", "hoch", "schritt", "zeit"]).forEach((k) => { a[k] = payload[k]; });
   });
 
   // Die Spielleitung hat etwas umgestellt
@@ -3226,9 +3318,11 @@ function netzStarten() {
     if (typeof verlaufGehoert === "function") verlaufGehoert(a, a.satz);
   });
 
-  netzKanal.subscribe((stand) => {
-    if (stand !== "SUBSCRIBED") return;
-    netzAn = true;
+  const kanal = netzKanal;
+  kanal.subscribe((stand) => {
+    if (kanal !== netzKanal) return;                 // ein alter Kanal, der gerade zugeht
+    if (stand !== "SUBSCRIBED") { netzNeu(); return; }
+    netzAn = true; netzVersuch = 0;
     netzAnmelden();
   });
 }
@@ -3239,32 +3333,39 @@ function netzDarf() {
   try { return hereinGeprueft && !anmeldungNoetig(); } catch (e) { return false; }
 }
 
-function netzAnmelden() {
-  if (!netzAn || !netzKanal) return;
-  if (!netzDarf()) { netzKanal.untrack(); return; }
-  netzKanal.track({
+// Was die anderen über mich wissen, oder null, wenn ich nicht im Haus bin
+function netzStand() {
+  return netzDarf() ? {
     id: netzIch,
     name: meinName(),
     figur: MEINE_FIGUR,
     raum: raumNr, x: Math.round(figur.x * 10) / 10, blickt: figur.blickt, zeit: Date.now(),
     ...(typeof partnerStand === "function" ? partnerStand() : {})     // siehe partner.js
-  });
+  } : null;
 }
+function netzAnmelden() { if (netzAn && netzDa) netzDa.senden(); }
 
+// Der laufende Standort. Nur beim Bewegen und sonst alle drei Sekunden. Je
+// mehr Leute im Haus sind, desto seltener, denn jede Meldung geht an alle
+// und Supabase erlaubt zusammen hundert pro Sekunde.
+let netzLetzterOrt = "";
 function netzSenden() {
-  if (!netzAn || !netzKanal || !netzDarf() || film) return;
-  const jetzt = Date.now();
-  if (jetzt - netzLetztGesendet < NETZ_TAKT) return;
+  if (!netzAn || !netzOffen(netzKanal) || !netzDarf() || film) return;
+  const jetzt = Date.now(), seit = jetzt - netzLetztGesendet, leute = Object.keys(netzAndere).length + 1;
+  if (seit < Math.max(NETZ_TAKT, leute * leute * 11)) return;
+  const hoch = sprungAnteil(), ort = raumNr + "|" + figur.x.toFixed(2) + "|" + figur.blickt + "|" + hoch.toFixed(2);
+  if (ort === netzLetzterOrt && seit < 3000) return;
+  netzLetzterOrt = ort;
   netzLetztGesendet = jetzt;
   netzKanal.send({
     type: "broadcast", event: "pos",
     payload: { id: netzIch, raum: raumNr, x: figur.x, blickt: figur.blickt,
-               hoch: sprungAnteil(), schritt: figur.schritt, figur: MEINE_FIGUR, zeit: jetzt }
+               hoch, schritt: figur.schritt, figur: MEINE_FIGUR, zeit: jetzt }
   });
 }
 
 function netzSagen(text) {
-  if (!netzAn || !netzKanal) return;
+  if (!netzAn || !netzOffen(netzKanal)) return;
   netzKanal.send({ type: "broadcast", event: "sagt",
                    payload: { id: netzIch, satz: text } });
 }
@@ -3398,6 +3499,12 @@ function andereVorbereiten() {
     .concat(typeof gaesteJetzt === "function" ? gaesteJetzt() : [])
     .filter((a) => RAEUME[a.raum] && FIGUREN[a.figur] && (ADMIN || a.figur !== MEINE_FIGUR));      // die eigene steht schon da
   const H = leinwand.height, L = lage(), jetzt = performance.now();
+  andereJetzt.forEach((a) => {
+    const g = a.gleit; if (!g) return;
+    const u = Math.min(1, (jetzt - g.ab) / g.dauer);
+    a.x = g.x[0] + (g.x[1] - g.x[0]) * u; a.schritt = g.schritt[0] + (g.schritt[1] - g.schritt[0]) * u;
+    if (u >= 1) a.gleit = null;
+  });
   const ort = (nr, x) => [(L.x[nr] + x / 100 * L.breit[nr]) / H, weltY(nr) / H + RAEUME[nr].boden / 100];
   andereJetzt.forEach((a) => {
     const v = a.zuletzt;

@@ -566,7 +566,7 @@ function ttZeigen(e) {
 
   let kanal = null;
   let fremdX = 75;              // wo der Schläger des anderen steht
-  let letzterSchlaeger = 0, letzterBall = 0;
+  let letzterSchlaeger = 0, letzterBall = 0, letztesX = 0;
   const TAKT = 50;              // Millisekunden zwischen zwei Nachrichten
 
   try {
@@ -623,8 +623,10 @@ function ttZeigen(e) {
   TT_PARTNER.wo = function () { return fremdX; };
   TT_PARTNER.schritt = function () {
     const jetzt = Date.now();
-    if (jetzt - letzterSchlaeger > TAKT) {
-      letzterSchlaeger = jetzt;
+    // Nur wenn er sich bewegt hat, sonst zweimal pro Sekunde
+    const wo = Math.round(ttMeinX * 10);
+    if (jetzt - letzterSchlaeger > (wo === letztesX ? 500 : TAKT)) {
+      letzterSchlaeger = jetzt; letztesX = wo;
       schicken("schlaeger", { x: ttMeinX });
     }
     if (meineHaelfte(ttBall) && jetzt - letzterBall > TAKT) {
