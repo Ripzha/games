@@ -356,14 +356,14 @@ var A = (function () {
   // Die Figuren. Alle Bilder haben denselben Rahmen, siehe FIGUREN im Haus.
   const FIGUREN = { chase: "delsyn", logan: "logan", figur3: "gerda", figur4: "valentin", figur5: "maryama", figur6: "veronika" };
   const RAHMEN = { hoch: 1.184, seiten: 378 / 640, anker: 0.386 };
-  // was: "stehen", "gehen1", "gehen2" oder "sprung"
-  A.figurMalen = function (welche, x, y, h, rechts, was) {
+  // was: "stehen", "gehen1", "gehen2" oder "sprung". gespiegelt: ein Spiegelbild, dort sieht man dieselbe Körperseite wie davor
+  A.figurMalen = function (welche, x, y, h, rechts, was, gespiegelt) {
     const datei = FIGUREN[welche] || FIGUREN.chase;
     if (!was) {                       // im Stehen blinzelt jede in ihrem Takt
       const t = (performance.now() / 1000 + datei.length * 1.7 + datei.charCodeAt(0)) % 11;
       was = !A.RUHIG && [1.4, 5.2, 8.7, 9].some((an) => t > an && t < an + .14) ? "zu" : "stehen";
     }
-    const pfad = (p) => A.lade("../bilder/figuren/" + datei + "-" + p + ".webp"), seite = rechts && /delsyn|logan|veronika/.test(datei) ? "-r" : "",      // die rechte Seite sieht bei ihnen anders aus, siehe seitenBild im Haus
+    const pfad = (p) => A.lade("../bilder/figuren/" + datei + "-" + p + ".webp"), seite = !!rechts !== !!gespiegelt && /delsyn|logan|veronika/.test(datei) ? "-r" : "",      // die rechte Seite sieht bei ihnen anders aus, siehe seitenBild im Haus
       b = pfad(was + seite) || pfad(was) || pfad("stehen");
     if (!b) return;
     const hh = h * RAHMEN.hoch, bb = hh * RAHMEN.seiten;

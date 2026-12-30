@@ -12,7 +12,7 @@
 <script src="../chat.js"></script>
 <script src="gemeinsam.js"></script>
 <script>
-// Links das Zimmer, rechts das Spiegelbild. Jeder Schritt bewegt beide
+// Links das Zimmer, rechts das Spiegelbild. Jeder sieht darin sich selbst. Jeder Schritt bewegt beide
 // Figuren zugleich, im Spiegel seitenverkehrt. Blau gibt links und rechts
 // vor, Gelb hoch und runter. Jeder sieht aber nur die Hindernisse auf
 // seiner Seite, die andere ist beschlagen.
@@ -58,7 +58,7 @@ A.starten({
       else { const g = c.createLinearGradient(X, OY, X + 300, OY + 380); g.addColorStop(0, "rgba(205,218,222,.72)"); g.addColorStop(.5, "rgba(176,192,198,.62)"); g.addColorStop(1, "rgba(210,222,226,.75)"); c.fillStyle = g; c.fillRect(X, OY, G * F, G * F); for (let i = 0; i < 26; i++) A.kreis(X + (i * 97) % (G * F), OY + (i * 151) % (G * F), 2 + i % 3, "rgba(255,255,255,.5)"); }
       const zi = s.ziel[k], zx = X + (zi % G + .5) * F, zy = OY + (((zi / G) | 0) + .5) * F, pu = A.RUHIG ? 0 : Math.sin(t * 4) * 3; const l = c.createRadialGradient(zx, zy, 4, zx, zy, 34 + pu); l.addColorStop(0, "rgba(255,214,90,.95)"); l.addColorStop(1, "rgba(255,190,60,0)"); c.fillStyle = l; c.fillRect(zx - 40, zy - 40, 80, 80); A.kreis(zx, zy, 20, null, "#ffcf4a", 4);
     });
-    if (!seh || A.RUHIG) seh = s.p.map((i) => [i % G, (i / G) | 0]); s.p.forEach((i, k) => { seh[k][0] += (i % G - seh[k][0]) * .3; seh[k][1] += (((i / G) | 0) - seh[k][1]) * .3; const x = OX[k] + (seh[k][0] + .5) * F, y = OY + (seh[k][1] + 1) * F - 5; c.beginPath(); c.ellipse(x, y - 1, 19, 6, 0, 0, 7); c.fillStyle = "rgba(0,0,0,.35)"; c.fill(); A.kreis(x, y - 28, 27, "rgba(255,255,255,.35)"); A.figurMalen(A.figur[A.allein ? A.seite : 0], x, y, 72, !k); });
+    if (!seh || A.RUHIG) seh = s.p.map((i) => [i % G, (i / G) | 0]); s.p.forEach((i, k) => { seh[k][0] += (i % G - seh[k][0]) * .3; seh[k][1] += (((i / G) | 0) - seh[k][1]) * .3; const x = OX[k] + (seh[k][0] + .5) * F, y = OY + (seh[k][1] + 1) * F - 5; c.beginPath(); c.ellipse(x, y - 1, 19, 6, 0, 0, 7); c.fillStyle = "rgba(0,0,0,.35)"; c.fill(); A.kreis(x, y - 28, 27, "rgba(255,255,255,.35)"); A.figurMalen(A.figur[A.seite], x, y, 72, !k, undefined, k); });
     KN.forEach((k) => { c.globalAlpha = A.darf(k.k) ? 1 : .3; A.knopf(k, k.z, false, 24); c.globalAlpha = 1; }); A.knopf(VORN, "Von vorn", s.fest, 16);
     const kann = s.wischen && !s.klar && !s.tipp.length; c.globalAlpha = kann ? 1 : .4; A.knopf(WISCH, s.wischen ? "Spiegel freiwischen (noch " + s.wischen + "-mal)" : "Freiwischen aufgebraucht", false, 16); c.globalAlpha = 1;
     // Die nächsten Schritte stehen zwischen den beiden Feldern, in der Farbe dessen, der dran ist
