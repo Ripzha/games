@@ -2,7 +2,7 @@
 // Die Szenen nach dem Schlusstext
 //
 //    Beide richtig   Rückblende im Salon, ohne Worte: zweimal ein Fläschchen,
-//                    dann die gemeinsame Runde und Mitternacht. Danach rufen
+//                    dann geht Lilly, die gemeinsame Runde und Mitternacht. Danach rufen
 //                    beide vom Polizeirevier an.
 //    Eine richtig    Zwei Anrufe vom Polizeirevier, danach die Person, die
 //                    davongekommen ist, auf der Dachterrasse. Zu beiden
@@ -301,7 +301,7 @@ function filmRueckblende(paar, danach) {
   const alle = Object.fromEntries([rest[3], b, rest[2], rest[0], rest[1], a].map((f, i) => [f, Object.assign(filmPerson(f, 30 + i % 3 * 6.5 + (i > 2 ? 5 : 0), -1), { platz: 23 + i % 3 * 5.6 + (i > 2 ? 2.8 : 0), hinten: i > 2 ? 0 : 4 }, paar.includes(f) ? {} : { name: "" })]));
   const schale = schaleNeu(0), musik = { spielt: true };
   filmAn({ leute: [nachtFenster(), ...Object.values(alle), schale, schlussDing(0, notenMalen(musik, schlussUhr))], alle, A: alle[a], B: alle[b], rest: rest.map((f) => alle[f]), schale, musik, davor: [lillyMalen(musik, schlussUhr)], licht: lichtRueck, gestern: true, musikAn: false,
-    bilder: schlussBilder(Object.keys(FIGUREN), ["haelt", "hebt", "beine", "schlaeft", "sitzt"]).concat(SCHLUSS_NACHT, LILLY, telefonBilder(paar)), kamera: 27, zoom: 1.2, nah: 1.2, ablauf: filmAblaufRueckblende, fertig: danach || (() => {}) });
+    bilder: schlussBilder(Object.keys(FIGUREN), ["haelt", "hebt", "beine", "schlaeft", "sitzt"]).concat(SCHLUSS_NACHT, LILLY, LILLY_GEHT.stehen, LILLY_GEHT.gehen, telefonBilder(paar)), kamera: 27, zoom: 1.2, nah: 1.2, ablauf: filmAblaufRueckblende, fertig: danach || (() => {}) });
 }
 function* schuetten(f, h, p) {
   const s = f.schale, seite = Math.sign(s.x - p.x), z = { kipp: 0, voll: 1, offen: false }, von = s.farbe;
@@ -327,9 +327,10 @@ function kanonAn() {
 // Lilly Nebeljäger spielt. Sie sitzt mit dem Rücken zu uns auf der Bank, vor
 // dem Flügel, und schaut ab und zu zu den Gästen. Ihre Hände gehen im Takt des
 // Stücks, eine Zählzeit dauert .34 Sekunden.
-const LILLY = ["rumpf0", "rumpf1", "rumpf2", "rumpf3", "hinten", "seite"].map((t) => "bilder/figuren/lilly-" + t + ".webp");
+const LILLY = ["rumpf0", "rumpf1", "rumpf2", "rumpf3", "hinten", "seite"].map((t) => "bilder/figuren/lilly-" + t + ".webp"), LILLY_GEHT = filmSatz("lilly", "stehen", ["gehen1", "gehen2"], "stehen", .87);
 function lillyMalen(z, uhr) {
   return (raum) => {
+    if (z.weg) return;
     const f = bereich(raum), k = f.h * FIGURHOEHE / 100 * 1.184 / 640, t = uhr(), schlag = Math.floor(t / .34), b = bildHolen(LILLY[z.spielt ? [1, 0, 2, 3, 1, 2, 0, 3][schlag % 8] : 0]), kopf = bildHolen(LILLY[t % 8.5 > 4.6 && t % 8.5 < 7.4 ? 5 : 4]);
     if (!b.naturalWidth || !kopf.naturalWidth) return;
     stift.save(); stift.translate(f.x + f.b * .175, f.y + f.h * .887); stift.scale(k, k); stift.rotate(z.spielt ? Math.sin(t * 1.85) * .022 : 0);
@@ -356,19 +357,25 @@ function* filmAblaufRueckblende(f) {
   B.ziel = schale.x + 4.6; f.kamera = 45; f.zoom = 1.75; yield h.da(B); B.blickt = -1;
   yield* schuetten(f, h, B);
   B.ziel = 55; yield h.pause(.5);
-  yield* h.dunkel();
+  // Das Stück ist zu Ende. Lilly geht, bevor getrunken wird, sie bekommt von allem nichts mit.
+  const lied = f.lied, laut = lied && lied.volume;
+  h.schwarz.classList.remove("weg"); h.wo("");
+  yield h.ueber(1.1, (u) => { if (lied) lied.volume = laut * (1 - u); });
+  if (lied) lied.pause();
+  musik.spielt = false; musik.weg = true;
+  const lilly = Object.assign(filmPerson("figur6", 23, 1), { name: "", hinten: -2.5, satzBild: LILLY_GEHT }); f.leute.push(lilly);
   // Alle trinken davon, auch die beiden
   schale.glanz = .25;
   const reihe = [rest[3], rest[2], A, B, rest[0], rest[1]], platz = [22, 28.5, 35.5, 51.5, 58.5, 65], glaeser = reihe.map(() => ({ voll: .85, kipp: 0, farbe: punschFarbe(2) }));
   reihe.forEach((p, i) => { p.x = p.ziel = platz[i]; p.blickt = i < 3 ? 1 : -1; p.hinten = 0; schlussHalten(p, "haelt", dingGlas(glaeser[i])); });
-  f.kamera = figur.x = 46; f.zoom = f.nah = 1.2;
-  yield* h.szene(VNACHT, "Kurz vor Mitternacht · Salon", true); yield h.pause(.5);
+  f.kamera = 46; figur.x = 40; f.zoom = f.nah = 1.2;
+  yield* h.szene(VNACHT, "Kurz vor Mitternacht · Salon", true);
+  lilly.ziel = 84; yield () => lilly.x > 62;
   reihe.forEach((p, i) => schlussHalten(p, "hebt", dingGlas(glaeser[i]))); schlussTon("glas"); yield h.pause(1);
   yield h.ueber(1.5, (u) => glaeser.forEach((g, i) => { const v = Math.max(0, Math.min(1, u * 1.35 - i * .05)); g.kipp = Math.sin(Math.PI * Math.min(1, v * .75 + .02)); g.voll = .85 * (1 - v); }));
   reihe.forEach((p, i) => { glaeser[i].kipp = 0; schlussHalten(p, "haelt", dingGlas(glaeser[i])); });
   yield h.pause(.7);
-  // Die Musik bricht ab, und einer nach dem anderen fällt um
-  musik.spielt = false; if (f.lied) f.lied.pause();
+  // Einer nach dem anderen fällt um
   h.wo("Rückblende · Mitternacht · Salon"); h.gross("Mitternacht", ""); yield h.pause(.9); f.zoom = 1.2;
   reihe.forEach((p, i) => { p.faellt = f.uhr + [.9, .2, 1.5, .5, 1.9, 1.2][i]; });
   yield h.pause(1.6); h.gross("");

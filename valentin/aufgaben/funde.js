@@ -44,7 +44,7 @@ var FUNDE = {
     start: "Ihr spielt ein Stück für vier Hände. Von den 16 Tasten gehören acht dir, acht [Partner]. Spiele nur deinen Teil, wenn die jeweilige Taste an der Reihe ist. Achtet auf die sichtbaren Spielhinweise und den Rhythmus. Wenn euch das Tempo zu schnell ist, wählt vor dem Start den ruhigen Modus; dort läuft das Stück langsamer.",
     gut: "Das war eine Zugabe wert!",
     titel: "Das Abendprogramm",
-    text: "Auf dem Pult steckt ein kleines Programm: «23:00 – Kanon zu vier Händen.» Darunter wurde nachträglich ergänzt: «23:30 – Zugabe. Gemeinsamer Punsch anschliessend im Salon.»",
+    text: "Auf dem Pult steckt ein kleines Programm: «23:00 – Kanon.» Darunter wurde nachträglich ergänzt: «23:30 – Zugabe. Gemeinsamer Punsch anschliessend im Salon.»",
     regel: "Deine Tasten sind A S D F und G H J K. Drück sie, wenn die Note unten ankommt. Gewertet wird gemeinsam über das ganze Stück, ab 80 Prozent ist es geschafft. Ein falscher Griff kostet Punkte, eine verpasste Note bringt keine.",
     hilfe: "Jeder spielt seine acht Tasten. Konzentrier dich auf deine eigenen Spielhinweise. Falls das Tempo ein Problem ist, probiert den ruhigen Modus.",
     bar: "Zwei Auftritte und danach der Punsch. Damit habt ihr schon einen Teil des Abends."
