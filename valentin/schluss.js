@@ -64,6 +64,14 @@ const SCHLUSS_TEXT = {
     figur6: "Schätzchen, ich brauche jemanden, der sich mit dem Gesetz auskennt. Ich sitze auf dem Polizeirevier. Und glaub mir, länger als unbedingt nötig möchte ich hier nicht bleiben." },
   // Allein auf der Dachterrasse
   allein: { chase: "Was für ein Abend.", logan: "Fuck. Ich brauch erst mal frische Luft.", figur3: "Na, das war ja mal eine Valentinsfeier.", figur4: "Immerhin bin ich noch hier.", figur5: "Oh Mann. Was für ein Chaos.", figur6: "Ein denkwürdiger Abend, würde ich sagen." },
+  // Nach dem Anstossen auf der Dachterrasse: [fängt an, antwortet]. Jede Antwort passt auf jeden Anfang.
+  ahnungslos: {
+    chase: ["Ich bin froh, dass wenigstens du nichts damit zu tun hast.", "Dasselbe hab ich gerade von dir gedacht."],
+    logan: ["Wenigstens bei dir weiss ich, dass du’s nicht warst.", "Dich hatte ich auch nie im Verdacht."],
+    figur3: ["Dir hätte ich das mit dem Punsch sowieso nie zugetraut.", "Und ich hätte für dich die Hand ins Feuer gelegt."],
+    figur4: ["Ich hab denen gleich gesagt, dass du damit nichts zu tun hast.", "Auf dich wär ich auch nie gekommen."],
+    figur5: ["Ich bin so froh, dass du das nicht warst.", "Von dir hätte ich das auch nie geglaubt."],
+    figur6: ["Dass du es nicht warst, wusste ich sofort, Schätzchen.", "Und dich hätte ich nie verdächtigt, Schätzchen."] },
   // In der Zelle, zu zweit. Die Paare stehen alphabetisch nach Kennung, steht
   // sagt, wer auf und ab geht. Die andere Person sitzt auf der Pritsche.
   zelle: {
@@ -257,7 +265,7 @@ function schlussHilfe(f) {
   h.einblenden = function* (titel, zeile, dauer) { h.wo(""); h.schwarz.classList.remove("weg"); h.gross(titel, zeile); yield h.pause(dauer || 2.9); h.gross(""); yield h.pause(.5); };
   // Zeit und Ort zeigen, dann aufblenden. Die Angabe bleibt klein stehen.
   h.szene = function* (titel, zeile, rueck) { filmBau.classList.toggle("rueck", !!rueck); yield* h.einblenden(titel, zeile); h.wo((rueck ? "Rückblende · " : titel + " · ") + zeile); h.schwarz.classList.add("weg"); yield h.pause(.5); };
-  h.aufloesung = () => h.einblenden(RUECK_TITEL, RUECK_TEXT, 3.2);
+  h.aufloesung = () => h.einblenden(RUECK_TITEL, "", 2.4);
   // Einen Text sprechen, in Stücken und nacheinander
   h.sagt = function* (p, text, luft) {
     for (const t of schlussStuecke(text)) { filmSagt(p, t); yield h.pause(Math.max(1.7, .8 + t.length * .052, stimmDauer(p, t) + .9)); filmSagt(null, ""); yield h.pause(luft || .3); }
@@ -268,7 +276,7 @@ function schlussHilfe(f) {
   return h;
 }
 // Das hier sieht nur, wer zuschaut. Die Figuren erinnern sich dadurch an nichts.
-const RUECK_TITEL = "Was wirklich geschah", RUECK_TEXT = "Das siehst nur du als Zuschauer.";
+const RUECK_TITEL = "Was wirklich geschah";
 const VNACHT = "Valentinsnacht", SPAETER = "Später am Abend", TERRASSE = "Dachterrasse des Château Le Baux";
 const lichtRueck = (raum) => lichtWarm(raum, "#f2b6c0");
 // Ganze Sätze, kurze zusammengefasst
@@ -283,8 +291,8 @@ function schaleNeu(farbe) { const s = Object.assign(schlussDing(0), { x: 43.5, z
 
 // Der kurze Rückblick: eine Person am Punsch, sonst nichts. zweite: bei der
 // Zugabe. Vor dem ersten eines Films steht einmal, was das ist. Mit andere
-// steht die zweite schuldige Person daneben, hört dem Klavier zu und dreht
-// sich erst um, wenn das Fläschchen schon wieder verschwunden ist.
+// steht die zweite schuldige Person daneben, hört dem Klavier zu und
+// schaut die ganze Zeit weg.
 function* schlussRueckblick(f, h, figur0, zweite, andere) {
   const s = schaleNeu(zweite ? 1 : 0), seite = zweite ? -1 : 1, p = filmPerson(figur0, s.x - seite * 4.6, seite), z = { kipp: andere ? 0 : 1, voll: 1, offen: true }, q = andere && Object.assign(filmPerson(andere, 30.5, -1), { hinten: 4 });
   schlussHalten(p, "haelt", dingFlasche(z)); if (!q) s.strahl = [-seite * 52, -206]; else p.blickt = -1;
@@ -297,8 +305,7 @@ function* schlussRueckblick(f, h, figur0, zweite, andere) {
   yield h.ueber(1.5, (u) => { z.voll = 1 - u; s.glanz = Math.min(1, u * 1.6); s.farbe = (zweite ? 1 : 0) + sanft(u); });
   s.strahl = null;
   if (!q) { yield h.pause(.6); return; }
-  yield h.ueber(.3, (u) => { z.kipp = 1 - sanft(u); }); schlussHalten(p, null); h.gross(""); yield h.pause(.5);
-  q.blickt = 1; p.blickt = -1; yield h.pause(1.3);
+  yield h.ueber(.3, (u) => { z.kipp = 1 - sanft(u); }); schlussHalten(p, null); h.gross(""); yield h.pause(1);
 }
 
 // ----------------------------------------------------------------------
@@ -511,16 +518,16 @@ function* filmAblaufAnstossen(f) {
     yield* schlussRueckblick(f, h, p.figur, zweite, (p === A ? B : A).figur);
     yield* h.blitz(Object.assign(f.dach, { kamera: p.x, nah: 1.7, zoom: 1.7 })); h.wo(dach); yield h.pause(.8);
   }
-  // Erst schaut die eine Person verstohlen hinüber, dann die andere, und beim dritten Mal treffen sich die Blicke
-  A.blickt = 1; B.blickt = -1; f.fokus = [A, B]; f.kamera = 74; f.zoom = 1.45; yield h.pause(1);
-  A.blickt = -1; yield h.pause(1); A.blickt = 1; yield h.pause(.6);
-  B.blickt = 1; yield h.pause(1); A.blickt = -1; yield h.pause(1);
+  f.fokus = [A, B]; f.kamera = 74; f.zoom = 1.35; yield h.pause(.5); A.blickt = -1; B.blickt = 1; yield h.pause(.6);
   for (const [wer, satz] of schlussPaar("terrasse", A.figur, B.figur)) yield* h.sagt(A.figur === wer ? A : B, satz);
   halten("hebt", A, B); f.zoom = 1.5; A.ziel = 77.2; B.ziel = 70.8; yield h.da(A, B); A.blickt = -1; B.blickt = 1; yield h.pause(.3); f.kling = f.uhr; schlussTon("glas");
   yield h.pause(1.1);
   const [ga, gb] = [glas.get(A), glas.get(B)];
   yield h.ueber(1.5, (u) => [ga, gb].forEach((g) => { g.kipp = Math.sin(Math.PI * Math.min(1, u * .85)); g.voll = .45 * (1 - u * .8); }));
-  ga.kipp = gb.kipp = 0; halten("haelt", A, B);
+  ga.kipp = gb.kipp = 0; halten("haelt", A, B); f.zoom = 1.35; yield h.pause(.8);
+  // Beide halten die andere Person für unschuldig. Es beginnt, wer vorher nicht das letzte Wort hatte.
+  const letzte = schlussPaar("terrasse", A.figur, B.figur).at(-1)[0] === A.figur ? A : B, erste = letzte === A ? B : A;
+  yield* h.sagt(erste, SCHLUSS_TEXT.ahnungslos[erste.figur][0]); yield* h.sagt(letzte, SCHLUSS_TEXT.ahnungslos[letzte.figur][1]); yield h.pause(.5);
   f.fokus = null; f.zoom = 1.05; yield h.pause(2.2);
   yield* h.dunkel();
 }
