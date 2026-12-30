@@ -196,12 +196,12 @@ var FUNDE = {
     name: "Die drei Becher",
     haus: "Drei umgedrehte Becher stehen auf dem Hocker. Einer wackelt leicht.",
     lobby: "Verfolgt die Kugel unter den Bechern gemeinsam. Der Dampf nimmt euch abwechselnd die Sicht.",
-    start: "Ihr spielt drei Runden mit 3, 4 und 5 Bechern. Merkt euch zuerst die Position der Kugel. Während die Becher ihre Plätze tauschen, sieht jeweils nur einer von euch die Bewegungen. Sobald der Abschnitt endet, sagt die sichtende Person dem Partner die neue Position. Dann wechselt die Sicht. Am Schluss müsst ihr dieselbe Position auswählen. In der letzten Runde sind zwei Kugeln zu verfolgen; stimmt euch dort über beide Positionen ab.",
+    start: "Ihr spielt drei Runden mit 3, 4 und 5 Bechern. Merkt euch zuerst die Position der Kugel. Während die Becher ihre Plätze tauschen, sieht jeweils nur einer von euch die Bewegungen. Sobald der Abschnitt endet, sagt die sichtende Person dem Partner die neue Position. Dann wechselt die Sicht. Am Schluss müsst ihr dieselbe Position auswählen. In der letzten Runde sind zwei Kugeln zu verfolgen; stimmt euch dort über beide Positionen ab. Dafür dürft ihr in dieser Runde einmal gemeinsam unter die Becher sehen.",
     gut: "Beide Augenpaare haben aufgepasst.",
     titel: "Die leeren Becher",
     text: "Auf den Böden der Becher sind eingetrocknete, rosafarbene Zuckerränder. Einer riecht noch schwach nach Zimt und Orange.",
-    regel: "Klick auf den Becher oder drück seine Nummer. «Weiter» braucht euch beide. In der letzten Runde wählt ihr die zwei Kugeln nacheinander. Ein leerer Becher heisst, dass ihr diese Runde nochmals spielt.",
-    hilfe: "Zählt die Becher gemeinsam von derselben Seite. Wer gerade sehen kann, nennt vor dem Wechsel die neue Position. Am Ende müssen eure Auswahlen übereinstimmen; in der letzten Runde für beide Kugeln.",
+    regel: "Klick auf den Becher oder drück seine Nummer. «Weiter» braucht euch beide. In der letzten Runde wählt ihr die zwei Kugeln nacheinander. Ein leerer Becher heisst, dass ihr diese Runde nochmals spielt. In der letzten Runde könnt ihr zwischen zwei Abschnitten einmal «Nachsehen», nach jedem Fehlversuch einmal mehr. Nach dem letzten Abschnitt geht es nicht mehr.",
+    hilfe: "Zählt die Becher gemeinsam von derselben Seite. Wer gerade sehen kann, nennt vor dem Wechsel die neue Position. Am Ende müssen eure Auswahlen übereinstimmen; in der letzten Runde für beide Kugeln. Hebt euch das Nachsehen dort für die Mitte auf, oder für den Moment, in dem ihr unsicher seid.",
     bar: "Zimt und Orange. Offenbar hat jemand vom Punsch auch ein paar Becher hierher mitgenommen."
   },
   raetsel: {
