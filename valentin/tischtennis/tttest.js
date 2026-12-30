@@ -75,7 +75,7 @@ const innen = skript
 
 try {
   vm.runInContext(innen +
-    "\nglobalThis.__aus = { TT_SCHLAEGER_B, TT_UEBERLAPP, TT_ZIEL, TT_BALL," +
+    "\nglobalThis.__aus = { TT_SCHLAEGER_B, TT_UEBERLAPP, TT_TEMPO_ENDE, TT_BALL," +
     " TT_TEMPO_START, TT_TEMPO_MAX, ttGrenzen, ICH_LINKS, MEINE_HAELFTE };", kasten);
 } catch (e) {
   console.error("FEHLER beim Laden der Seite: " + e.message);
@@ -83,7 +83,7 @@ try {
 }
 
 const aus = kasten.__aus;
-const { TT_SCHLAEGER_B, TT_UEBERLAPP, TT_ZIEL, TT_BALL, ttGrenzen } = aus;
+const { TT_SCHLAEGER_B, TT_UEBERLAPP, TT_TEMPO_ENDE, TT_BALL, ttGrenzen } = aus;
 const { TT_TEMPO_START, TT_TEMPO_MAX } = aus;
 
 console.log("Die Platte");
@@ -101,7 +101,7 @@ pruefe(TT_SCHLAEGER_B > TT_BALL * 2,
        TT_BALL + ")");
 
 console.log("Das Ziel");
-pruefe(TT_ZIEL >= 5 && TT_ZIEL <= 50, TT_ZIEL + " Ballwechsel bis zum Ziel");
+pruefe(TT_TEMPO_ENDE > 102, "danach wird er weiter schneller, bis " + TT_TEMPO_ENDE);
 pruefe(TT_TEMPO_MAX > TT_TEMPO_START,
        "der Ball wird schneller (" + TT_TEMPO_START + " bis " + TT_TEMPO_MAX + ")");
 
@@ -116,7 +116,7 @@ pruefe(skript.includes("nr === ttBall.nr && meineHaelfte(ttBall)) return;") && s
        "ein fremdes Ballpaket wird verworfen, solange der Ball mir geh\u00f6rt");
 pruefe(skript.includes("if (ICH_LINKS) ttAufschlag(0); else if (TT_PARTNER.melden)"),
        "aufschlagen darf nur, wer links steht — sonst sind zwei B\u00e4lle unterwegs");
-pruefe(skript.includes('ttServiert = true;        // der andere hat aufgeschlagen'),
+pruefe(skript.includes('if (!ttServiert) { ttServiert = true; chatSperre(); }        // der andere hat aufgeschlagen'),
        "der rechte merkt am ersten Ballpaket, dass es losgeht");
 
 console.log("Der Schl\u00e4ger");
@@ -135,7 +135,7 @@ pruefe(skript.includes("if (!window.parent || window.parent === window) return;"
 pruefe(!/\bfensterZu\b|\bsatzfeld\b|\bMEINE_FIGUR\b|\bnetzIch\b/.test(skript),
        "keine Reste aus dem Haus mehr drin");
 pruefe(skript.includes('melden({ art: "fertig" })'), "sie sagt, wenn zugemacht werden soll");
-pruefe(skript.includes('melden({ art: "geloest" })'), "und wenn das Ziel erreicht ist");
+pruefe(skript.includes('melden({ art: "rekord", treffer: n })'), "und wenn es einen neuen Höchststand gibt");
 
 console.log(fehler === 0 ? "\nAlles in Ordnung." : "\n" + fehler + " Fehler.");
 process.exit(fehler === 0 ? 0 : 1);

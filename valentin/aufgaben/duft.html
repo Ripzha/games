@@ -14,8 +14,8 @@
 <script>
 // Auf dem Nachttisch stehen Parfümflaschen ohne Etikett. Einer riecht
 // daran und umschreibt den Duft, der andere sucht die richtige Flasche.
-// Das Wort selbst und zwei naheliegende sind verboten. Der Rechner des
-// Führenden liest im Chat mit und merkt, wenn eines fällt.
+// Das Wort selbst und zwei naheliegende sind verboten. Sie lassen sich im
+// Chat gar nicht erst abschicken.
 //   [Duft, verbotene Wortstämme, drei Umschreibungen für das Alleinspielen]
 const DUFT = [
   [["Regen auf heissem Asphalt", "regen,asphalt,strasse", "Ein Gewitter an einem Augusttag|Es dampft ein bisschen|Draussen, mitten in der Stadt"], ["Nasser Hund", "hund,nass,fell", "Niemand will ihn auf dem Sofa|Er schüttelt sich gleich|Er war im See"], ["Nasse Erde", "erde,nass,boden", "Gärtner mögen das|Würmer auch|Man kann etwas hineinpflanzen"]],
@@ -29,6 +29,14 @@ const DUFT = [
   [["Rosenstrauss", "rose,strauss,blume", "Jemand hat etwas gutzumachen|Mit Dornen, im Papier|Am vierzehnten Februar ist er teurer"], ["Omas Parfüm", "oma,parfüm,gross", "Beim Umarmen bleibt es an einem hängen|Es riecht nach Sonntag und Puder|Man bekommt dazu einen Schein zugesteckt"], ["Haarspray", "haar,spray,frisur", "Augen zu und Luft anhalten|Danach bewegt sich nichts mehr|Es kommt aus einer Dose"]]
 ];
 const LISTE = DUFT.flat(), KARTEN = 6, NOETIG = 5, DAUER = 80, glatt = (w) => w.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z]/g, "");
+// Sucht ein verbotenes Wort und gibt es zurück. Geprüft wird Wort für Wort, sonst
+// steckt in «auch und» schon «hund». Einzelne Buchstaben zählen zusammen, damit
+// «R e g e n» nicht durchgeht, ebenso Ziffern statt Buchstaben.
+function verboten(s, t) {
+  const worte = t.toLowerCase().replace(/[01345]/g, (z) => ({ 0: "o", 1: "i", 3: "e", 4: "a", 5: "s" })[z]).split(/\s+/), l = []; let einzeln = "";
+  worte.concat("--").forEach((w) => { const g = glatt(w); if (g.length === 1) { einzeln += g; return; } if (einzeln) l.push(einzeln); einzeln = ""; if (g) l.push(g); });
+  return LISTE[s.ziel][1].split(",").find((v) => l.some((w) => w.includes(glatt(v)))) || "";
+}
 const riecht = (s) => (A.allein ? 1 - A.seite : s.nr % 2);
 function flasche(s, nr) {
   const g = A.mischen([...DUFT.keys()].filter((q) => !(s.war || []).includes(q))), haupt = g[0], ziel = haupt * 3 + A.zufall(3), aus = [0, 1, 2].map((i) => haupt * 3 + i), andere = A.mischen([...LISTE.keys()].filter((i) => !aus.includes(i))).slice(0, 6);
@@ -44,7 +52,7 @@ A.starten({
     s.zeit -= dt; if (s.zeit <= 0) { s.zeit = 0; s.schlecht++; s.pause = .01; s.meld = "Verduftet"; }
   },
   tu(s, wer, z) { if (s.pause || (!A.allein && riecht(s) === wer) || !s.wahl.includes(z.i) || s.weg.includes(z.i)) return; if (z.i === s.ziel) { s.gut++; s.pause = .01; s.meld = "Richtig"; } else { s.weg.push(z.i); s.zeit = Math.max(.1, s.zeit - 15); } },
-  sagt(s, wer, t) { if (s.pause || A.allein || wer !== riecht(s)) return; if (LISTE[s.ziel][1].split(",").some((w) => glatt(t).includes(glatt(w)))) { s.schlecht++; s.pause = .01; s.meld = "Das Wort war verboten"; } },
+  verboten: (s, t) => (!s.pause && !A.allein && riecht(s) === A.seite ? verboten(s, t) : ""),
   druck(x, y) { const s = A.s; if (!A.allein && riecht(s) === A.seite) return; const i = s.wahl.findIndex((q, k) => A.drin(FL(k), x, y)); if (i >= 0) A.tu({ i: s.wahl[i] }); },
   kopf: (s) => "Duft <b>" + (s.nr + 1) + "</b> von " + KARTEN + " · erkannt <b>" + s.gut + "</b> · noch " + Math.ceil(s.zeit) + " Sekunden",
   malen(c, s, t) {

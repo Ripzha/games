@@ -78,7 +78,7 @@ globalThis.__aus = { RAEUME, klavierStarten, klavierGeloest, KLAVIER_SEITE,
                      FIGUREN, MEINE_FIGUR, figurMalen,
                      springt, sprungAnteil, SPRUNG_DAUER, SPRUNG_HOEHE,
                      starteSprung: () => { sprungStart = performance.now(); },
-                     TT_SEITE, ttStarten, ttGeloest,
+                     TT_SEITE, ttStarten,
                      AUTOMAT_SPIEL, automatStarten, figurWahlOeffnen,
                      LABYRINTH_SEITE, labyrinthStarten,
                      MERK_SCHLUESSEL, standSichern, standLesen,
@@ -417,7 +417,7 @@ pruefe(namensAnhaenge >= 3, "Klavier und Tischtennis bekommen ihn (" + (namensAn
   pruefe(t.includes('event: "sagt"') && t.includes("chatEintragen(\"er\""),
          d + ": Nachrichten des anderen kommen an");
   pruefe(t.includes("chatKanal.send"), d + ": eigene Nachrichten gehen hinaus");
-  pruefe(t.includes("const zu = " + flagge + ";"),
+  pruefe(t.includes("const zu = " + flagge + ";") || t.includes("const zu = " + flagge + " && ttServiert;"),
          d + ": während des Spiels ist das Feld zu");
   pruefe((t.match(/chatSperre\(\);/g) || []).length >= 4,
          d + ": die Sperre wird bei jedem Wechsel nachgezogen");
@@ -545,7 +545,7 @@ pruefe(fs.existsSync(ttPfad), "die Seite liegt da, wo das Haus sie sucht (" +
        (aus.TT_SEITE || "?") + ")");
 pruefe(roh.includes('"tt-" + [netzIch, partnerId].sort().join("-")'),
        "das Paar bekommt einen gemeinsamen Kanal");
-pruefe(roh.includes('if (d.art === "geloest") ttGeloest = true;'),
+pruefe(roh.includes('if (d.art === "rekord" && inventarKlient'),
        "das Haus erf\u00e4hrt, wenn das Ziel erreicht ist");
 pruefe(!/TT_SCHLAEGER_B|ttBallSchritt|TT_PARTNER/.test(roh),
        "das Spiel selbst steckt nicht mehr im Haus");

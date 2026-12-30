@@ -272,7 +272,14 @@ var A = (function () {
   function schicken() {
     const e = $("eingabe"), t = e.value.trim();
     if (!t || e.disabled) return;
+    if (chatPruefen()) return false;               // bleibt stehen, damit man es umschreiben kann
     e.value = ""; A.senden("sagt", { text: t, name: NAME }); gesagt("ich", t);
+  }
+  // Verbietet ein Rätsel Wörter, geht der Satz nicht hinaus. Schon beim Tippen steht da, welches stört.
+  function chatPruefen() {
+    const wort = def.verboten && A.geht() && def.verboten(A.s, $("eingabe").value) || "";
+    $("reden").classList.toggle("nein", !!wort); $("sperrwort").textContent = wort ? "«" + wort + "» ist verboten. Umschreib es anders." : "";
+    return wort;
   }
   let sperrGrund = null;
   function chatSperre() {
@@ -412,7 +419,7 @@ var A = (function () {
     def = d; document.title = d.titel;
     document.body.innerHTML = '<div id="kopf"><span id="stand"></span><span id="rechts"></span></div>' +
       '<div id="feld"><canvas id="bild" tabindex="0" style="outline:none"></canvas><div id="tafel"><div id="karte"></div></div><div id="dialog"></div></div>' +
-      '<div id="chat"><div id="verlauf"></div><div id="reden"><input id="eingabe"><button id="schick">Senden</button></div></div>';
+      '<div id="chat"><div id="verlauf"></div><div id="sperrwort" role="alert"></div><div id="reden"><input id="eingabe"><button id="schick">Senden</button></div></div>';
     bild = $("bild"); c = A.c = bild.getContext("2d");
     if (d.bild) { hinter = new Image(); hinter.src = "../bilder/" + d.bild[0]; }
     addEventListener("resize", groesse); groesse();
@@ -434,7 +441,8 @@ var A = (function () {
     addEventListener("keydown", taste(true)); addEventListener("keyup", taste(false));
     addEventListener("blur", loslassen);
     const insSpiel = () => { try { bild.focus(); } catch (e) {} };
-    window.chatOeffnen = chatFeld({ felder: [$("eingabe")], schicken: () => { schicken(); setTimeout(insSpiel, 0); }, loslassen, gesperrt: dialogOffen });
+    $("eingabe").addEventListener("input", chatPruefen);
+    window.chatOeffnen = chatFeld({ felder: [$("eingabe")], schicken: () => { const nein = schicken() === false; setTimeout(nein ? () => $("eingabe").focus() : insSpiel, 0); }, loslassen, gesperrt: dialogOffen });
     $("schick").onclick = () => { schicken(); insSpiel(); };
     $("rechts").innerHTML = (A.allein ? "" : 'Du bist <span class="' + (A.seite ? "warm" : "blau") + '">' + (A.seite ? "Gelb" : "Blau") + "</span>") + '<button id="hilfe-knopf">Hilfe</button>';
     $("hilfe-knopf").onclick = hilfe;

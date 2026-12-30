@@ -2492,7 +2492,7 @@ figurMalen = function (raum) {
 const TT_SEITE = "tischtennis/zwei.html";
 
 let ttOffen = false;
-let ttGeloest = false;          // wird wahr, sobald das Ziel erreicht ist
+let ttMit = "";                 // Kennung des Mitspielers
 let ttBau = null;
 
 function ttStil() {
@@ -2533,6 +2533,7 @@ function ttStarten(mit) {
   // Der Kanalname hängt an beiden Kennungen in fester Reihenfolge —
   // dadurch kommen beide auf denselben, egal wer zuerst da ist.
   const partnerId = mit && mit.id;
+  ttMit = partnerId || "";
   const kanal = partnerId ? "tt-" + [netzIch, partnerId].sort().join("-") : "";
   ttOffen = true;
   ttBau.wurzel.classList.add("auf");
@@ -2540,7 +2541,7 @@ function ttStarten(mit) {
     "?ich=" + encodeURIComponent(netzIch) +
     (partnerId ? "&partner=" + encodeURIComponent(partnerId) : "") +
     (kanal ? "&kanal=" + encodeURIComponent(kanal) : "")
-    + namensAnhang() + ruhigAnhang();
+    + (mit && mit.name ? "&partnername=" + encodeURIComponent(mit.name) : "") + namensAnhang() + ruhigAnhang();
   setTimeout(() => { try { ttBau.rahmen.contentWindow.focus(); } catch (e) {} }, 60);
 }
 
@@ -2558,7 +2559,11 @@ function ttSchliessen() {
 addEventListener("message", (e) => {
   const d = e.data;
   if (!d || d.tischtennis !== true) return;
-  if (d.art === "geloest") ttGeloest = true;
+  // Ein neuer Höchststand der beiden, siehe tischtennis.sql
+  if (d.art === "rekord" && inventarKlient && meineSchluessel[MEINE_FIGUR]) {
+    const er = netzAndere[ttMit];
+    if (er) inventarKlient.rpc("valentin_tt_eintragen", { p_sitzung: meineSchluessel[MEINE_FIGUR], p_partner: er.figur, p_treffer: Math.round(Number(d.treffer)) || 0 }).then(() => {}, () => {});
+  }
   if (d.art === "fertig") ttSchliessen();
 });
 
@@ -2864,8 +2869,8 @@ const ttDirekt = ttStarten;
 ttStarten = function () {
   lobbyOeffnen(
     "Die Tischtennisplatte",
-    "Zwei Schläger, einer für jeden. Der Ball darf nicht auf den Boden, " +
-    "gezählt wird zusammen.",
+    "Wie viele Treffer schafft ihr zusammen am Stück? Hier gibt es keinen Hinweis, " +
+    "dafür eine Bestenliste.",
     (uebung, mit) => ttDirekt(mit),
     () => fensterZu(),
     "tischtennis"

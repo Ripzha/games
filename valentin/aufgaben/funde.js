@@ -128,7 +128,7 @@ var FUNDE = {
     fehl: "Eure Auswahl hat nicht gereicht. Probiert beim nächsten Versuch, an einen Ort oder eine Situation zu denken, statt den Duft direkt zu benennen.",
     titel: "Eine fragwürdige Duftwahl",
     text: "Neben drei offenen Parfümflaschen liegt ein Papierstreifen. Jemand hat die Düfte darauf mit kleinen Strichen bewertet. Der Streifen riecht inzwischen nach allen drei Parfüms gleichzeitig.",
-    regel: "Für jeden Duft habt ihr 80 Sekunden. Eine falsche Flasche kostet 15 Sekunden. Schreibst du ein verbotenes Wort, ist dieser Duft verloren. Zwei verlorene Düfte beenden den Versuch.",
+    regel: "Für jeden Duft habt ihr 80 Sekunden. Eine falsche Flasche kostet 15 Sekunden. Verbotene Wörter lassen sich im Chat nicht abschicken. Zwei verlorene Düfte beenden den Versuch.",
     hilfe: "Erzähl, woran dich der Duft erinnert, ohne eines der drei verbotenen Wörter zu verwenden. Wer rät, liest die Beschreibung und wählt die Flasche. Schaut vor dem nächsten Duft, wer gerade beschreibt.",
     bar: "Wer das alles auf einmal ausprobiert hat, war gestern wohl sehr darauf bedacht, gut zu riechen. Hat vielleicht etwas übertrieben."
   },

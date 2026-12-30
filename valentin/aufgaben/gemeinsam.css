@@ -41,3 +41,5 @@ button:disabled { opacity: .45; cursor: default; }
                border-radius: 6px; padding: 6px 10px; font: inherit; }
 #reden input:disabled { opacity: .45; } #reden button { margin: 0; padding: 6px 14px; }
 @media (max-height: 520px) { :root { --chat: 74px; } }
+#sperrwort:empty { display: none; } #sperrwort { flex: none; padding: 5px 14px; font-size: 14px; color: #ffb0a4; background: #2a1210; border-top: 1px solid #8d3b30; }
+#reden.nein input { border-color: #e8705a; color: #ffb0a4; } #reden.nein button { opacity: .45; }

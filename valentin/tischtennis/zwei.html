@@ -56,13 +56,11 @@ function melden(was) {
 }
 
 let ttOffen = false;
-let ttGeloest = false;          // wird wahr, sobald das Ziel erreicht ist
 
 // ----------------------------------------------------------------------
 // Masse und Tempo. Alles in Prozent des Spielfelds, damit es auf jeder
 // Bildschirmgrösse gleich spielt.
 // ----------------------------------------------------------------------
-const TT_ZIEL        = 15;      // so viele Treffer zusammen
 const TT_SCHLAEGER_B = 13;      // Breite des Schlägers
 const TT_SCHLAEGER_H = 2.4;
 const TT_SCHLAEGER_Y = 94;      // Höhe, auf der die Schläger liegen
@@ -70,7 +68,9 @@ const TT_UEBERLAPP   = 4;       // wie weit jeder über die Mitte darf
 const TT_BALL        = 2.2;     // Halbmesser
 const TT_TEMPO_START = 54;      // Prozent je Sekunde
 const TT_TEMPO_PLUS  = 3.4;     // schneller je Treffer
-const TT_TEMPO_MAX   = 102;
+const TT_TEMPO_MAX   = 102;     // bis hier geht es zügig
+const TT_TEMPO_ENDE  = 175;     // danach in kleinen Schritten bis hier
+const TT_TEMPO_SPAET = 0.9;
 const TT_SCHLAEGER_TEMPO = 95;  // wie schnell sich ein Schläger bewegt
 const TT_UNTEN       = 104;     // darunter ist der Ball weg
 
@@ -158,7 +158,7 @@ function chatSchicken() {
 // Während der Ball läuft, ist das Feld zu. Der Verlauf bleibt da.
 function chatSperre() {
   if (!ttBau || !ttBau.eingabe) return;
-  const zu = ttLaeuft;
+  const zu = ttLaeuft && ttServiert;
   ttBau.eingabe.disabled = zu;
   ttBau.senden.disabled = zu;
   ttBau.eingabe.placeholder = zu ? "Während des Ballwechsels gesperrt"
@@ -206,12 +206,20 @@ function ttStil() {
               cursor: pointer; }
   #tt-reden button:disabled { opacity: .45; cursor: default; }
   #tt-tafel { position: absolute; inset: 0 0 var(--chat-hoehe) 0; display: flex; align-items: center;
-              justify-content: center; padding: 24px; background: rgba(8,7,6,0.9); z-index: 6; }
+              justify-content: center; padding: 16px; box-sizing: border-box; overflow-y: auto; background: rgba(8,7,6,0.9); z-index: 6; }
   #tt-tafel.weg { display: none; }
-  #tt-karte { max-width: 480px; width: 100%; background: rgba(16,14,11,0.98);
+  #tt-karte { box-sizing: border-box; margin: auto; max-width: 480px; width: 100%; background: rgba(16,14,11,0.98);
               border: 1px solid #5a4a1c; border-radius: 12px; padding: 22px 24px; }
   #tt-karte h2 { margin: 0 0 10px; font-size: 19px; font-weight: 500; color: #f0c173; }
   #tt-karte p  { margin: 0 0 12px; font-size: 15px; line-height: 1.55; color: #ded6c2; }
+  .tt-liste { font-size: 14px; color: #ded6c2; } .tt-liste h3 { margin: 0 0 8px; font-size: 14px; font-weight: 500; color: #f0c173; }
+  .tt-liste ol { margin: 0; padding: 0; list-style: none; } .tt-liste li { display: flex; gap: 10px; padding: 3px 8px; border-radius: 5px; }
+  .tt-liste li i { width: 22px; font-style: normal; color: #8a857a; } .tt-liste li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tt-liste li b { font-weight: 600; font-variant-numeric: tabular-nums; } .tt-liste li.wir { background: rgba(240,193,115,.16); color: #f0c173; }
+  .tt-liste .leer { color: #8a857a; } #tt-karte .tt-liste { margin: 0 0 14px; max-height: 170px; overflow-y: auto; }
+  #tt-liste { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); width: min(380px, 86%); box-sizing: border-box; padding: 14px 16px; display: none; pointer-events: none;
+              background: rgba(16,14,11,.94); border: 1px solid #5a4a1c; border-radius: 12px; } #tt-liste.auf { display: block; }
+  #tt-liste .gerade { margin: 0 0 10px; font-size: 19px; color: #f0c173; text-align: center; }
   #tt-karte button { padding: 9px 18px; margin: 4px 6px 0 0; background: #3a2f12;
               color: #f0c173; border: 1px solid #5a4a1c; border-radius: 6px;
               font-size: 15px; cursor: pointer; }
@@ -226,7 +234,7 @@ function ttOberflaeche() {
   wurzel.id = "tischtennis";
   wurzel.innerHTML =
     '<div id="tt-kopf"><span id="tt-stand"></span><span id="tt-hinweis"></span></div>' +
-    '<div id="tt-feld"><canvas id="tt-bild"></canvas></div>' +
+    '<div id="tt-feld"><canvas id="tt-bild"></canvas><div id="tt-liste" class="tt-liste"></div></div>' +
     '<div id="tt-chat">' +
       '<div id="tt-gespraech"></div>' +
       '<div id="tt-reden">' +
@@ -242,6 +250,7 @@ function ttOberflaeche() {
     leinwand: wurzel.querySelector("#tt-bild"),
     stand:   wurzel.querySelector("#tt-stand"),
     hinweis: wurzel.querySelector("#tt-hinweis"),
+    liste:   wurzel.querySelector("#tt-liste"),
     tafel:   wurzel.querySelector("#tt-tafel"),
     karte:   wurzel.querySelector("#tt-karte"),
     verlauf: wurzel.querySelector("#tt-gespraech"),
@@ -272,7 +281,7 @@ const ttBall = { x: 50, y: 30, dx: 0, dy: 0, tempo: TT_TEMPO_START, haelfte: 0, 
 const MEINE_HAELFTE = ICH_LINKS ? 0 : 1;
 let ttMeinX = ICH_LINKS ? 25 : 75;
 let ttLaeuft = false, ttSchleife = null, ttZuletzt = 0;
-let ttTreffer = 0, ttBeste = 0, ttServiert = false;
+let ttTreffer = 0, ttBeste = 0, ttBeste0 = 0, ttServiert = false;      // ttBeste0 wird erst nach dem Ballwechsel nachgeführt
 const ttTasten = {};
 
 // Die Grenzen, in denen ein Schläger laufen darf.
@@ -297,12 +306,14 @@ function ttAufschlag(wer) {
   ttBall.haelfte = wer; ttBall.nr++;
   ttTreffer = 0;
   ttServiert = true;
+  chatSperre();
+  ttListeWeg();
   ttStandAnzeigen();
 }
 
 function ttStandAnzeigen() {
-  ttBau.stand.innerHTML = "zusammen <b>" + ttTreffer + "</b> von " + TT_ZIEL +
-                          (ttBeste ? "   (beste " + ttBeste + ")" : "");
+  ttBau.stand.innerHTML = "zusammen <b>" + ttTreffer + "</b>" +
+                          (ttBeste ? "   (heute am besten " + ttBeste + ")" : "");
 }
 
 // ----------------------------------------------------------------------
@@ -314,6 +325,7 @@ function ttStarten() {
   ttBau.wurzel.classList.add("auf");
   ttGroesse();
   ttTafelStart();
+  ttListeLaden();
 }
 
 function ttSchliessen() {
@@ -351,24 +363,39 @@ function ttTafelStart() {
     "andere die " + (ICH_LINKS ? "rechte" : "linke") + ". Der Ball darf nicht auf den Boden.</p>" +
     "<p>A und D bewegen deinen Schläger, mit der Maus oder dem Finger geht " +
     "es auch. Leertaste oder ein Tippen schlägt auf, das darf jeder von euch.</p>" +
-    "<p>Gezählt wird zusammen. " + TT_ZIEL + " Treffer, dann ist es geschafft. " +
-    "Fällt der Ball, fangt ihr neu an, sonst passiert nichts.</p>" +
-    "<p style='color:#8a857a;font-size:13px'>Mitspieler: " + TT_PARTNER.name + "</p>",
+    "<p>Gezählt wird zusammen, und der Ball wird immer schneller. Wie viele " +
+    "Treffer schafft ihr am Stück? Das beste Ergebnis jedes Paars kommt in die Bestenliste.</p>" +
+    '<div class="tt-liste">' + ttListeHtml() + "</div>" +
+    "<p style='color:#8a857a;font-size:13px'>Mitspieler: " + chatSicher(TT_PARTNER.name) + "</p>",
     [["Anfangen", ttSpielStarten], ["Zurück", ttSchliessen]]
   );
 }
 
-function ttTafelEnde() {
-  ttGeloest = true;
-  melden({ art: "geloest" });
-  ttTafelZeigen(
-    "<h2>" + TT_ZIEL + " am Stück</h2>" +
-    "<p>Der Ball ist nicht einmal runtergefallen, seit ihr angefangen habt.</p>" +
-    "<p><i>Platzhalter — hier kommt, was die gelöste Platte auswirft. " +
-    "Noch nicht entschieden.</i></p>",
-    [["Zurück", ttSchliessen]]
-  );
+// Die Bestenliste. Sie liegt in der Datenbank, siehe tischtennis.sql.
+let ttListe = null, ttKlient = null, ttGerade = 0;       // null: noch nicht geladen
+async function ttListeLaden() {
+  if (typeof supabase === "undefined") return;
+  try {
+    ttKlient = ttKlient || supabase.createClient(NETZ_URL, NETZ_SCHLUESSEL);
+    const { data, error } = await ttKlient.rpc("valentin_tt_liste", {});
+    if (!error && Array.isArray(data)) ttListe = data;
+  } catch (e) {}
+  const start = document.querySelector("#tt-karte .tt-liste"); if (start) start.innerHTML = ttListeHtml();
+  if (ttBau && ttBau.liste.classList.contains("auf")) ttListeZeigen(ttGerade);
 }
+function ttListeHtml() {
+  if (!ttListe) return "";
+  const wir = [MEIN_NAME, adresse.get("partnername") || ""].sort().join("|");
+  return "<h3>Bestenliste</h3>" + (ttListe.length ? "<ol>" + ttListe.map((z, i) =>
+    '<li' + ([z.a, z.b].sort().join("|") === wir ? ' class="wir"' : "") + "><i>" + (i + 1) + ".</i><span>" + chatSicher(z.a) + " und " + chatSicher(z.b) + "</span><b>" + z.treffer + "</b></li>").join("") + "</ol>"
+    : '<div class="leer">Noch leer. Ihr wärt die Ersten.</div>');
+}
+function ttListeZeigen(n) {
+  ttGerade = n;
+  ttBau.liste.innerHTML = '<div class="gerade">' + (n === 1 ? "1 Treffer" : n + " Treffer") + "</div>" + ttListeHtml();
+  ttBau.liste.classList.add("auf");
+}
+function ttListeWeg() { if (ttBau) ttBau.liste.classList.remove("auf"); }
 
 // ----------------------------------------------------------------------
 // Der Durchgang
@@ -380,6 +407,7 @@ function ttSpielStarten() {
   TT_PARTNER.neu();
   ttMeinX = ICH_LINKS ? 25 : 75;
   ttZielX = null;
+  ttListeWeg();
   ttTreffer = 0;
   ttServiert = false;
   ttBall.x = 50; ttBall.y = 50; ttBall.dx = 0; ttBall.dy = 0;
@@ -458,11 +486,10 @@ function ttBallSchritt(dt) {
       const laenge = Math.sqrt(schraeg * schraeg + 1);
       ttBall.dx = schraeg / laenge;
       ttBall.dy = -1 / laenge;
-      ttBall.tempo = Math.min(TT_TEMPO_MAX, ttBall.tempo + TT_TEMPO_PLUS);
+      ttBall.tempo = Math.min(TT_TEMPO_ENDE, ttBall.tempo + (ttBall.tempo < TT_TEMPO_MAX ? TT_TEMPO_PLUS : TT_TEMPO_SPAET));
       ttTreffer++;
       if (ttTreffer > ttBeste) ttBeste = ttTreffer;
       ttStandAnzeigen();
-      if (ttTreffer >= TT_ZIEL) { ttLaeuft = false; chatSperre(); if (TT_PARTNER.melden) TT_PARTNER.melden("ziel"); ttTafelEnde(); return; }
     }
   }
 
@@ -471,6 +498,12 @@ function ttBallSchritt(dt) {
 }
 function ttDaneben() {
   ttServiert = false;
+  chatSperre();
+  const n = ttTreffer, neu = n > ttBeste0;
+  if (neu) ttBeste0 = n;
+  // Einer von beiden trägt ein, das Haus kennt die Anmeldung
+  if (n && neu && ICH_LINKS && KANAL_NAME) melden({ art: "rekord", treffer: n });
+  if (KANAL_NAME) { ttListeZeigen(n); [900, 3000].forEach((ms) => setTimeout(ttListeLaden, ms)); }
   ttTreffer = 0;
   ttStandAnzeigen();
   ttBau.hinweis.textContent = "Daneben. Leertaste oder tippen für den nächsten Aufschlag";
@@ -604,8 +637,8 @@ function ttZeigen(e) {
       ttBall.dx = payload.dx; ttBall.dy = payload.dy;
       ttBall.tempo = payload.tempo;
       ttBall.haelfte = payload.haelfte; ttBall.nr = nr;
-      if (!ttServiert) ttBau.hinweis.textContent = "";
-      ttServiert = true;        // der andere hat aufgeschlagen
+      if (!ttServiert) { ttBau.hinweis.textContent = ""; ttListeWeg(); }
+      if (!ttServiert) { ttServiert = true; chatSperre(); }        // der andere hat aufgeschlagen
       if (payload.treffer !== undefined && payload.treffer !== ttTreffer) {
         ttTreffer = payload.treffer;
         if (ttTreffer > ttBeste) ttBeste = ttTreffer;
@@ -619,8 +652,7 @@ function ttZeigen(e) {
       if (payload.was === "bitte") { ttWillAufschlag(); return; }
       if ((payload.nr || 0) < ttBall.nr) return;
       offen = false;
-      if (payload.was === "aus") ttDaneben();
-      if (payload.was === "ziel") { ttTreffer = TT_ZIEL; ttBeste = Math.max(ttBeste, TT_ZIEL); ttStandAnzeigen(); ttLaeuft = false; chatSperre(); ttTafelEnde(); }
+      if (payload.was === "aus") { ttTreffer = payload.treffer || 0; ttBeste = Math.max(ttBeste, ttTreffer); ttDaneben(); }
     });
 
     // Der Name kommt mit der Nachricht, nicht aus der Adresse — so stimmt
@@ -648,7 +680,7 @@ function ttZeigen(e) {
     } catch (e) {}
   }
 
-  TT_PARTNER.name = "dein Mitspieler";
+  TT_PARTNER.name = adresse.get("partnername") || "dein Mitspieler";
   TT_PARTNER.neu = function () { fremdX = ICH_LINKS ? 75 : 25; };
   TT_PARTNER.wo = function () { return fremdX; };
   TT_PARTNER.schritt = function () {
@@ -669,7 +701,7 @@ function ttZeigen(e) {
     letzterBall = Date.now(); schicken("ball", b); return b;
   }
   TT_PARTNER.uebergeben = function () { offen = ballSchicken(); };
-  TT_PARTNER.melden = function (was) { schicken("wechsel", { was, nr: ttBall.nr }); };
+  TT_PARTNER.melden = function (was) { schicken("wechsel", { was, nr: ttBall.nr, treffer: ttTreffer }); };
 
   // Der Ball wird nur in der eigenen Hälfte gerechnet. In der fremden
   // kommt er über die Leitung, sonst rechnen beide gegeneinander.
