@@ -212,6 +212,7 @@ function filmSchritt(zeit) {
     if (Math.abs(weg) > .001) { p.blickt = weg > 0 ? 1 : -1; p.x += Math.abs(weg) <= n ? weg : n * p.blickt; p.schritt += 15 * zeit; }
     stimmSchritt(p, f.uhr);
     if (p.faellt) schlussFallen(p, f.uhr);
+    else if (p.sitzt) p.wach = { dreh: -3 + Math.sin(f.uhr * 1.3) * .8 + (p.satz && p.tippt < p.satz.length ? Math.sin(f.uhr * 7) * 1.2 : 0), steht: 0, zu: f.uhr % 3.7 < .13 };
     else if (p.wach) p.wach = wachHaltung(p.regt === undefined ? -1 : f.uhr - p.regt, f.uhr + p.x);
     if (p.detective) { const d = DETECTIVES[p.detective]; p.satzBild = p.fuehrt ? d.fuehrt : p.blickt > 0 ? d.rechts : d.links; }
   });
@@ -258,10 +259,10 @@ function wachHaltung(t, uhr) {
 }
 
 function wachMalen(a, raum) {
-  const satz = FIGUREN[a.figur], f = bereich(raum), h = f.h * (FIGURHOEHE / 100) * satz.groesse, k = h / 640, w = a.wach;
+  const satz = FIGUREN[a.figur], f = bereich(raum), h = f.h * (FIGURHOEHE / 100) * satz.groesse * (film && film.gross || 1), k = h / 640, w = a.wach;
   const beine = bildHolen(wachPfad(a.figur, "beine")), oben = bildHolen(wachPfad(a.figur, w.zu ? "schlaeft" : "sitzt"));
   if (!beine.naturalWidth || !oben.naturalWidth) return;
-  const x = f.x + f.b * (a.x / 100), y = f.y + f.h * (raum.boden / 100), liegt = Math.sin(Math.max(0, w.dreh) * Math.PI / 180);
+  const x = f.x + f.b * (a.x / 100), y = f.y + f.h * ((raum.boden - (a.hinten || 0)) / 100), liegt = Math.sin(Math.max(0, w.dreh) * Math.PI / 180);
   const q = w.steht * (WACH_HUEFTE.length - 1), i = Math.min(Math.floor(q), WACH_HUEFTE.length - 2), u = q - i;
   const hx = WACH_HUEFTE[i][0] + (WACH_HUEFTE[i + 1][0] - WACH_HUEFTE[i][0]) * u, hy = WACH_HUEFTE[i][1] + (WACH_HUEFTE[i + 1][1] - WACH_HUEFTE[i][1]) * u;
   const px = (v) => WACH_X + WACH_MASS * v, py = (v) => WACH_Y + WACH_MASS * v;

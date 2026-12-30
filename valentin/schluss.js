@@ -77,10 +77,10 @@ const SCHLUSS_TEXT = {
     figur5: ["Hoffentlich klärt sich das alles noch.", "Das hoffe ich auch. Prost."],
     figur6: ["Schätzchen, wir lassen uns doch nicht den ganzen Abend verderben!", "Na dann, ein Gläschen geht noch!"] }
 };
-// Die Bilder, die es im Haus nicht gibt. Ohne Bild fällt die Zelle weg.
+// Die Bilder, die es im Haus nicht gibt
 const KULISSE = {
   telefon: { name: "Polizeirevier", bild: "bilder/telefone.jpg", boden: 93 },
-  zelle: null
+  zelle: { name: "Zelle", bild: "bilder/zelle.jpg", vordergrundbild: "bilder/zelle-gitter.webp", boden: 93 }
 };
 
 // ----------------------------------------------------------------------
@@ -210,6 +210,8 @@ function schlussTon(art) {
     if (art === "giessen") for (let i = 0; i < 7; i++) ton(i * .19, 300 + i % 3 * 60, 520 + i % 3 * 70, .1, .45);
     if (art === "abheben") { ton(0, 190, 120, .06, 1); ton(.09, 900, 700, .03, .35); }
     if (art === "waehlen") for (let n = 0, ab = 0; n < 3; n++, ab += .14) for (let i = 0; i < [4, 6, 3][n]; i++, ab += .055) ton(ab, 520, 430, .025, .4);
+    if (art === "gitter") [[1180, .35, .5], [1790, .22, .3], [2660, .14, .18]].forEach(([h, d, w]) => { ton(0, h, h * .99, d, w); ton(.13, h * 1.03, h, d * .7, w * .6); });
+    if (art === "pritsche") for (let i = 0; i < 5; i++) ton(i * .07, 340 + i * 38, 372 + i * 38, .075, .3);
     if (art === "nacht") for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) ton(i * .9 + j * .07, 4300 + i * 60, 4250 + i * 60, .045, .1);
   } catch (e) {}
 }
@@ -381,18 +383,24 @@ const dachterrasse = (leute, kamera, zoom) => ({ raum: RAEUME.findIndex((r) => r
 // Keine richtig: die Zelle, dann das Anstossen auf der Dachterrasse
 // ----------------------------------------------------------------------
 function filmAnstossen(paar, frei, danach) {
-  const [A, B] = paar.map((f, i) => Object.assign(filmPerson(f, i ? 56 : 78, 1), { hinten: 6.5 })), zelle = KULISSE.zelle && frei.length > 1;
-  const Z = zelle ? frei.map((f, i) => filmPerson(f, i ? 59 : 42, i ? -1 : 1)) : [], dach = dachterrasse([A, B], 74, 1.12);
-  filmAn(Object.assign({ A, B, Z, dach, bilder: schlussBilder(paar.concat(frei), ["haelt", "hebt"]).concat(SCHLUSS_NACHT), ablauf: filmAblaufAnstossen, fertig: danach || (() => {}) },
-    zelle ? { raum: 0, leute: Z, kulisse: KULISSE.zelle, gross: 1.6, kamera: 50.5, nah: 1.05, zoom: 1.2 } : dach));
+  const [A, B] = paar.map((f, i) => Object.assign(filmPerson(f, i ? 56 : 78, 1), { hinten: 6.5 })), zelle = frei.length > 1;
+  // Wer anfängt, geht auf und ab, wer antwortet, sitzt auf der Pritsche. Die Plätze liegen so, dass kein Stab vor einem Gesicht steht.
+  const Z = zelle ? [Object.assign(filmPerson(frei[0], 44.9, 1), { satzBild: schlussSatz(frei[0], "ernst") }), Object.assign(filmPerson(frei[1], 20.4, 1), { sitzt: true, hinten: 26, wach: { dreh: -3, steht: 0 } })] : [], dach = dachterrasse([A, B], 74, 1.12);
+  filmAn(Object.assign({ A, B, Z, dach, bilder: schlussBilder(paar.concat(frei), ["haelt", "hebt"]).concat(schlussBilder(frei, ["beine", "sitzt", "schlaeft", "ernst", "klagt"]), SCHLUSS_NACHT, KULISSE.zelle.bild, KULISSE.zelle.vordergrundbild), ablauf: filmAblaufAnstossen, fertig: danach || (() => {}) },
+    zelle ? { raum: 0, leute: Z, kulisse: KULISSE.zelle, gross: 1.35, kamera: 42, nah: 1, zoom: 1.04 } : dach));
 }
 function* filmAblaufAnstossen(f) {
   const h = schlussHilfe(f), { A, B, Z } = f, ga = { voll: .7, farbe: WASSER }, gb = { voll: .7, farbe: WASSER };
   yield h.bereit();
   if (Z.length) {
     h.schrift(SPAETER); h.schwarz.classList.add("weg"); yield h.pause(1.8);
-    for (let i = 0; i < 2; i++) { Z[i].satzBild = schlussSatz(Z[i].figur, "hebt"); yield* h.sagt(Z[i], SCHLUSS_TEXT.zelle[Z[i].figur][i]); Z[i].satzBild = undefined; yield h.pause(.3); }
-    yield h.pause(.5); yield* h.dunkel(f.dach);
+    const [geht, sitzt] = Z;
+    geht.ziel = 58; yield h.da(geht); schlussTon("gitter"); yield h.pause(.5);
+    geht.ziel = 44.9; f.kamera = 34; f.zoom = 1.08; yield h.da(geht); yield h.pause(.3);
+    geht.satzBild = schlussSatz(geht.figur, "klagt"); yield* h.sagt(geht, SCHLUSS_TEXT.zelle[geht.figur][0]); geht.satzBild = schlussSatz(geht.figur, "ernst");
+    schlussTon("pritsche"); yield h.pause(.4);
+    yield* h.sagt(sitzt, SCHLUSS_TEXT.zelle[sitzt.figur][1]);
+    geht.ziel = 51.5; yield h.pause(1.1); yield* h.dunkel(f.dach);
   }
   h.schrift(SPAETER); h.schwarz.classList.add("weg"); schlussTon("nacht");
   schlussHalten(A, "haelt", dingGlas(ga));
