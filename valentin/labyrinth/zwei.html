@@ -177,13 +177,19 @@
   const PARTNER = FIGUREN[adresse.get('partner')] ? adresse.get('partner') : null;
   const KOPF_FIGUR = (ROLLE === 'monitor' && PARTNER) ? PARTNER : WER;
 
-  let kopfBild = null;
+  let kopfBild = null, kopfRechts = null;
   (function kopfLaden() {
     const satz = FIGUREN[KOPF_FIGUR];
     if (!satz) return;
     const b = new Image();
     b.onload = () => { kopfBild = b; };
     b.src = satz.bild;
+    // Delsyn, Logan und Veronika sehen auf der rechten Seite anders aus
+    if (/delsyn|logan|veronika/.test(satz.bild)) {
+      const r = new Image();
+      r.onload = () => { kopfRechts = r; };
+      r.src = satz.bild.replace('.webp', '-r.webp');
+    }
   })();
   const DREHUNG  = 150;       // Millisekunden für eine Vierteldrehung
 
@@ -872,7 +878,7 @@
       p2.translate(lx, ly);
       // Die Bilder schauen nach links; nach Osten wird gespiegelt
       if (laeufer.r === 1) p2.scale(-1, 1);
-      p2.drawImage(kopfBild, kx * B0, ky * H0, kb * B0, kh * H0,
+      p2.drawImage(laeufer.r === 1 && kopfRechts || kopfBild, kx * B0, ky * H0, kb * B0, kh * H0,
                    -halb, -halb, halb * 2, halb * 2);
       p2.restore();
       p2.strokeStyle = '#f0c173';

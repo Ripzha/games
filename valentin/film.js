@@ -287,7 +287,7 @@ function wachMalen(a, raum) {
   stift.drawImage(beine, n * WACH_BEINE.breit, 0, WACH_BEINE.breit, WACH_BEINE.hoch, px(WACH_BEINE.x), py(WACH_BEINE.y), WACH_BEINE.breit, WACH_BEINE.hoch);
   stift.translate(px(hx), py(hy));
   stift.rotate(w.dreh * Math.PI / 180);
-  stift.drawImage(oben, -px(111), -py(384), 378, 640);
+  stift.drawImage(seitenBild(oben, a.blickt), -px(111), -py(384), 378, 640);
   stift.restore();
 }
 

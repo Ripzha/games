@@ -363,7 +363,8 @@ var A = (function () {
       const t = (performance.now() / 1000 + datei.length * 1.7 + datei.charCodeAt(0)) % 11;
       was = !A.RUHIG && [1.4, 5.2, 8.7, 9].some((an) => t > an && t < an + .14) ? "zu" : "stehen";
     }
-    const pfad = (p) => A.lade("../bilder/figuren/" + datei + "-" + p + ".webp"), b = pfad(was) || pfad("stehen");
+    const pfad = (p) => A.lade("../bilder/figuren/" + datei + "-" + p + ".webp"), seite = rechts && /delsyn|logan|veronika/.test(datei) ? "-r" : "",      // die rechte Seite sieht bei ihnen anders aus, siehe seitenBild im Haus
+      b = pfad(was + seite) || pfad(was) || pfad("stehen");
     if (!b) return;
     const hh = h * RAHMEN.hoch, bb = hh * RAHMEN.seiten;
     c.save(); c.translate(x, y); if (rechts) c.scale(-1, 1);

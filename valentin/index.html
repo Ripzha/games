@@ -1525,8 +1525,20 @@ function fensterZu() {
 const bilder = {};
 function bildHolen(pfad) {
   if (!pfad) return null;
-  if (!bilder[pfad]) { const b = new Image(); b.src = pfad; bilder[pfad] = b; }
+  if (!bilder[pfad]) { const b = new Image(); b.src = pfad; bilder[pfad] = b; const r = andereSeite(pfad); if (r) bildHolen(r); }
   return bilder[pfad];
+}
+// Delsyn, Logan und Veronika sehen links und rechts verschieden aus: Narbe,
+// Piercing, Tattoos. Alle Bilder schauen nach links und zeigen die linke
+// Seite. Wer nach rechts schaut, wird gespiegelt und zeigt die rechte Seite,
+// dafür gibt es dasselbe Bild mit -r. Beide werden zusammen geladen.
+function andereSeite(pfad) {
+  return /figuren\/(delsyn|logan|veronika)-(?!beine)\w+\.webp$/.test(pfad) ? pfad.replace(".webp", "-r.webp") : "";
+}
+function seitenBild(bild, blickt) {
+  const pfad = bild && blickt > 0 && andereSeite(bild.getAttribute("src"));
+  const r = pfad && bildHolen(pfad);
+  return r && r.naturalWidth ? r : bild;
 }
 RAEUME.forEach((r) => { bildHolen(r.bild); bildHolen(r.vordergrundbild); });
 
@@ -2464,7 +2476,7 @@ figurMalen = function (raum) {
   stift.save();
   stift.translate(x, y - hoch * h * SPRUNG_HOEHE);
   if (figur.blickt > 0) stift.scale(-1, 1);   // die Bilder schauen nach links
-  stift.drawImage(bild, -satz.anker * b, -h, b, h);
+  stift.drawImage(seitenBild(bild, figur.blickt), -satz.anker * b, -h, b, h);
   stift.restore();
 };
 
@@ -3275,7 +3287,7 @@ function netzFigurMalen(a, raum, schrittDazu) {
     stift.translate(x, y);
     if (a.blickt > 0) stift.scale(-1, 1);
     if (film && a.satz && a.tippt < a.satz.length) stift.scale(1, 1 + .008 * Math.sin(film.uhr * 9));      // wippt beim Reden ein wenig
-    stift.drawImage(bild, -satz.anker * b, -h, b, h);
+    stift.drawImage(seitenBild(bild, a.blickt), -satz.anker * b, -h, b, h);
     stift.restore();
   } else {
     const farbe = (satz && satz.farbe) || "#8a857a";
