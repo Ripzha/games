@@ -51,6 +51,8 @@
   #karte button { padding: 9px 18px; margin: 4px 6px 0 0; background: #3a2f12;
     color: #f0c173; border: 1px solid #5a4a1c; border-radius: 6px;
     font-size: 15px; cursor: pointer; }
+  .fund { margin: 14px 0; padding: 12px 16px; border: 1px solid #5a4a1c; border-radius: 10px; background: rgba(240,193,115,.07); }
+  .fund b { color: #f0c173; } .fund p { margin: 6px 0 8px; } .fund small { color: #a39b8a; }
 </style>
 </head>
 <body>
@@ -81,6 +83,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="../chat.js"></script>
+<script src="../aufgaben/funde.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1115,6 +1118,12 @@
         if (FUEHREND || !payload) return;
         weltUebernehmen(payload);
       });
+      kanal.on('broadcast', { event: 'durch' }, ({ payload }) => {
+        if (FUEHREND || !payload || payload.nr === durchNr) return;
+        durchNr = payload.nr;
+        laeuft = false;
+        durchTafel(Number(payload.dauer) || 0, Number(payload.versuche) || 0);
+      });
       kanal.on('broadcast', { event: 'sagt' }, ({ payload }) => {
         if (!payload || payload.von === ICH) return;
         // Der Name kommt mit der Nachricht, nicht aus der Adresse —
@@ -1160,12 +1169,18 @@
         wand: wandCode(),
         laeufer: { x: laeufer.x, y: laeufer.y, r: laeufer.r },
         gegner: gegner.map((g) => ({ x: g.x, y: g.y })),
-        gezeigt: gezeigt.map((z) => ({ x: z.x, y: z.y, bis: z.bis }))
+        gezeigt: gezeigt.map((z) => ({ x: z.x, y: z.y, bis: z.bis })),
+        nr: gestartet
       } });
     } catch (e) {}
   }
 
   function weltUebernehmen(p) {
+    if (durchNr) {                               // der andere läuft nochmal los
+      if (p.nr === durchNr) return;              // ein verspätetes Paket von vorhin
+      durchNr = 0;
+      losgehen(saat);
+    }
     wandLesen(p.wand);
     if (p.laeufer) laeufer = { x: p.laeufer.x, y: p.laeufer.y, r: p.laeufer.r };
     gegner = (p.gegner || []).map((g) => ({ x: g.x, y: g.y, r: 0, letzter: 0 }));
@@ -1198,16 +1213,31 @@
     );
   }
 
+  // Wer oben steht, erfährt es über die Leitung. Ein paar Mal gesagt, falls
+  // eine Nachricht verloren geht.
+  let durchNr = 0;
   function geschafft() {
     laeuft = false;
-    const dauer = Math.round((Date.now() - gestartet) / 1000);
+    const nr = gestartet, dauer = Math.round((Date.now() - nr) / 1000), wieOft = versuche;
+    [0, 700, 2000, 5000].forEach((ms) => setTimeout(() => {
+      if (!kanal || gestartet !== nr) return;
+      try { kanal.send({ type: 'broadcast', event: 'durch', payload: { nr: nr, dauer: dauer, versuche: wieOft } }); } catch (e) {}
+    }, ms));
+    durchTafel(dauer, wieOft);
+  }
+
+  function durchTafel(dauer, versuche) {
+    try { if (parent !== window) parent.postMessage({ labyrinth: true, art: 'geschafft' }, '*'); } catch (e) {}
+    const f = EXTRAFUND.labyrinth;
     tafelZeigen(
       '<h1>Durch</h1>' +
       '<p>Ihr habt ' + Math.floor(dauer / 60) + ':' +
       String(dauer % 60).padStart(2, '0') + ' gebraucht und seid ' + versuche +
       ' mal in eine Falle getappt.</p>' +
-      '<p>Das Labyrinth wird jedes Mal neu gewürfelt — auswendig lernen geht nicht.</p>',
-      [['Nochmal', function () { losgehen(Date.now() & 0xffff); }]]
+      '<div class="fund"><b>' + f.titel + '</b><p>' + f.text + '</p>' +
+      '<small>Steht jetzt in eurem Notizbuch.</small></div>',
+      [['Zurück ins Haus', function () { try { parent.postMessage({ labyrinth: true, art: 'fertig' }, '*'); } catch (e) {} }]]
+        .concat(FUEHREND ? [['Nochmal', function () { losgehen(Date.now() & 0xffff); }]] : [])
     );
   }
 

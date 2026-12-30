@@ -4306,7 +4306,9 @@ function labyrinthStil() {
   document.head.appendChild(s);
 }
 
+let labyrinthMit = "";                    // mit wem man gerade drin ist
 function labyrinthStarten(rolle, mit) {
+  labyrinthMit = mit && mit.id || "";
   const partnerId = mit && mit.id;
   labyrinthStil();
   if (!labyrinthBau) {
@@ -4348,6 +4350,17 @@ function labyrinthStarten(rolle, mit) {
                             (kanal ? "&kanal=" + encodeURIComponent(kanal) : "") + ruhigAnhang();
   setTimeout(() => { try { labyrinthBau.rahmen.contentWindow.focus(); } catch (e) {} }, 60);
 }
+
+// Am Ausgang liegt etwas für beide, für den Läufer und für den auf dem Dach
+addEventListener("message", (e) => {
+  const d = e.data;
+  if (!d || d.labyrinth !== true || !labyrinthOffen || e.source !== labyrinthBau.rahmen.contentWindow) return;
+  if (d.art === "geschafft" && (labyrinthMit || uebungErlaubt()) && !hat("extra-labyrinth")) {
+    eintragen("extra-labyrinth");
+    document.getElementById("notiz-knopf").classList.add("neu");
+  }
+  if (d.art === "fertig") labyrinthSchliessen();
+});
 
 function labyrinthSchliessen() {
   labyrinthOffen = false;
@@ -4399,9 +4412,9 @@ function labyrinthLobby(rolle) {
     laeufer ? "Das Tor zum Labyrinth" : "Blick über den Garten",
     laeufer
       ? "Hinter dem Tor siehst du nur den nächsten Gang. Den Weg kennt " +
-        "nur jemand, der von oben schaut."
+        "nur jemand, der von oben schaut. Am Ausgang hängt etwas in der Hecke."
       : "Von hier oben liegt das Labyrinth offen vor dir. Wer unten " +
-        "steht, sieht nichts davon.",
+        "steht, sieht nichts davon. Beim Ausgang hängt etwas in der Hecke.",
     (uebung, mit) => labyrinthStarten(rolle, mit),
     () => fensterZu(),
     "labyrinth",
@@ -4679,14 +4692,14 @@ function barZeigen(satz, wahl) {
 }
 const BAR_BEGRUESST = "valentin_begruesst";
 function barOeffnen() {
-  const alle = mitFund(), da = alle.filter(hatFund);
+  const alle = mitFund(), da = alle.filter(hatFund), extra = Object.keys(EXTRAFUND).filter((id) => hat("extra-" + id));
   let kennt = false;
   try { kennt = localStorage.getItem(BAR_BEGRUESST) === MEINE_FIGUR; localStorage.setItem(BAR_BEGRUESST, MEINE_FIGUR); } catch (e) {}
   barZeigen(kennt ? "«Was brauchst du? Eine Erklärung zum Spiel, Hilfe bei einem Rätsel oder suchst du gerade einen Partner?»"
       : "«Ich komme hierher, um die Gläser von gestern zu spülen, und keiner von euch weiss, was passiert ist. Was zum Teufel habt ihr angestellt? Bei den Dingen im Haus kann ich euch vielleicht helfen. Fragt mich einfach, wenn ihr nicht weiterkommt.»",
     [["Was kann ich jetzt tun?", barWasJetzt], ["Hilfe bei einem Rätsel", barRaetsel, false, ...barGruppe(barRaetselOffen().map((id) => "hilfe/" + id))],
       ["Erklär mir das Spiel", barThemen, false, ...(barNeues() ? ["neu"] : barGruppe(Object.keys(HILFE).flatMap((t) => barSichtbar(t).map(barId))))]]
-      .concat(da.length ? [["Einen Fund zeigen (" + da.length + " von " + alle.length + ")", barFunde, false, ...barGruppe(da.map((id) => "fund/" + id))]] : [])
+      .concat(da.length || extra.length ? [["Einen Fund zeigen (" + da.length + " von " + alle.length + ")", barFunde, false, ...barGruppe(da.map((id) => "fund/" + id).concat(extra.map((id) => "extra/" + id)))]] : [])
       .concat([["Zurück", fensterZu, true]]));
 }
 // Was der ganzen Gruppe noch fehlt, nur als Richtung
@@ -4699,6 +4712,9 @@ function barFunde() {
   barZeigen("«Zeigt her.»", mitFund().filter(hatFund).map((id) =>
     [FUNDE[id].titel, () => { barMerken("fund/" + id); barZeigen(FUNDE[id].text + fundZahl(id) + "</p><p>«" + FUNDE[id].bar + "»",
       [["Noch einen Fund zeigen", barFunde], ["Zurück", fensterZu]]); }, false, barKennt("fund/" + id) ? "gelesen" : "offen"])
+    .concat(Object.keys(EXTRAFUND).filter((id) => hat("extra-" + id)).map((id) =>
+      [EXTRAFUND[id].titel, () => { barMerken("extra/" + id); barZeigen(EXTRAFUND[id].text + "</p><p>«" + EXTRAFUND[id].bar + "»",
+        [["Noch einen Fund zeigen", barFunde], ["Zurück", fensterZu]]); }, false, barKennt("extra/" + id) ? "gelesen" : "offen"]))
     .concat([["Noch etwas anderes", barOeffnen], ["Zurück", fensterZu]]));
 }
 

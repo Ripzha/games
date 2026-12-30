@@ -42,6 +42,7 @@ const SKIZZE = {
   kerzen: "M30 40h20v50H30z M40 40v-8 M40 32q-12 -10 0 -26q12 16 0 26 M66 40l40 -6l-3 14l5 8l-6 10l3 12l-32 10z M74 50l22 -3 M75 59l18 -2 M76 68l14 -2",
   sterne: "M12 34h96v52H12z M12 34l10 -16h76l10 16 M40 48a13 13 0 1 0 .1 0 M80 48a13 13 0 1 0 .1 0 M30 66l20 -10 M70 66l20 -10 M56 6l2 5l5 0l-4 4l2 5l-5 -3",
   schaltpult: "M10 12h100v60H10z M18 20h84v44H18z M44 88h32 M52 72v16 M68 72v16 M28 34q8 -6 8 2t-9 14h10 M44 33q8 -2 5 7q8 2 0 10h-6 M58 38v2 M58 46v2 M70 32v18 M82 32q8 0 7 9t-7 9q-7 0 -6 -9t6 -9",
+  labyrinth: "M30 8h52l12 14v74H30z M82 8v14h12 M38 34h46 M38 41h46 M38 48h46 M38 68h46 M38 75h46 M38 82h46 M50 48v-16l14 -4v16 M46 48a4 3 0 1 0 .1 0 M60 44a4 3 0 1 0 .1 0 M70 82v-16 M66 82a4 3 0 1 0 .1 0",
   malen: "M22 12h76v52H22z M34 64L20 96 M86 64l14 32 M60 64v24 M32 52q8 -22 16 -6q8 -20 16 0 M74 34a8 6 0 1 0 .1 0 M68 52h20"
 };
 const RAND = {
@@ -72,7 +73,8 @@ const RAND = {
   globus: "Punkt zwölf also",
   truhe: "im SARG?!",
   traenke: "da steht nicht, was es TUT",
-  sterne: "zwei leere Plätze"
+  sterne: "zwei leere Plätze",
+  labyrinth: "Lilly war noch wach!"
 };
 const HERZ = "M60 86c-60 -40 -40 -78 -14 -70q10 4 14 16q4 -12 14 -16c26 -8 46 30 -14 70z", FRAGE = "M40 34q2 -24 22 -24t20 20q0 12 -14 20q-8 5 -8 16 M60 78v5", GLAS = "M34 12h52l-10 40q-16 12 -32 0z M60 58v28 M42 88h36 M38 28q22 8 44 0";
 
@@ -81,7 +83,7 @@ const kritzel = (d, farbe, klasse) => '<svg class="kritzel ' + (klasse || "") + 
   '<path d="' + d + '" stroke-width="2.6" filter="url(#zittern-a)"/><path d="' + d + '" stroke-width="1.3" opacity=".65" filter="url(#zittern-b)"/></svg>';
 
 function notizFund(id) {
-  const f = FUNDE[id], z = notizZahl(id), schraeg = (z % 5 - 2) * .7;
+  const f = FUNDE[id] || EXTRAFUND[id], z = notizZahl(id), schraeg = (z % 5 - 2) * .7;
   return '<div class="eintrag' + (z % 2 ? " rechts" : "") + '" style="transform:rotate(' + schraeg + 'deg)">' +
     kritzel(SKIZZE[id] || FRAGE) + '<small class="art">' + WISSEN.fund[0] + '</small><h3>' + f.titel + "</h3><p>" + f.text + "</p>" +
     '<span class="rand r' + z % 3 + '">' + (RAND[id] || "") + "</span>" +
@@ -138,8 +140,8 @@ function notizSeiten() {
     zeugen.filter((z) => z.akt === akt).map((z) => z.texte.map(notizText).join(" ")), "hängt im Salon aus", "gemeinsam"));
   // Zwei Funde auf eine Seite, lange allein
   let offen = "", laenge = 0;
-  da.forEach((id) => {
-    const n = FUNDE[id].text.length + 110;
+  da.concat(Object.keys(EXTRAFUND).filter((id) => hat("extra-" + id))).forEach((id) => {
+    const n = (FUNDE[id] || EXTRAFUND[id]).text.length + 110;
     if (offen && laenge + n > 700) { s.push(offen); offen = ""; laenge = 0; }
     offen += notizFund(id); laenge += n;
     if (laenge > 520) { s.push(offen); offen = ""; laenge = 0; }

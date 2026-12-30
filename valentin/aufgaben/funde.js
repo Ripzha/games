@@ -409,6 +409,16 @@ var FUNDE = {
   }
 };
 
+// Was es ausserhalb der 28 Rätsel zu finden gibt. Es steht im Notizbuch und
+// der Barkeeper sagt etwas dazu, zählt aber nicht zum Fortschritt.
+var EXTRAFUND = {
+  labyrinth: {
+    titel: "Lillys Notenblatt",
+    text: "Am Ausgang hängt ein Notenblatt in der Hecke. Auf der Rückseite steht: «Nach der Zugabe bin ich durch den Garten raus. Da ging es noch allen gut, sie haben gelacht und sich Punsch geholt. Lilly»",
+    bar: "Lilly, die am Klavier? Dann war sie wohl die Letzte, die euch noch auf den Beinen gesehen hat."
+  }
+};
+
 // Hängt den Satz mit der Ziffer für die Tür an, wenn dieser Fund eine hat
 function fundZahl(id) {
   const f = FUNDE[id];
