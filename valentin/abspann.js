@@ -7,7 +7,8 @@
 //    allein am Flügel an, am Schluss spielt ein ganzes Orchester.
 //
 //    Den Text ändert man in ABSPANN: gross, abteilung, titel, zeile, klein
-//    und luft. Die Bilder liegen nummeriert in bilder/abspann.
+//    und luft. Die Bilder liegen nummeriert in bilder/abspann, die
+//    bewegten heissen film-….mp4.
 //    Nur den Abspann ansehen: ?abspann
 // ======================================================================
 "use strict";
@@ -94,7 +95,12 @@ const ABSPANN = [
 ];
 const ABSPANN_BILDER = ["klotz", "leere-kaesten", "klotz-gross", "haus-mit-burg", "raeume1", "raeume2", "raeume3", "raeume4", "erste-figur", "zaun", "labyrinth-nackt", "labyrinth-kaputt", "labyrinth", "figurenwahl-kloetze",
   "barkeeper", "barkeeper-im-salon", "quiz", "raster", "drauf", "augen", "logan", "gerda", "valentin", "maryama", "veronika", "delsyn", "alle-im-spielzimmer", "raetsel1", "raetsel2", "treppen", "notizbuch",
-  "zero-secco", "aufwachen", "souvenirs", "revier", "lilly", "lilly-spielt", "schluss"].map((n, i) => "bilder/abspann/" + String(i + 1).padStart(2, "0") + "-" + n + ".webp");
+  "zero-secco", "aufwachen", "souvenirs", "revier", "lilly", "lilly-spielt", "schluss"]
+  .map((n, i) => String(i + 1).padStart(2, "0") + "-" + n);
+// Bewegte Bilder: Sie ersetzen ein Standbild oder kommen direkt danach. film-<name>.webp ist das erste Bild, es bleibt stehen, falls das Video nicht geht.
+for (const [nach, name, statt] of [["klotz-gross", "klotz-gross", 1], ["erste-figur", "erste-figur", 1], ["labyrinth", "labyrinth", 1], ["barkeeper-im-salon", "barkeeper-im-salon", 1], ["alle-im-spielzimmer", "alle-im-spielzimmer", 1],
+  ["zero-secco", "verhaftung"], ["aufwachen", "aufwachen-szene"], ["revier", "zelle"], ["lilly-spielt", "lilly-spielt", 1]]) { const i = ABSPANN_BILDER.findIndex((b) => b.slice(3) === nach); ABSPANN_BILDER.splice(statt ? i : i + 1, statt ? 1 : 0, "film-" + name); }
+const abspannPfad = (b, art) => "bilder/abspann/" + b + (art || ".webp");
 const ABSPANN_DAUER = 238, ABSPANN_SCHLUSS = 16;         // Sekunden: das Stück dauert 236, so lange steht das letzte Bild mindestens
 let abspannBau = null, abspannOffen = false, abspannUhren = [], abspannTon = null, abspannDanach = null;
 
@@ -105,6 +111,7 @@ function abspannAuf(danach) {
     s.textContent = `
   #abspann { position: absolute; inset: 0; z-index: 14; overflow: hidden; background: #050404; display: none; } #abspann.auf { display: block; }
   #abspann .bild { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity 1.6s; }
+  #abspann .bild video { display: block; width: 100%; height: 100%; object-fit: cover; }
   #abspann .schleier { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,4,4,.25), rgba(5,4,4,.74) 34%, rgba(5,4,4,.74) 66%, rgba(5,4,4,.25)); } #abspann .nacht { position: absolute; inset: 0; background: #050404; opacity: 0; transition: opacity 6s ease-in; } #abspann .nacht.da { opacity: 1; }
   #abspann .rolle { position: absolute; left: 50%; top: 0; width: min(560px, 90%); margin-left: calc(min(560px, 90%) / -2); text-align: center; color: #f3ead6; font: 17px/1.5 Georgia, serif; text-shadow: 0 1px 5px #000, 0 0 12px #000; will-change: transform; }
   #abspann h2 { margin: 0 0 8px; font-size: 40px; font-weight: 700; color: #ffe2a0; letter-spacing: .04em; } #abspann h4 { margin: 74px 0 6px; font-size: 21px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #f0c173; }
@@ -112,7 +119,7 @@ function abspannAuf(danach) {
   #abspann h3.wer { margin: 20px 0 0; font-size: 20px; color: #f3ead6; }
   #abspann button { position: absolute; right: 14px; bottom: 14px; padding: 8px 14px; background: rgba(16,14,11,.82); color: #ded6c2; border: 1px solid #5a4a1c; border-radius: 8px; font: 14px sans-serif; cursor: pointer; }
   #abspann .start { display: none; position: absolute; inset: 0; background: #050404; } #abspann.wartet .start { display: grid; place-items: center; } #abspann .start button { position: static; padding: 14px 26px; font-size: 18px; color: #f0c173; border-color: #c9a06a; }
-  @media (min-width: 641px) { #abspann .rolle { left: 1.5%; margin: 0; width: 28%; } #abspann .bild { left: 31%; right: 1.6%; top: 4%; bottom: 4%; background-size: contain; } #abspann .schleier { background: linear-gradient(90deg, #050404 29%, rgba(5,4,4,0) 33%); }
+  @media (min-width: 641px) { #abspann .rolle { left: 1.5%; margin: 0; width: 28%; } #abspann .bild { left: 31%; right: 1.6%; top: 4%; bottom: 4%; background-size: contain; } #abspann .bild video { object-fit: contain; } #abspann .schleier { background: linear-gradient(90deg, #050404 29%, rgba(5,4,4,0) 33%); }
     #abspann h2 { font-size: clamp(22px, 2.7vw, 40px); } #abspann h4 { font-size: clamp(14px, 1.5vw, 21px); letter-spacing: .12em; } #abspann p, #abspann h3.wer { font-size: clamp(14px, 1.45vw, 20px); } #abspann h3 { font-size: clamp(12px, 1.1vw, 15px); } #abspann p.klein { font-size: clamp(11px, 1.05vw, 14px); } }
   @media (max-width: 640px) { #abspann .rolle { font-size: 14px; } #abspann h2 { font-size: 26px; } #abspann h4 { margin-top: 44px; font-size: 15px; } #abspann h3 { margin-top: 14px; font-size: 12px; } #abspann p, #abspann h3.wer { font-size: 15px; } #abspann p.klein { font-size: 11px; } #abspann .luft { height: 110px; } #abspann button { right: 6px; bottom: 6px; padding: 3px 8px; font-size: 11px; } }`;
     document.head.appendChild(s);
@@ -133,14 +140,25 @@ function abspannAuf(danach) {
   Object.keys(tasten).forEach((t) => (tasten[t] = false)); if (document.activeElement) document.activeElement.blur();
   if (typeof musikTakt === "function") musikTakt();
   // Bilder: zwei Ebenen, die sich abwechseln
-  const ebenen = [...abspannBau.querySelectorAll(".bild")]; ebenen.forEach((e) => { e.style.opacity = 0; });
+  const ebenen = [...abspannBau.querySelectorAll(".bild")]; ebenen.forEach((e) => { e.style.opacity = 0; e.replaceChildren(); });
   const takt = (ABSPANN_DAUER - ABSPANN_SCHLUSS) / (ABSPANN_BILDER.length - 1) * 1000;
-  let n = 0;
+  let n = 0, bereit = null;
+  // Ein bewegtes Bild wird schon beim Bild davor geladen. Es läuft einmal und bleibt am Ende stehen.
+  const laden = (b) => {
+    if (!b) return null;
+    new Image().src = abspannPfad(b);
+    if (RUHIG || !b.startsWith("film-")) return null;
+    const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = abspannPfad(b, ".mp4"); v.onerror = () => v.remove(); return v;
+  };
   const zeigen = () => {
-    const e = ebenen[n % 2], q = new Image(), jetzt = n; q.src = ABSPANN_BILDER[n];
-    const da = () => { if (!abspannOffen || jetzt !== n - 1) return; e.style.backgroundImage = 'url("' + ABSPANN_BILDER[jetzt] + '")'; e.style.opacity = 1; ebenen[(jetzt + 1) % 2].style.opacity = 0; };
+    const e = ebenen[n % 2], q = new Image(), jetzt = n, film = bereit; q.src = abspannPfad(ABSPANN_BILDER[n]);
+    const da = () => {
+      if (!abspannOffen || jetzt !== n - 1) return;
+      e.style.backgroundImage = 'url("' + abspannPfad(ABSPANN_BILDER[jetzt]) + '")'; e.replaceChildren(...(film && !film.error ? [film] : [])); if (film) film.play().catch(() => film.remove());
+      e.style.opacity = 1; ebenen[(jetzt + 1) % 2].style.opacity = 0;
+    };
     n++; q.decode ? q.decode().then(da, () => {}) : (q.onload = da);
-    if (ABSPANN_BILDER[n]) new Image().src = ABSPANN_BILDER[n];
+    bereit = laden(ABSPANN_BILDER[n]);
     if (n >= ABSPANN_BILDER.length) clearInterval(uhr);
   };
   const uhr = setInterval(zeigen, takt); zeigen();
@@ -164,7 +182,7 @@ function abspannLeiser(sekunden) {
 function abspannZu() {
   if (!abspannOffen) return;
   abspannOffen = false; abspannUhren.forEach((u) => { clearInterval(u); clearTimeout(u); }); abspannLeiser(.8);
-  abspannBau.classList.remove("auf"); const d = abspannDanach; abspannDanach = null; if (d) d();
+  abspannBau.classList.remove("auf"); abspannBau.querySelectorAll("video").forEach((v) => v.remove()); const d = abspannDanach; abspannDanach = null; if (d) d();
 }
 addEventListener("keydown", (e) => { if (!abspannOffen) return; e.stopImmediatePropagation(); if (e.key === "Escape") abspannZu(); else if (e.key !== "Tab" && e.key !== "Enter" && !e.metaKey && !e.ctrlKey) e.preventDefault(); }, true);
 if (new URLSearchParams(location.search).has("abspann")) addEventListener("load", () => setTimeout(abspannAuf, 300));
