@@ -257,7 +257,7 @@ function schlussHilfe(f) {
   h.einblenden = function* (titel, zeile, dauer) { h.wo(""); h.schwarz.classList.remove("weg"); h.gross(titel, zeile); yield h.pause(dauer || 2.9); h.gross(""); yield h.pause(.5); };
   // Zeit und Ort zeigen, dann aufblenden. Die Angabe bleibt klein stehen.
   h.szene = function* (titel, zeile, rueck) { filmBau.classList.toggle("rueck", !!rueck); yield* h.einblenden(titel, zeile); h.wo((rueck ? "Rückblende · " : titel + " · ") + zeile); h.schwarz.classList.add("weg"); yield h.pause(.5); };
-  h.aufloesung = () => h.einblenden(RUECK_TITEL, RUECK_TEXT, 4.8);
+  h.aufloesung = () => h.einblenden(RUECK_TITEL, RUECK_TEXT, 3.2);
   // Einen Text sprechen, in Stücken und nacheinander
   h.sagt = function* (p, text, luft) {
     for (const t of schlussStuecke(text)) { filmSagt(p, t); yield h.pause(Math.max(1.7, .8 + t.length * .052, stimmDauer(p, t) + .9)); filmSagt(null, ""); yield h.pause(luft || .3); }
@@ -268,7 +268,7 @@ function schlussHilfe(f) {
   return h;
 }
 // Das hier sieht nur, wer zuschaut. Die Figuren erinnern sich dadurch an nichts.
-const RUECK_TITEL = "Was wirklich geschah", RUECK_TEXT = "Das siehst nur du als Zuschauer. Die Figuren erfahren es nie.";
+const RUECK_TITEL = "Was wirklich geschah", RUECK_TEXT = "Das siehst nur du als Zuschauer.";
 const VNACHT = "Valentinsnacht", SPAETER = "Später am Abend", TERRASSE = "Dachterrasse des Château Le Baux";
 const lichtRueck = (raum) => lichtWarm(raum, "#f2b6c0");
 // Ganze Sätze, kurze zusammengefasst
@@ -282,16 +282,23 @@ const nachtFenster = () => schlussDing(0, (raum) => { const q = bildHolen(SCHLUS
 function schaleNeu(farbe) { const s = Object.assign(schlussDing(0), { x: 43.5, ziel: 43.5, farbe, glanz: 0 }); s.malt = schaleMalen(s, schlussUhr); return s; }
 
 // Der kurze Rückblick: eine Person am Punsch, sonst nichts. zweite: bei der
-// Zugabe. Vor dem ersten eines Films steht einmal, was das ist.
-function* schlussRueckblick(f, h, figur0, zweite) {
-  const s = schaleNeu(zweite ? 1 : 0), seite = zweite ? -1 : 1, p = filmPerson(figur0, s.x - seite * 4.6, seite), z = { kipp: 1, voll: 1, offen: true };
-  schlussHalten(p, "haelt", dingFlasche(z)); s.strahl = [-seite * 52, -206];
-  const ort = { raum: 0, leute: [nachtFenster(), p, s], kamera: s.x, nah: 1.5, zoom: 1.58, gestern: true, licht: lichtRueck }, zeit = (zweite ? "23:40" : "23:10") + " Uhr · Salon";
+// Zugabe. Vor dem ersten eines Films steht einmal, was das ist. Mit andere
+// steht die zweite schuldige Person daneben, hört dem Klavier zu und dreht
+// sich erst um, wenn das Fläschchen schon wieder verschwunden ist.
+function* schlussRueckblick(f, h, figur0, zweite, andere) {
+  const s = schaleNeu(zweite ? 1 : 0), seite = zweite ? -1 : 1, p = filmPerson(figur0, s.x - seite * 4.6, seite), z = { kipp: andere ? 0 : 1, voll: 1, offen: true }, q = andere && Object.assign(filmPerson(andere, 30.5, -1), { hinten: 4 });
+  schlussHalten(p, "haelt", dingFlasche(z)); if (!q) s.strahl = [-seite * 52, -206]; else p.blickt = -1;
+  const ort = { raum: 0, leute: [nachtFenster(), ...(q ? [q] : []), p, s], kamera: s.x, nah: 1.5, zoom: 1.58, gestern: true, licht: lichtRueck }, zeit = (zweite ? "23:40" : "23:10") + " Uhr · Salon";
   if (!f.erklaert) { f.erklaert = true; yield* h.dunkel(ort); yield* h.aufloesung(); filmBau.classList.add("rueck"); h.schwarz.classList.add("weg"); yield h.pause(.3); }
   else yield* h.blitz(ort);
-  h.wo("Rückblende · " + zeit); h.gross(VNACHT, zeit); yield h.pause(.7); schlussTon("giessen");
+  h.wo("Rückblende · " + zeit); h.gross(VNACHT, zeit); yield h.pause(q ? 1.3 : .7);
+  if (q) { p.blickt = seite; yield h.pause(.35); yield h.ueber(.35, (u) => { z.kipp = sanft(u); }); s.strahl = [-seite * 52, -206]; }
+  schlussTon("giessen");
   yield h.ueber(1.5, (u) => { z.voll = 1 - u; s.glanz = Math.min(1, u * 1.6); s.farbe = (zweite ? 1 : 0) + sanft(u); });
-  s.strahl = null; yield h.pause(.6);
+  s.strahl = null;
+  if (!q) { yield h.pause(.6); return; }
+  yield h.ueber(.3, (u) => { z.kipp = 1 - sanft(u); }); schlussHalten(p, null); h.gross(""); yield h.pause(.5);
+  q.blickt = 1; p.blickt = -1; yield h.pause(1.3);
 }
 
 // ----------------------------------------------------------------------
@@ -501,12 +508,13 @@ function* filmAblaufAnstossen(f) {
   // Zuerst einzeln: Jeder schaut für sich weg, dann sieht man, was er getan hat
   for (const [p, zweite] of [[A, false], [B, true]]) {
     f.fokus = [p]; f.kamera = p.x; f.zoom = 1.8; yield h.pause(1); p.blickt = p === A ? 1 : -1; yield h.pause(1);
-    yield* schlussRueckblick(f, h, p.figur, zweite);
+    yield* schlussRueckblick(f, h, p.figur, zweite, (p === A ? B : A).figur);
     yield* h.blitz(Object.assign(f.dach, { kamera: p.x, nah: 1.7, zoom: 1.7 })); h.wo(dach); yield h.pause(.8);
   }
-  // Jetzt wissen es die Zuschauer, die beiden aber nicht voneinander
-  f.fokus = [A, B]; f.kamera = 74; f.zoom = 1.35; yield h.pause(.5); A.blickt = -1; B.blickt = 1; yield h.pause(.4);
-  h.gross("Keiner weiss vom anderen", ""); yield h.pause(3); h.gross(""); yield h.pause(.5);
+  // Erst schaut die eine Person verstohlen hinüber, dann die andere, und beim dritten Mal treffen sich die Blicke
+  A.blickt = 1; B.blickt = -1; f.fokus = [A, B]; f.kamera = 74; f.zoom = 1.45; yield h.pause(1);
+  A.blickt = -1; yield h.pause(1); A.blickt = 1; yield h.pause(.6);
+  B.blickt = 1; yield h.pause(1); A.blickt = -1; yield h.pause(1);
   for (const [wer, satz] of schlussPaar("terrasse", A.figur, B.figur)) yield* h.sagt(A.figur === wer ? A : B, satz);
   halten("hebt", A, B); f.zoom = 1.5; A.ziel = 77.2; B.ziel = 70.8; yield h.da(A, B); A.blickt = -1; B.blickt = 1; yield h.pause(.3); f.kling = f.uhr; schlussTon("glas");
   yield h.pause(1.1);
