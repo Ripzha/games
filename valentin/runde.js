@@ -122,7 +122,7 @@ function rundeBekommen(d) {
   rundeBauen();
   const vorher = RUNDE;
   RUNDE = d;
-  if (!vorher || vorher.phase !== d.phase || vorher.runde !== d.runde) { rundeWahl = d.wahl && d.wahl.meine || []; rundeSagt = ""; }
+  if (!vorher || vorher.phase !== d.phase || vorher.runde !== d.runde || (vorher.wahl || {}).stich !== (d.wahl || {}).stich) { rundeWahl = d.wahl && d.wahl.meine || []; rundeSagt = ""; }
   const offeneWahl = d.wahl && !d.wahl.meine, neuesEnde = d.phase === "ende" && rundeMerk !== d.runde + "ende";
   rundeBau.knopf.textContent = offeneWahl ? "Jetzt abstimmen" : PHASE_NAME[d.phase];
   rundeBau.knopf.classList.add("da");
@@ -275,8 +275,8 @@ const blaettern = (n) => () => { rundeSeite += n; rundeMalen(); rundeBau.wurzel.
     const w = r.wahl;
     h += "<p>" + (r.phase === "wahl1" ? "Wen verdächtigst du bisher? Du kannst jetzt zwei andere Figuren auswählen. Die erste Abstimmung ist unverbindlich. Auch wenn andere dich verdächtigen, spielst du weiter und kannst noch neue Hinweise finden. Vergleicht vorher ruhig eure Funde und redet miteinander. Ihr müsst dafür nicht alle gleichzeitig da sein, und niemand muss etwas Persönliches verraten."
       : r.phase === "wahl2" ? "Jetzt entscheidet ihr, wer beschuldigt wird. Wähle zwei verschiedene andere Figuren aus. Die beiden mit den meisten Stimmen werden beschuldigt. Du kannst vorher mit anderen sprechen und Hinweise vergleichen, musst aber nichts aus deiner eigenen Akte verraten. Versuch, selbst nicht unter den zwei Beschuldigten zu sein."
-      : "Einige lagen gleichauf." + (w.sicher.length ? " " + w.sicher.map(nameVon).join(" und ") + " steht schon fest." : "") + " Stimmt noch einmal ab, nur zwischen diesen.") + "</p>" +
-      (r.phase === "wahl1" ? "" : "<p class='leise'>" + (r.phase === "wahl2" ? "Bei Gleichstand gibt es eine Stichwahl. Steht es danach wieder gleich, entscheidet das Los." : "Steht es danach wieder gleich, entscheidet das Los.") + "</p>") +
+      : (w.stich > 1 ? "Es stand wieder gleich." : "Einige lagen gleichauf.") + (w.sicher.length ? " " + w.sicher.map(nameVon).join(" und ") + " steht schon fest." : "") + " Stimmt noch einmal ab, nur zwischen diesen.") + "</p>" +
+      (r.phase === "wahl1" ? "" : "<p class='leise'>" + (r.phase === "wahl2" ? "Bei Gleichstand gibt es eine Stichwahl." : "Steht es danach wieder gleich, stimmt ihr nochmals ab.") + "</p>") +
       "<div class='leute'></div><p>" + rundeWahl.length + " von " + w.plaetze + " gewählt" + (rundeWahl.length < w.plaetze && rundeWahl.length ? ". Wähle noch einen anderen Gast." : ".") + "</p><p class='leise'>Auch eine gerade nicht gespielte Figur kann verantwortlich sein. " + w.da + " von " + w.von + " haben abgestimmt." + (w.meine ? " Deine Stimmen wurden abgegeben. Bis die Abstimmung schliesst, kannst du sie noch ändern." : "") + "</p>";
   }
   if (r.ende) {

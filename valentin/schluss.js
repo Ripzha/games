@@ -4,7 +4,8 @@
 //    Beide richtig   Rückblende im Salon, ohne Worte: zweimal ein Fläschchen,
 //                    dann die gemeinsame Runde und Mitternacht.
 //    Eine richtig    Zwei Anrufe vom Polizeirevier, danach die Person, die
-//                    davongekommen ist, auf der Dachterrasse.
+//                    davongekommen ist, auf der Dachterrasse. Zu beiden
+//                    Verantwortlichen gibt es einen kurzen Rückblick.
 //    Keine richtig   Die zwei Unschuldigen in der Zelle, dann stossen die
 //                    beiden Verantwortlichen auf der Dachterrasse an.
 //
@@ -352,17 +353,18 @@ function* anrufen(f, h, p, text) {
 function* filmAblaufTelefon(f) {
   const h = schlussHilfe(f);
   yield h.bereit();
-  h.schrift("Auf dem Polizeirevier"); h.schwarz.classList.add("weg"); yield h.pause(1.6);
+  h.schrift(SPAETER); h.schwarz.classList.add("weg"); yield h.pause(1.8);
   f.kamera = 35; f.zoom = 1.25;
   yield* anrufen(f, h, f.frei, SCHLUSS_TEXT.unschuldig[f.frei.figur]);
   f.kamera = 66; yield h.pause(.9);
   yield* anrufen(f, h, f.fest, SCHLUSS_TEXT.schuldig[f.fest.figur]);
+  yield* schlussRueckblick(f, h, f.fest.figur, !f.zweite);
   // Schnitt aufs Dach: Dort steht, wer davongekommen ist
   const p = Object.assign(filmPerson(f.weg, 74, 1), { hinten: 6.5 }), g = { voll: .7, kipp: 0, farbe: WASSER };
   schlussHalten(p, "haelt", dingGlas(g));
   const dach = dachterrasse([p], 74, 1.25);
   yield* h.dunkel(dach); schlussTon("nacht");
-  h.schrift("Zur selben Zeit auf der Dachterrasse"); yield h.pause(2);
+  h.schrift(SPAETER); yield h.pause(2);
   yield* schlussRueckblick(f, h, f.weg, f.zweite);
   yield* h.blitz(Object.assign(dach, { nah: 1.4, zoom: 1.45 }));
   yield h.pause(.3); yield* h.sagt(p, SCHLUSS_TEXT.allein[f.weg]);
@@ -370,6 +372,7 @@ function* filmAblaufTelefon(f) {
   f.zoom = 1.15; schlussTon("nacht"); yield h.pause(1.6);
   yield* h.dunkel();
 }
+const SPAETER = "Später am Abend";
 const WASSER = "rgba(190,226,248,.75)";
 const trinken = (g, u) => { g.kipp = Math.sin(Math.PI * Math.min(1, u * .85)); g.voll = .7 * (1 - u * .8); };
 const dachterrasse = (leute, kamera, zoom) => ({ raum: RAEUME.findIndex((r) => r.name === "Dachterrasse"), leute, kamera, zoom, nah: zoom, licht: lichtNacht, himmel: schlussHimmel });
@@ -387,11 +390,11 @@ function* filmAblaufAnstossen(f) {
   const h = schlussHilfe(f), { A, B, Z } = f, ga = { voll: .7, farbe: WASSER }, gb = { voll: .7, farbe: WASSER };
   yield h.bereit();
   if (Z.length) {
-    h.schrift("Auf dem Polizeirevier"); h.schwarz.classList.add("weg"); yield h.pause(1.8);
+    h.schrift(SPAETER); h.schwarz.classList.add("weg"); yield h.pause(1.8);
     for (let i = 0; i < 2; i++) { Z[i].satzBild = schlussSatz(Z[i].figur, "hebt"); yield* h.sagt(Z[i], SCHLUSS_TEXT.zelle[Z[i].figur][i]); Z[i].satzBild = undefined; yield h.pause(.3); }
     yield h.pause(.5); yield* h.dunkel(f.dach);
   }
-  h.schrift(Z.length ? "Zur selben Zeit auf der Dachterrasse" : "Am selben Abend auf der Dachterrasse"); h.schwarz.classList.add("weg"); schlussTon("nacht");
+  h.schrift(SPAETER); h.schwarz.classList.add("weg"); schlussTon("nacht");
   schlussHalten(A, "haelt", dingGlas(ga));
   yield h.pause(1.2);
   B.ziel = 70; yield h.da(B); A.blickt = -1; schlussHalten(B, "haelt", dingGlas(gb)); f.zoom = 1.4; yield h.pause(.5);

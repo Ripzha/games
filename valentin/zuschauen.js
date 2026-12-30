@@ -250,22 +250,23 @@ if (ADMIN) (function schauAdmin() {
         " <button type='button' data-p='" + f + "'>" + (s.pausiert ? "wieder dabei" : "pausieren") + "</button></td></tr>";
     };
     const fehltStimme = wahl ? dabei.filter((f) => !l.spieler[f].gestimmt) : [], warnt = wahl ? fehltStimme : offen, w = WEITER[l.phase];
-    stand.innerHTML = "<h2>" + PHASE_NAME[l.phase] + " · " + (wahl ? dabei.length - fehltStimme.length + " von " + dabei.length + " haben abgestimmt" : dabei.length - offen.length + " von " + dabei.length + " bereit") + "</h2>" +
+    stand.innerHTML = "<h2>" + PHASE_NAME[l.phase] + (l.phase === "stich" && l.stich > 1 ? " Nr. " + l.stich : "") + " · " + (wahl ? dabei.length - fehltStimme.length + " von " + dabei.length + " haben abgestimmt" : dabei.length - offen.length + " von " + dabei.length + " bereit") + "</h2>" +
       "<div class='tab'><table><tr><th>Spieler</th><th>Zuletzt</th><th>Dabei seit</th><th>Akt 1</th><th>Akt 2</th><th>Akt 3</th><th>Rätsel</th><th>Tür</th><th>Stand</th></tr>" + Object.keys(FIGUREN).map(zeile).join("") + "</table></div>" +
       "<p class='leise'>Die Zahlen je Akt gelten für eigene Erinnerungen und für Beobachtungen, beide kommen immer zusammen. Rollen und Texte stehen hier nicht.</p>" +
       (w ? "<p>" + (sicher === "weiter" ? (warnt.length ? "<b class='warnt'>" + warnt.map((f) => fzeichen(wer(f))).join(", ") + (warnt.length === 1 ? " ist" : " sind") + " noch nicht so weit.</b> " : "") + "Das gilt sofort für alle und lässt sich nicht zurücknehmen. " : "") +
         "<button type='button' class='weiter'>" + (sicher === "weiter" ? "Ja, " + w : w) + "</button>" + (sicher === "weiter" ? " <button type='button' class='doch'>Doch nicht</button>" : "") + "</p>" : "") +
+      (l.phase === "stich" && l.stich > 1 && sicher !== "weiter" ? "<p>" + (sicher === "los" ? "<b class='warnt'>Der freie Platz wird unter den Gleichstehenden ausgelost.</b> Die Runde endet damit sofort. <button type='button' class='los'>Ja, auslosen</button> <button type='button' class='doch'>Doch nicht</button>" : "Kommt ihr so nicht weiter? <button type='button' class='los'>Los entscheiden lassen</button>") + "</p>" : "") +
       "<p class='rand'>" + (sicher === "neu" ? "<b class='warnt'>Alle fangen von vorn an.</b> Funde, Erinnerungen und Stimmen dieser Runde zählen nicht mehr, und die beiden werden neu ausgelost. <button type='button' class='neu'>Ja, neue Runde starten</button> <button type='button' class='doch'>Doch nicht</button>" : "<button type='button' class='neu'>Neue Runde starten</button>") + "</p>" + (sagtStand ? "<p>" + sagtStand + "</p>" : "");
     stand.querySelectorAll("[data-p]").forEach((b) => { b.onclick = async () => { b.disabled = true; await rufen("valentin_pause", { p_figur: b.dataset.p, p_an: !l.spieler[b.dataset.p].pausiert }); standHolen(); }; });
     stand.querySelectorAll("details").forEach((d) => { d.ontoggle = () => { if (d.open) auf0.add(d.dataset.f); else auf0.delete(d.dataset.f); }; });
     const weiter = stand.querySelector(".weiter"), doch = stand.querySelector(".doch");
     if (doch) doch.onclick = () => { sicher = ""; standMalen(); };
-    [[weiter, "weiter"], [stand.querySelector(".neu"), "neu"]].forEach(([knopf, was]) => { if (knopf) knopf.onclick = async () => {
+    [[weiter, "weiter"], [stand.querySelector(".neu"), "neu"], [stand.querySelector(".los"), "los"]].forEach(([knopf, was]) => { if (knopf) knopf.onclick = async () => {
       if (sicher !== was) { sicher = was; sagtStand = ""; standMalen(); return; }
       sicher = ""; knopf.disabled = true;
       const wie = await rufen("valentin_leitung", { p_was: was, p_von: l.phase });
-      sagtStand = wie === "ok" ? "" : wie === "leer" ? "Es hat noch niemand abgestimmt." : wie === "veraltet" ? "Es war schon weitergeschaltet." : "Das hat gerade nicht geklappt.";
-      if (wie === "ok" && netzKanal) try { netzKanal.send({ type: "broadcast", event: "runde", payload: {} }); } catch (e) {}
+      sagtStand = wie === "ok" ? "" : wie === "gleich" ? "Nochmals Gleichstand. Eine neue Stichwahl ist offen, und alle können wieder abstimmen." : wie === "leer" ? "Es hat noch niemand abgestimmt." : wie === "veraltet" ? "Es war schon weitergeschaltet." : "Das hat gerade nicht geklappt.";
+      if ((wie === "ok" || wie === "gleich") && netzKanal) try { netzKanal.send({ type: "broadcast", event: "runde", payload: {} }); } catch (e) {}
       await standHolen(); if (lage0) standMalen();
     }; });
   }
