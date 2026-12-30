@@ -214,7 +214,7 @@ function ttStil() {
   #tt-karte p  { margin: 0 0 12px; font-size: 15px; line-height: 1.55; color: #ded6c2; }
   .tt-liste { font-size: 14px; color: #ded6c2; } .tt-liste h3 { margin: 0 0 8px; font-size: 14px; font-weight: 500; color: #f0c173; }
   .tt-liste ol { margin: 0; padding: 0; list-style: none; } .tt-liste li { display: flex; gap: 10px; padding: 3px 8px; border-radius: 5px; }
-  .tt-liste li i { width: 22px; font-style: normal; color: #8a857a; } .tt-liste li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tt-liste li i { width: 22px; font-style: normal; color: #8a857a; } .tt-liste li span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .tt-liste li small { color: #8a857a; font-size: 12px; }
   .tt-liste li b { font-weight: 600; font-variant-numeric: tabular-nums; } .tt-liste li.wir { background: rgba(240,193,115,.16); color: #f0c173; }
   .tt-liste .leer { color: #8a857a; } #tt-karte .tt-liste { margin: 0 0 14px; max-height: 170px; overflow-y: auto; }
   #tt-liste { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); width: min(380px, 86%); box-sizing: border-box; padding: 14px 16px; display: none; pointer-events: none;
@@ -383,11 +383,13 @@ async function ttListeLaden() {
   const start = document.querySelector("#tt-karte .tt-liste"); if (start) start.innerHTML = ttListeHtml();
   if (ttBau && ttBau.liste.classList.contains("auf")) ttListeZeigen(ttGerade);
 }
+// Erst der Gamertag, dahinter die Figur
+const ttWer = (name, figur) => chatSicher(name) + (figur && figur !== name ? " <small>(" + chatSicher(figur) + ")</small>" : "");
 function ttListeHtml() {
   if (!ttListe) return "";
   const wir = [MEIN_NAME, adresse.get("partnername") || ""].sort().join("|");
   return "<h3>Bestenliste</h3>" + (ttListe.length ? "<ol>" + ttListe.map((z, i) =>
-    '<li' + ([z.a, z.b].sort().join("|") === wir ? ' class="wir"' : "") + "><i>" + (i + 1) + ".</i><span>" + chatSicher(z.a) + " und " + chatSicher(z.b) + "</span><b>" + z.treffer + "</b></li>").join("") + "</ol>"
+    '<li' + ([z.a, z.b].sort().join("|") === wir ? ' class="wir"' : "") + "><i>" + (i + 1) + ".</i><span>" + ttWer(z.a, z.fa) + " und " + ttWer(z.b, z.fb) + "</span><b>" + z.treffer + "</b></li>").join("") + "</ol>"
     : '<div class="leer">Noch leer. Ihr wärt die Ersten.</div>');
 }
 function ttListeZeigen(n) {

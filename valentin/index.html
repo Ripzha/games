@@ -1931,8 +1931,12 @@ function vordergrundMalen(raum) {
   });
 }
 
+// Hier gibt es keinen Hinweis zu holen, nur einen Platz auf der Bestenliste.
+// Das Zeichen ist blau statt golden und trägt einen Pokal.
+const nurSpass = (p) => !!(p.tischtennis || p.automat);
 // Ein Wort über dem Zeichen, vor dem man steht
 function zeichenStand(p) {
+  if (nurSpass(p)) return "Zum Spass, mit Bestenliste";
   const id = p.klavier ? "klavier" : p.aufgabe;
   if (!id || !FUNDE[id] || typeof partnerStand !== "function" || (p.treppe && hatFund(id))) return "";
   const andere = Object.values(netzAndere).filter((a) => a.tut);
@@ -1971,10 +1975,11 @@ function zeichenMalen(raum) {
     stift.beginPath();
     stift.arc(x, y, H * 0.035 * (gross ? puls : 1), 0, Math.PI * 2);
     stift.fill();
-    stift.strokeStyle = gross ? "#f0c173" : "rgba(240,193,115,0.5)";
+    const farbe = nurSpass(p) ? "#8fc4e8" : "#f0c173";
+    stift.strokeStyle = gross || nurSpass(p) ? farbe : "rgba(240,193,115,0.5)";
     stift.lineWidth = 2;
     stift.stroke();
-    stift.fillStyle = "#f0c173";
+    stift.fillStyle = farbe;
     stift.font = Math.round(H * 0.04) + "px -apple-system, sans-serif";
     stift.textAlign = "center"; stift.textBaseline = "middle";
     stift.fillText(p.zeichen, x, y + H * 0.002);
@@ -1989,6 +1994,11 @@ function zeichenMalen(raum) {
         stift.fillStyle = "#ded6c2"; stift.fillText(stand, x, y - H * 0.062);
         stift.fillStyle = "#f0c173";
       }
+    }
+    if (nurSpass(p)) {
+      stift.globalAlpha = 1;
+      stift.font = Math.round(H * 0.026) + "px -apple-system, sans-serif";
+      stift.fillText("🏆", x + H * 0.03, y - H * 0.026);
     }
     // Ein Haken an allem, was diese Figur schon gelöst hat
     if (hatFund(p.klavier ? "klavier" : p.aufgabe) && !p.treppe) {
@@ -2923,7 +2933,7 @@ function automatStarten() {
     wurzel.id = "automat";
     wurzel.innerHTML =
       '<div id="automat-leiste"><b>Vaas\u0027 Schrottschlitten</b>' +
-      "<span>steht im Spielzimmer und nimmt keine M\u00fcnzen</span>" +
+      "<span>Nur zum Spass. Kein Hinweis, dafür eine Rangliste.</span>" +
       '<button id="automat-weg">Zur\u00fcck ins Zimmer</button></div>' +
       '<iframe id="automat-rahmen" title="Schrottschlitten"></iframe>';
     document.getElementById("buehne").appendChild(wurzel);
@@ -2938,6 +2948,7 @@ function automatStarten() {
   const satzA = FIGUREN[MEINE_FIGUR];
   const wer = meinName();
   automatBau.rahmen.src = AUTOMAT_SPIEL + "?oben=" + encodeURIComponent(wer) +
+                          (satzA ? "&figur=" + encodeURIComponent(satzA.name) : "") +
                           ruhigAnhang();
   setTimeout(() => { try { automatBau.rahmen.contentWindow.focus(); } catch (e) {} }, 60);
 }

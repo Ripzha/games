@@ -113,6 +113,12 @@
   }
   let NAME_OBEN  = nameLesen('oben',  'Spieler 1');
   let NAME_UNTEN = nameLesen('unten', 'Spieler 2');
+  // In der Rangliste steht hinter dem Gamertag noch die Figur, mit der man
+  // im Haus ist. Wer unten mitfährt, hat hier keine.
+  const FIGUR_OBEN = (adresse.get('figur') || '').slice(0, 15);
+  function listenName() {
+    return NAME_OBEN + (FIGUR_OBEN && FIGUR_OBEN !== NAME_OBEN ? ' (' + FIGUR_OBEN + ')' : '');
+  }
 
   function namenMerken() {
     try {
@@ -216,7 +222,7 @@
       return '<div id="rangliste"><div class="leer">Noch niemand gefahren</div></div>';
     }
     const zeilen = bestenliste.map(function (e, i) {
-      const eigen = (e.figur === NAME_OBEN || e.figur === NAME_UNTEN) ? ' class="eigen"' : '';
+      const eigen = (e.figur === listenName() || e.figur === NAME_UNTEN) ? ' class="eigen"' : '';
       return '<li' + eigen + '><span class="platz">' + (i + 1) + '.</span>' +
              '<span class="figur">' + text(e.figur) + (e.geschafft ? ' \u2605' : '') + '</span>' +
              '<span class="zahl">' + e.punkte + '</span></li>';
@@ -297,7 +303,7 @@
   }
 
   async function eintragenUndZeigen(geschafftJa, kopf, einleitung) {
-    const eintraege = [{ figur: NAME_OBEN, punkte: stand.meister, geschafft: geschafftJa }];
+    const eintraege = [{ figur: listenName(), punkte: stand.meister, geschafft: geschafftJa }];
     if (!botAn) eintraege.push({ figur: NAME_UNTEN, punkte: stand.spiegel, geschafft: geschafftJa });
     await ranglisteEintragen(eintraege);
     await ranglisteLaden();
