@@ -3344,6 +3344,7 @@ function netzAndereImRaum(raum) {
 }
 // In einer Szene kommt zuletzt das Licht und darüber die Sprechblase, damit niemand davorsteht
 function filmObendrauf(raum) {
+  if (film.davor) film.davor.forEach((malt) => malt(raum));                  // steht vor den Möbeln
   if (film.licht) { film.licht(raum); if (film.kling) klingMalen(raum); }
   const f = bereich(raum), h = f.h * (FIGURHOEHE / 100) * 1.184, kopf = (a) => f.y + f.h * (raum.boden - (a.hinten || 0)) / 100 - h * (film.gross || 1) * (((a.satzBild || FIGUREN[a.figur] || {}).oben || 1) - (a.sitzt ? .127 : 0));
   // Mit eigenem Licht kommen die Namen erst danach, sonst wären sie kaum zu lesen

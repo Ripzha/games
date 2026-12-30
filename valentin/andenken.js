@@ -107,6 +107,7 @@ function spruchVon(f) {
 let andenkenDa = null;                   // worauf die Maus gerade zeigt
 
 function andenkenMalen(raum, vorn) {
+  if (typeof film !== "undefined" && film && film.gestern) return;           // am Vorabend lag davon noch nichts da
   if (ADMIN || film) return;
   const f = bereich(raum);
   ANDENKEN.forEach((a) => {

@@ -100,7 +100,7 @@ function filmAn(f) {
 // lange an der Stelle des Raums und verschwindet mit dem nächsten Wechsel.
 function filmOrt(f, o) {
   filmKulisseWeg(f);
-  if (o.leute) Object.assign(f, { licht: null, himmel: null, gestern: false, gross: 1 });
+  if (o.leute) Object.assign(f, { licht: null, himmel: null, gestern: false, gross: 1, davor: null });
   Object.assign(f, o);
   if (o.kulisse) { f.statt = [f.raum, RAEUME[f.raum]]; RAEUME[f.raum] = Object.assign({ etage: RAEUME[f.raum].etage, spalte: RAEUME[f.raum].spalte, punkte: [] }, o.kulisse); }
   f.leute.forEach((p) => { p.raum = f.raum; });
