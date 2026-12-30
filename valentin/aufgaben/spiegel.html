@@ -17,22 +17,29 @@
 // vor, Gelb hoch und runter. Jeder sieht aber nur die Hindernisse auf
 // seiner Seite, die andere ist beschlagen.
 //   Möbel halten eine Figur auf, die andere geht trotzdem weiter. Nur so
-//   kommen sie an verschiedene Ziele. Scherben werfen beide zurück.
+//   kommen sie an verschiedene Ziele. Vor Scherben bleiben beide stehen.
+//   Kein Weg führt in eine Sackgasse, das prüft das Spiel beim Aufbauen.
 //   Freiwischen geht dreimal im ganzen Spiel, für beide zusammen: Kurz sieht
 //   jeder beide Seiten, und in der Mitte stehen die nächsten Schritte. Sie
 //   bleiben, bis sie gegangen sind. Tritt jemand daneben, rechnen sie neu.
-const G = 6, STUFEN = [{ m: 6, s: 2, von: 6, bis: 9 }, { m: 7, s: 4, von: 9, bis: 13 }, { m: 8, s: 6, von: 12, bis: 19 }], ZUG = { a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] }, F = 62, OX = [84, 544], OY = 104;
+const G = 6, STUFEN = [{ m: 4, s: 1, von: 3, bis: 4 }, { m: 5, s: 1, von: 4, bis: 6 }, { m: 5, s: 2, von: 6, bis: 8 }], ZUG = { a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] }, F = 62, OX = [84, 544], OY = 104;
 const WISCHEN = 3, KLAR = 10, TIPPS = 4, VORN = { x: 250, y: 498, b: 150, h: 42 }, WISCH = { x: 425, y: 498, b: 320, h: 42 };
 function tippen(s, zahl) { s.tipp = zahl > 0 ? (kuerzester(s) || []).slice(0, zahl) : []; }
 const nr = (x, y) => y * G + x;
-// Ein Schritt. Liefert die neuen Plätze oder null, wenn es Scherben gibt
+// Ein Schritt. Liefert die neuen Plätze oder null, wenn dort Scherben liegen
 function geh(z, p, [dx, dy]) { const q = p.map((i, k) => { const x = i % G + (k ? -dx : dx), y = ((i / G) | 0) + dy; return x < 0 || y < 0 || x >= G || y >= G || z.moebel[k].includes(nr(x, y)) ? i : nr(x, y); }); return q.some((i, k) => z.scherben[k].includes(i)) ? null : q; }
 function kuerzester(z) { const von = new Map([[z.p.join(), null]]), l = [z.p]; for (let h = 0; h < l.length; h++) { const p = l[h]; if (p.join() === z.ziel.join()) { const w = []; let k = p.join(); while (von.get(k)) { const [v, t] = von.get(k); w.unshift(t); k = v; } return w; } for (const t of "adws") { const q = geh(z, p, ZUG[t]); if (q && !von.has(q.join())) { von.set(q.join(), [p.join(), t]); l.push(q); } } } return null; }
+// Kommt man von überall, wo man hingeraten kann, noch ans Ziel?
+function sackgasse(z) {
+  const da = new Set([z.start.join()]), l = [z.start], her = {}; for (let h = 0; h < l.length; h++) for (const t of "adws") { const q = geh(z, l[h], ZUG[t]); if (!q) continue; const k = q.join(); (her[k] = her[k] || []).push(l[h].join()); if (!da.has(k)) { da.add(k); l.push(q); } }
+  const gut = new Set([z.ziel.join()]), r = [...gut]; while (r.length) for (const p of her[r.pop()] || []) if (!gut.has(p)) { gut.add(p); r.push(p); }
+  return [...da].some((k) => !gut.has(k));
+}
 function zimmer(s, r) {
   const S = STUFEN[r]; for (;;) {
     const x = A.zufall(G), y = A.zufall(G), start = [nr(x, y), nr(G - 1 - x, y)], ziel = [A.zufall(G * G), A.zufall(G * G)], z = { p: start.slice(), start, ziel, moebel: [], scherben: [] };
     if (ziel.some((q, k) => q === start[k])) continue; [0, 1].forEach((k) => { const l = A.mischen([...Array(G * G).keys()].filter((i) => i !== start[k] && i !== ziel[k])); z.moebel[k] = l.slice(0, S.m); z.scherben[k] = l.slice(S.m, S.m + S.s); });
-    const w = kuerzester(z); if (!w || w.length < S.von || w.length > S.bis || w.filter((t) => "ad".includes(t)).length < 3 || w.filter((t) => "ws".includes(t)).length < 3) continue;
+    const w = kuerzester(z); if (!w || w.length < S.von || w.length > S.bis || !w.some((t) => "ad".includes(t)) || !w.some((t) => "ws".includes(t)) || sackgasse(z)) continue;
     return Object.assign(s, z, { runde: r, pause: 0, schritte: 0, klar: 0, tipp: [], fest: false });
   }
 }
@@ -44,10 +51,10 @@ A.starten({
   schritt(s, dt) { if (s.klar > 0) s.klar = Math.max(0, s.klar - dt); if (!s.pause) return; s.pause += dt; if (s.pause > 2.6) { if (s.runde === 2) s.fertig = "gut"; else zimmer(s, s.runde + 1); } },
   tu(s, wer, z) { if (s.pause) return; if (z.neu) { s.p = s.start.slice(); s.zug++; s.fest = false; tippen(s, s.tipp.length); return; }
     if (z.wisch) { if (!s.wischen || s.klar || s.tipp.length) return; const w = kuerzester(s); if (!w) { s.fest = true; return; } s.wischen--; s.klar = KLAR; s.tipp = w.slice(0, TIPPS); return; }
-    const d = ZUG[z.t]; if (!d || !(A.allein || (d[0] ? 0 : 1) === wer)) return; const q = geh(s, s.p, d); s.zug++; s.schritte++; s.fest = false; const n = s.tipp.length, passt = n && s.tipp[0] === z.t; if (!q) { s.p = s.start.slice(); s.autsch++; tippen(s, n); return; } s.p = q; if (passt) s.tipp.shift(); else tippen(s, n); if (q[0] === s.ziel[0] && q[1] === s.ziel[1]) s.pause = .01; },
+    const d = ZUG[z.t]; if (!d || !(A.allein || (d[0] ? 0 : 1) === wer)) return; const q = geh(s, s.p, d); s.zug++; s.schritte++; s.fest = false; const n = s.tipp.length, passt = n && s.tipp[0] === z.t; if (!q) { s.autsch++; s.schritte--; return; } s.p = q; if (passt) s.tipp.shift(); else tippen(s, n); if (q[0] === s.ziel[0] && q[1] === s.ziel[1]) s.pause = .01; },
   taste(k, an) { if (an && ZUG[k] && A.darf(ZUG[k][0] ? 0 : 1)) A.tu({ t: k }); },
   druck(x, y) { const k = KN.find((k) => A.drin(k, x, y)); if (k && A.darf(k.k)) A.tu({ t: k.t }); if (A.drin(VORN, x, y)) A.tu({ neu: 1 }); if (A.drin(WISCH, x, y)) A.tu({ wisch: 1 }); },
-  kopf: (s) => "Spiegel <b>" + (s.runde + 1) + "</b> von 3 · " + s.schritte + " Schritte" + (s.autsch ? " · " + s.autsch + "-mal in Scherben getreten" : ""),
+  kopf: (s) => "Spiegel <b>" + (s.runde + 1) + "</b> von 3 · " + s.schritte + " Schritte" + (s.autsch ? " · " + s.autsch + "-mal vor Scherben gestoppt" : ""),
   malen(c, s, t) {
     A.wenn("zug", s.zug, () => A.ton(200, .07, "triangle", .06, 140)); A.wenn("au", s.autsch, () => { A.ton(2200, .15, "square", .04, 1500); A.ton(1700, .3, "triangle", .05, 900); }); A.wenn("p", s.pause > 0, (v) => v && A.klang([523, 659, 784], .1)); A.wenn("ru", s.runde, () => { seh = null; });
     [0, 1].forEach((k) => {
@@ -64,7 +71,7 @@ A.starten({
     // Die nächsten Schritte stehen zwischen den beiden Feldern, in der Farbe dessen, der dran ist
     if (s.tipp.length && !s.pause) { A.text("Jetzt", 500, 128, 14, "#ffe2a0", "center", true); s.tipp.forEach((q, i) => { const w = ZUG[q][0] ? 0 : 1, y = 164 + i * 58; c.globalAlpha = i ? .6 : 1; A.kasten(477, y - 23, 46, 46, 9, "#14110c", A.FARBE[w], i ? 2 : 4); A.text(KN.find((k) => k.t === q).z, 500, y + 1, 22, A.FARBE[w], "center", true); c.globalAlpha = 1; }); }
     if (s.fest) A.meldung("Von hier geht es nicht weiter", "Fangt mit «Von vorn» neu an. Das kostet kein Freiwischen.", 290);
-    if (s.pause) A.meldung(["Beide am Platz", "Schon wieder gleichzeitig", "Wie aus einem Guss"][s.runde], s.runde < 2 ? "Der Nächste hat mehr Scherben." : "", 300);
+    if (s.pause) A.meldung(["Beide am Platz", "Schon wieder gleichzeitig", "Wie aus einem Guss"][s.runde], s.runde < 2 ? "Weiter zum nächsten Spiegel." : "", 300);
   }
 });
 </script>
