@@ -3151,6 +3151,7 @@ if (!netzIch || ADMIN) {
 }
 let netzAndere = {};            // id -> { name, figur, raum, x, blickt, hoch, schritt, satz, satzBis }
 let netzLetztGesendet = 0;
+const netzGehoert = {};         // id -> { wann, zeit }, wann zuletzt etwas von diesem Fenster kam
 
 function netzVergeben() {       // welche Figuren schon jemand hat
   const weg = {};
@@ -3182,8 +3183,16 @@ function netzStarten() {
       // Die laufenden Standortmeldungen sind meistens neuer als die Anwesenheit. Verglichen wird mit der Uhr des anderen.
       if ((alt.zeit || 0) > (d.zeit || 0)) ["raum", "x", "blickt", "zeit"].forEach((k) => { neu[id][k] = alt[k]; });
     });
-    // Eine Figur steht nur einmal im Haus, auch wenn ein altes Fenster noch angemeldet ist
-    Object.keys(neu).forEach((id) => { if (Object.keys(neu).some((i) => i !== id && neu[i].figur && neu[i].figur === neu[id].figur && (neu[i].zeit || 0) > (neu[id].zeit || 0))) delete neu[id]; });
+    // Eine Figur steht nur einmal im Haus, auch wenn ein altes Fenster noch
+    // angemeldet ist. Es gilt das Fenster, von dem zuletzt etwas kam.
+    const beste = {};
+    Object.keys(neu).forEach((id) => {
+      const g = netzGehoert[id] || (netzGehoert[id] = {}), f = neu[id].figur;
+      if (!g.wann || g.zeit !== neu[id].zeit) { g.wann = Date.now(); g.zeit = neu[id].zeit; }
+      const b = beste[f];
+      if (f && (!b || g.wann > netzGehoert[b].wann || g.wann === netzGehoert[b].wann && (neu[id].zeit || 0) >= (neu[b].zeit || 0))) beste[f] = id;
+    });
+    Object.keys(neu).forEach((id) => { if (neu[id].figur && beste[neu[id].figur] !== id) delete neu[id]; });
     if (typeof netzGeaendert === "function") netzGeaendert(netzAndere, neu);
     netzAndere = neu;
     if (wahlOffen) wahlMalen();
@@ -3191,6 +3200,7 @@ function netzStarten() {
 
   netzKanal.on("broadcast", { event: "pos" }, ({ payload }) => {
     if (!payload || payload.id === netzIch) return;
+    if (netzGehoert[payload.id]) Object.assign(netzGehoert[payload.id], { wann: Date.now(), zeit: payload.zeit });
     // Wer sich gerade abgemeldet hat, soll nicht als Schatten stehen bleiben
     const a = netzAndere[payload.id];
     if (!a) return;
@@ -3386,7 +3396,7 @@ function andereVorbereiten() {
   if (film) { andereJetzt = filmSchritt(vergangen); return; }
   andereJetzt = (netzAn ? Object.values(netzAndere) : [])
     .concat(typeof gaesteJetzt === "function" ? gaesteJetzt() : [])
-    .filter((a) => RAEUME[a.raum] && FIGUREN[a.figur]);
+    .filter((a) => RAEUME[a.raum] && FIGUREN[a.figur] && (ADMIN || a.figur !== MEINE_FIGUR));      // die eigene steht schon da
   const H = leinwand.height, L = lage(), jetzt = performance.now();
   const ort = (nr, x) => [(L.x[nr] + x / 100 * L.breit[nr]) / H, weltY(nr) / H + RAEUME[nr].boden / 100];
   andereJetzt.forEach((a) => {
