@@ -3136,17 +3136,18 @@ const HOERWEITE  = 34;          // Prozent der Raumbreite, in denen man mithört
 
 let netzAn = false;
 let netzKanal = null;
-// Die eigene Kennung bleibt im Browser liegen. Mit einer neuen Kennung
+// Die eigene Kennung bleibt im Fenster liegen. Mit einer neuen Kennung
 // bei jedem Laden stünde die alte Anwesenheitsmeldung noch ein paar
 // Sekunden im Kanal, und die eigene Figur erschiene als Fremder in der
 // Mitte des Hauses. Mit derselben Kennung ersetzt die neue Meldung die
-// alte.
+// alte. Sie gilt je Fenster: Zwei Fenster desselben Browsers können zwei
+// Figuren spielen und dürfen nicht als eine gelten.
 const NETZ_ICH_FACH = "valentin_kennung";
 let netzIch = null;
-try { netzIch = localStorage.getItem(NETZ_ICH_FACH); } catch (e) {}
+try { netzIch = sessionStorage.getItem(NETZ_ICH_FACH); } catch (e) {}
 if (!netzIch || ADMIN) {
   netzIch = Math.random().toString(36).slice(2, 10);
-  if (!ADMIN) try { localStorage.setItem(NETZ_ICH_FACH, netzIch); } catch (e) {}
+  if (!ADMIN) try { sessionStorage.setItem(NETZ_ICH_FACH, netzIch); } catch (e) {}
 }
 let netzAndere = {};            // id -> { name, figur, raum, x, blickt, hoch, schritt, satz, satzBis }
 let netzLetztGesendet = 0;
@@ -3170,15 +3171,19 @@ function netzStarten() {
     const neu = {};
     Object.keys(stand).forEach((id) => {
       if (id === netzIch) return;
-      const d = stand[id][0] || {};
+      // Nach einem Neuladen kann die alte Meldung noch daneben liegen, es gilt die neueste
+      const d = Object.assign({}, stand[id].reduce((a, b) => ((b.zeit || 0) >= (a.zeit || 0) ? b : a), {}));
       // Sicherheitsnetz: Wer dieselbe Figur spielt wie ich, bin ich —
       // eine Figur ist nur einmal vergeben.
       if (d.figur && d.figur === MEINE_FIGUR && !ADMIN) return;
       const alt = netzAndere[id] || {};
       d.name = nameSauber(d.name);
       neu[id] = Object.assign({ x: 50, raum: 0, blickt: 1, hoch: 0, schritt: 0 }, alt, d);
-      if (alt.posZeit && Date.now() - alt.posZeit < 3000) neu[id].raum = alt.raum;
+      // Die laufenden Standortmeldungen sind meistens neuer als die Anwesenheit. Verglichen wird mit der Uhr des anderen.
+      if ((alt.zeit || 0) > (d.zeit || 0)) ["raum", "x", "blickt", "zeit"].forEach((k) => { neu[id][k] = alt[k]; });
     });
+    // Eine Figur steht nur einmal im Haus, auch wenn ein altes Fenster noch angemeldet ist
+    Object.keys(neu).forEach((id) => { if (Object.keys(neu).some((i) => i !== id && neu[i].figur && neu[i].figur === neu[id].figur && (neu[i].zeit || 0) > (neu[id].zeit || 0))) delete neu[id]; });
     if (typeof netzGeaendert === "function") netzGeaendert(netzAndere, neu);
     netzAndere = neu;
     if (wahlOffen) wahlMalen();
@@ -3189,8 +3194,7 @@ function netzStarten() {
     // Wer sich gerade abgemeldet hat, soll nicht als Schatten stehen bleiben
     const a = netzAndere[payload.id];
     if (!a) return;
-    ["raum", "x", "blickt", "hoch", "schritt"].forEach((k) => { a[k] = payload[k]; });
-    a.posZeit = Date.now();
+    ["raum", "x", "blickt", "hoch", "schritt", "zeit"].forEach((k) => { a[k] = payload[k]; });
   });
 
   // Die Spielleitung hat etwas umgestellt
@@ -3232,7 +3236,7 @@ function netzAnmelden() {
     id: netzIch,
     name: meinName(),
     figur: MEINE_FIGUR,
-    raum: raumNr,
+    raum: raumNr, x: Math.round(figur.x * 10) / 10, blickt: figur.blickt, zeit: Date.now(),
     ...(typeof partnerStand === "function" ? partnerStand() : {})     // siehe partner.js
   });
 }
@@ -3245,7 +3249,7 @@ function netzSenden() {
   netzKanal.send({
     type: "broadcast", event: "pos",
     payload: { id: netzIch, raum: raumNr, x: figur.x, blickt: figur.blickt,
-               hoch: sprungAnteil(), schritt: figur.schritt, figur: MEINE_FIGUR }
+               hoch: sprungAnteil(), schritt: figur.schritt, figur: MEINE_FIGUR, zeit: jetzt }
   });
 }
 
@@ -3473,10 +3477,15 @@ figurMerken = function (name) {
 };
 
 // Raumwechsel weitermelden, damit die anderen wissen, wo man ist
-let netzLetzterRaum = -1;
+let netzLetzterRaum = -1, netzLetztesX = 0;
+const netzOrtMelden = () => { if (!netzAn || film) return; netzLetzterRaum = raumNr; netzLetztesX = figur.x; netzAnmelden(); };
 setInterval(() => {
-  if (netzAn && !film && raumNr !== netzLetzterRaum) { netzLetzterRaum = raumNr; netzAnmelden(); }
-}, 400);             // was man gerade tut, meldet partner.js
+  // Nach dem Laufen auch die Stelle, damit Neue ihn gleich dort sehen
+  if (raumNr !== netzLetzterRaum || Math.abs(figur.x - netzLetztesX) > 1 && Date.now() - letzteBewegung > 800) netzOrtMelden();
+}, 400);
+// Im Hintergrund hält der Browser das Spiel an, dann kommen keine laufenden Meldungen mehr
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") netzOrtMelden(); });
+            // was man gerade tut, meldet partner.js
 
 // Die Figurenauswahl zeigt vergebene Figuren an
 const wahlMalenAllein = wahlMalen;
@@ -3514,18 +3523,20 @@ const MERK_TAKT = 1500;              // Millisekunden zwischen zwei Sicherungen
 function standSichern() {
   if (wahlOffen || film || ADMIN) return;     // noch nichts gewählt, nichts zu merken
   try {
-    localStorage.setItem(MERK_SCHLUESSEL, JSON.stringify({
+    const stand = JSON.stringify({
       figur: MEINE_FIGUR,
       raum: raumNr,
       x: Math.round(figur.x * 10) / 10,
       blickt: figur.blickt
-    }));
+    });
+    localStorage.setItem(MERK_SCHLUESSEL, stand);
+    sessionStorage.setItem(MERK_SCHLUESSEL, stand);      // für dieses Fenster, falls daneben eine andere Figur läuft
   } catch (e) {}
 }
 
 function standLesen() {
   try {
-    const roh = localStorage.getItem(MERK_SCHLUESSEL);
+    const roh = sessionStorage.getItem(MERK_SCHLUESSEL) || localStorage.getItem(MERK_SCHLUESSEL);
     if (!roh) return null;
     const d = JSON.parse(roh);
     if (!d || !FIGUREN[d.figur]) return null;
