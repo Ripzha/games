@@ -108,13 +108,13 @@ pruefe(TT_TEMPO_MAX > TT_TEMPO_START,
 console.log("Wer rechnet den Ball");
 pruefe(skript.includes("const ICH_LINKS = !PARTNER_ID || String(ICH) < String(PARTNER_ID);"),
        "die kleinere Kennung spielt links — beide rechnen dasselbe aus");
-pruefe(skript.includes("if (TT_PARTNER.rechnetBall && !TT_PARTNER.rechnetBall()) return;"),
+pruefe(skript.includes("if (TT_PARTNER.rechnetBall && !TT_PARTNER.rechnetBall()) {"),
        "der Ball wird nur in der eigenen H\u00e4lfte gerechnet");
 pruefe(skript.includes("return ball.haelfte === (ICH_LINKS ? 0 : 1);"),
        "die eigene H\u00e4lfte entscheidet, wem der Ball geh\u00f6rt");
-pruefe(skript.includes("if (meineHaelfte(ttBall)) return;"),
+pruefe(skript.includes("nr === ttBall.nr && meineHaelfte(ttBall)) return;") && skript.includes("TT_PARTNER.uebergeben = "),
        "ein fremdes Ballpaket wird verworfen, solange der Ball mir geh\u00f6rt");
-pruefe(skript.includes("if (ttLaeuft && !ttServiert && ICH_LINKS) ttAufschlag(0);"),
+pruefe(skript.includes("if (ICH_LINKS) ttAufschlag(0); else if (TT_PARTNER.melden)"),
        "aufschlagen darf nur, wer links steht — sonst sind zwei B\u00e4lle unterwegs");
 pruefe(skript.includes('ttServiert = true;        // der andere hat aufgeschlagen'),
        "der rechte merkt am ersten Ballpaket, dass es losgeht");

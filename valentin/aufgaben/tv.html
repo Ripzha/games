@@ -17,8 +17,9 @@
 // der Sicherheitsstufe nur noch bis dorthin.
 //
 // Die Fragen gehen der Reihe nach durch den Abend, vom Punsch in der Küche
-// bis zum Morgen danach. Jede lässt sich durch Nachdenken lösen, niemand
-// muss vorher etwas gefunden haben. Dreimal geht es um die Gäste.
+// bis zum Morgen danach und werden dabei schwerer. Man braucht etwas
+// Allgemeinwissen oder muss rechnen. Niemand muss vorher etwas gefunden
+// haben. Dreimal geht es um die Gäste.
 //
 // Zwei Regeln für neue Fragen:
 //   1. Die Täter werden ausgelost. Eine Frage darf also nie sagen, WER es war.
@@ -30,79 +31,78 @@
 //   [Frage, richtige Antwort, drei falsche]
 const ABEND = {
   kueche2: [
-    ["Welche vier Zutaten stehen auf dem Punschrezept des Château?", "Orange, Apfel, Zimt, Nelken", ["Orange, Apfel, Vanille, Nelken", "Birne, Orange, Zimt, Nelken", "Apfel, Kirsche, Zimt, Honig"]],
-    ["Welche der vier Zutaten aus dem Rezept ist die Rinde eines Baumes?", "Zimt", ["Apfel", "Orange", "Nelke"]],
-    ["Welche Zutat im Rezept besteht aus getrockneten Blütenknospen?", "Nelken", ["Zimt", "Orange", "Apfel"]],
-    ["Was zerdrückst du mit einem Mörser am bequemsten?", "Gewürze", ["Gläser", "Orangenhälften", "Besteck"]],
-    ["Was verwendet man am besten, um den Punsch aus einer grossen Schale in eine Tasse zu füllen?", "Eine Schöpfkelle", ["Eine Gabel", "Ein Messer", "Einen Pfannenwender"]],
-    ["Im Rezept fehlt eine Zutat, du hast sie aber vor dir. Was tust du beim gemeinsamen Kochen?", "Sie dem Partner reichen", ["Auf den Topf warten", "Sie im Vorrat lassen", "Alle Töpfe ausleeren"]]
+    ["Welches Gewürz besteht aus getrockneten Blütenknospen?", "Nelken", ["Zimt", "Muskat", "Kardamom"]],
+    ["Aus welchem Teil der Pflanze wird Zimt gewonnen?", "Aus der Rinde", ["Aus der Wurzel", "Aus den Samen", "Aus den Blättern"]],
+    ["Welches dieser Gewürze ist ein Wurzelstock?", "Ingwer", ["Zimt", "Anis", "Piment"]],
+    ["Das Wort «Punsch» soll vom Hindi-Wort für eine Zahl kommen. Für welche?", "Fünf", ["Drei", "Sieben", "Zwölf"]],
+    ["Welches gilt als das teuerste Gewürz der Welt?", "Safran", ["Vanille", "Kardamom", "Pfeffer"]],
+    ["Was hilft, damit angeschnittene Äpfel nicht braun werden?", "Zitronensaft", ["Olivenöl", "Mehl", "Backpulver"]]
   ],
   salon2: [
-    ["Wie viele Personen sitzen an einem Klavier, wenn ein Stück zu vier Händen gespielt wird?", "Zwei", ["Eine", "Drei", "Vier"]],
-    ["Bei einem Kanon: Wann setzt die zweite Stimme gewöhnlich ein?", "Zeitversetzt nach der ersten", ["Ausschliesslich beim Schlussakkord", "Erst nach der Pause des Publikums", "Überhaupt nicht"]],
-    ["Wie viele Tasten hat ein gewöhnliches modernes Klavier?", "88", ["66", "72", "100"]],
-    ["Welcher Tanz wird typischerweise im Dreivierteltakt getanzt?", "Walzer", ["Discofox", "Foxtrott", "Samba"]],
-    ["Was ruft ein begeistertes Publikum nach dem Ende eines Auftritts?", "Zugabe!", ["Seitenwechsel!", "Anstoss!", "Feierabend!"]],
-    ["Welches Tier mit einem grossen Federrad steht neben der Bar im Château?", "Pfau", ["Pelikan", "Papagei", "Flamingo"]]
+    ["Wie viele weisse Tasten hat ein modernes Klavier mit 88 Tasten?", "52", ["36", "48", "56"]],
+    ["Von wem stammt der berühmte Kanon in D-Dur?", "Johann Pachelbel", ["Antonio Vivaldi", "Georg Friedrich Händel", "Georg Philipp Telemann"]],
+    ["Wer gilt als Erfinder des Hammerklaviers?", "Bartolomeo Cristofori", ["Antonio Stradivari", "Adolphe Sax", "Johann Strauss"]],
+    ["Womit sind die Hämmer in einem Flügel überzogen?", "Mit Filz", ["Mit Gummi", "Mit Kork", "Mit Samt"]],
+    ["Womit schlägt ein Pfau sein Rad?", "Mit den Oberschwanzdecken", ["Mit den Schwungfedern", "Mit den Steuerfedern", "Mit den Daunen"]],
+    ["Von welchem Land ist der Pfau der Nationalvogel?", "Indien", ["Thailand", "Ägypten", "Brasilien"]]
   ],
   uhren: [
-    ["Der erste Auftritt beginnt um 23 Uhr. Welche Uhrzeit ist zehn Minuten später?", "23:10", ["22:50", "23:40", "00:10"]],
-    ["Wie viele Minuten liegen zwischen 23:10 und 23:40?", "30", ["20", "40", "50"]],
-    ["Eine Uhr zeigt zehn vor zwölf. Wo steht der Minutenzeiger?", "Auf der Zehn", ["Auf der Zwei", "Auf der Sechs", "Auf der Zwölf"]],
-    ["Woraus werden traditionelle Flaschenkorken hergestellt?", "Aus Baumrinde", ["Aus Papier", "Aus Gummi", "Aus Baumwolle"]],
-    ["Was hinterlässt ein feuchtes Glas häufig auf einem ungeschützten Holztisch?", "Einen Ring", ["Einen Riss", "Ein Loch", "Eine Schraube"]],
-    ["Eine Flasche hat eine rote Wachsschicht um den Verschluss. Was ist damit gemeint?", "Ein Siegel", ["Der Füllstand", "Ein Flaschenständer", "Ein Preisschild"]]
+    ["Welchen Winkel bilden die beiden Zeiger um Punkt 23 Uhr?", "30 Grad", ["15 Grad", "45 Grad", "60 Grad"]],
+    ["Eine Uhr geht jede Stunde zwei Minuten vor. Um 18 Uhr wurde sie richtig gestellt. Was zeigt sie um Mitternacht?", "00:12", ["00:06", "23:48", "00:20"]],
+    ["Wie oft stehen Stunden- und Minutenzeiger in zwölf Stunden übereinander?", "11-mal", ["10-mal", "12-mal", "24-mal"]],
+    ["Im Spiegel zeigt eine Uhr ohne Zahlen zehn nach elf. Wie spät ist es wirklich?", "Zehn vor eins", ["Zehn vor elf", "Zehn nach eins", "Zehn nach zwölf"]],
+    ["Um wie viel Grad dreht sich der Stundenzeiger in 20 Minuten?", "10 Grad", ["5 Grad", "20 Grad", "30 Grad"]],
+    ["Um 23:10 beginnt das erste von sechs Liedern. Jedes dauert viereinhalb Minuten, ohne Pause dazwischen. Wann ist Schluss?", "23:37", ["23:34", "23:40", "23:42"]]
   ],
   musik: [
-    ["Die Zugabe beginnt um halb zwölf nachts. Welche Uhrzeit zeigt eine Digitaluhr?", "23:30", ["22:30", "00:30", "23:15"]],
-    ["Was bedeutet «da capo» bei einem Musikstück?", "Noch einmal vom Anfang an", ["Langsamer werden", "Nur die letzten Takte spielen", "Alle Tasten zugleich drücken"]],
-    ["Wie viel Zeit liegt zwischen 23:40 und Mitternacht?", "20 Minuten", ["10 Minuten", "30 Minuten", "40 Minuten"]],
-    ["Wofür braucht ein Pianist ein Notenpult?", "Um die Noten daraufzulegen", ["Um die Tasten zu zählen", "Um das Klavier festzuhalten", "Um die Saiten zu stimmen"]],
-    ["Was ist in einem alten Gebäude häufig gut zu hören, obwohl man den Ursprung nicht sieht?", "Musik aus einem Nebenraum", ["Ein leeres Notenblatt", "Ein dunkler Spiegel", "Eine ausgestellte Uhr"]],
-    ["Welche Zeit kommt als Nächstes: 23:45, 23:50, ...?", "23:55", ["23:40", "00:15", "23:56"]]
+    ["Was bedeutet eine Fermate über einer Note?", "Länger aushalten", ["Lauter spielen", "Kürzer spielen", "Weglassen"]],
+    ["Welche dieser Tempoangaben ist die langsamste?", "Largo", ["Andante", "Moderato", "Allegro"]],
+    ["Aus wie vielen Halbtonschritten besteht eine Oktave?", "12", ["7", "8", "10"]],
+    ["Was verlangt «pianissimo» in den Noten?", "Sehr leise spielen", ["Sehr langsam spielen", "Nur mit der rechten Hand", "Ohne Pedal spielen"]],
+    ["Welches Instrument zählt zu den Holzbläsern, obwohl es meistens aus Metall ist?", "Querflöte", ["Trompete", "Posaune", "Horn"]],
+    ["Wie viele Saiten hat eine grosse Konzertharfe üblicherweise?", "47", ["24", "36", "88"]]
   ],
   valentinstag: [
-    ["An welchem Datum findet der Valentinstag statt?", "14. Februar", ["14. März", "13. Februar", "1. Februar"]],
-    ["Welche Figur wird oft mit Pfeil, Bogen und Liebe dargestellt?", "Amor", ["Hermes", "Poseidon", "Herkules"]],
-    ["Welche griechische Göttin wird mit Liebe und Schönheit verbunden?", "Aphrodite", ["Athene", "Artemis", "Hera"]],
-    ["Was steht am Anfang einer Nachricht, die jemandem persönlich zugedacht ist?", "Eine Anrede", ["Eine Postleitzahl", "Die Getränkerechnung", "Das Seitenende"]],
-    ["Welche Blume gilt besonders häufig als Symbol romantischer Liebe?", "Rote Rose", ["Brennnessel", "Löwenzahn", "Kaktus"]],
-    ["Wie nennt man eine Nachricht, deren Verfasser nicht erkennbar ist?", "Anonym", ["Amtlich", "Eingeschrieben", "Frankiert"]]
+    ["In welchem Land schenken am Valentinstag vor allem die Frauen den Männern Schokolade?", "Japan", ["Italien", "Finnland", "Mexiko"]],
+    ["Wann feiert man in Brasilien den Tag der Verliebten?", "Am 12. Juni", ["Am 14. Februar", "Am 14. März", "Am 1. Mai"]],
+    ["Wie heisst der römische Amor bei den Griechen?", "Eros", ["Hermes", "Adonis", "Apollon"]],
+    ["In welche Sterbliche verliebte sich Amor der Sage nach selbst?", "Psyche", ["Daphne", "Ariadne", "Eurydike"]],
+    ["In Japan gibt es am 14. März Gegengeschenke zum Valentinstag. Wie heisst dieser Tag?", "White Day", ["Golden Week", "Red Friday", "Blue Monday"]],
+    ["Welcher Botenstoff wird oft «Kuschelhormon» genannt?", "Oxytocin", ["Adrenalin", "Insulin", "Melatonin"]]
   ],
   chateau: [
-    ["Welcher Mond ist nachts nicht als beleuchtete Scheibe zu sehen?", "Neumond", ["Vollmond", "Halbmond", "Sichelmond"]],
-    ["Welches Sternbild trägt den Namen eines Zwillingspaars?", "Zwillinge", ["Stier", "Schwan", "Löwe"]],
-    ["Welche beiden Farben ergeben im bunten Fenster des Château Violett?", "Rot und Blau", ["Gelb und Blau", "Rot und Gelb", "Gelb und Gelb"]],
-    ["Wie nennt man die Anordnung von Bildern oder Gegenständen nach ihrer zeitlichen Abfolge?", "Chronologie", ["Alphabet", "Spiegelung", "Symmetrie"]],
-    ["Worin ruht ein Vampir im klassischen Gruselmärchen?", "In einem Sarg", ["In einer Badewanne", "In einem Klavier", "In einem Kühlschrank"]],
-    ["Wie nennt man eine Treppe, die sich um eine Mittelachse nach oben windet?", "Wendeltreppe", ["Leiter", "Laufband", "Zugbrücke"]]
+    ["Welcher ist der hellste Stern im Sternbild Zwillinge?", "Pollux", ["Kastor", "Rigel", "Sirius"]],
+    ["Wie viele Tage liegen ungefähr zwischen zwei Vollmonden?", "29,5", ["27,3", "28", "31"]],
+    ["Wer schrieb den Roman «Dracula»?", "Bram Stoker", ["Mary Shelley", "Edgar Allan Poe", "Oscar Wilde"]],
+    ["Welches Metall färbt Kirchenfenster tiefblau?", "Kobalt", ["Eisen", "Zinn", "Blei"]],
+    ["Nach dem französischen Ort Les Baux ist ein Erz benannt. Was gewinnt man daraus?", "Aluminium", ["Kupfer", "Silber", "Blei"]],
+    ["Eine Wendeltreppe dreht sich mit 16 gleichen Stufen einmal ganz herum. Wie viel Grad sind das pro Stufe?", "22,5 Grad", ["16 Grad", "18 Grad", "24 Grad"]]
   ],
   morgen2: [
-    ["Welcher Gegenstand hilft bei einer verstopften Toilette im Château?", "Pümpel", ["Kissen", "Parfümflasche", "Notenständer"]],
-    ["Wodurch wird ein Badezimmerspiegel bei heissem Wasser häufig trüb?", "Kondenswasser", ["Salz", "Staub", "Sonnenlicht"]],
-    ["Womit stellst du eine klassische mechanische Uhr, die ein Zifferblatt hat?", "Mit den Zeigern", ["Mit dem Rahmen", "Mit der Glasplatte", "Mit dem Sockel"]],
-    ["Was entsteht, wenn Licht aus einer Richtung auf ein undurchsichtiges Objekt trifft?", "Ein Schatten", ["Ein Ton", "Ein Echo", "Ein Geruch"]],
-    ["Was prüft man bei einer gerissenen Kette in der Regel zuerst?", "Den Verschluss und die Glieder", ["Den Wasserstand", "Die Temperatur", "Die Uhrzeit"]],
-    ["Was hat ein Gast mit einem Filmriss typischerweise verloren?", "Die Erinnerung an einen Zeitraum", ["Seine gesamte Sprache", "Seine Fähigkeit zu sehen", "Seine Fingerabdrücke"]]
+    ["Wie lautet der Fachbegriff für einen Gedächtnisverlust?", "Amnesie", ["Aphasie", "Anästhesie", "Apathie"]],
+    ["Welcher Teil des Gehirns ist besonders wichtig, um neue Erinnerungen abzuspeichern?", "Der Hippocampus", ["Das Kleinhirn", "Der Hirnstamm", "Die Sehrinde"]],
+    ["Ein Badezimmerspiegel beschlägt, sobald er kälter ist als ...", "der Taupunkt", ["der Gefrierpunkt", "der Siedepunkt", "der Schmelzpunkt"]],
+    ["Wer beschrieb 1596 in England eine Toilette mit Wasserspülung?", "John Harington", ["Thomas Crapper", "James Watt", "Isaac Newton"]],
+    ["Zwei Gäste stehen vor dir. Der erste sagt: «Wir lügen beide.» Was stimmt?", "Nur der erste lügt", ["Beide lügen", "Nur der zweite lügt", "Keiner lügt"]],
+    ["Sechs Gäste stossen an, jeder einmal mit jedem. Wie oft klirren zwei Gläser?", "15-mal", ["12-mal", "30-mal", "36-mal"]]
   ]
 };
 // Zwei auffällige Momente pro Figur, in der Reihenfolge von FIGUREN im
 // Haus. So steht jeder gleich oft komisch da. Ein Moment bleibt immer bei
 // derselben Figur, damit sich zwei Paare nichts Widersprüchliches erzählen.
-// Lösen kann man sie, wenn man sich im Haus umgesehen hat.
 const GAESTE = [
-  [(a) => [`${a} hat bei der Party einen Ärmel mit einer orange-zimtigen Spur. Zu welchem Getränk passt der Geruch?`, "Punsch", ["Kaffee", "Mineralwasser", "Milch"]],
-   (a) => [`${a} sucht auf der Terrasse vergeblich nach dem Mond. Was ist eine mögliche Erklärung?`, "Neumond", ["Vollmond", "Die Erde dreht sich nicht", "Die Sterne sind erloschen"]]],
-  [(a) => [`${a} kommt mit feuchten Ärmeln aus dem Bambusbad. Welcher grössere Gegenstand steht dort neben der Dusche?`, "Eine Wanne", ["Ein Aquarium", "Ein Brunnen", "Ein Schwimmbecken"]],
-   (a) => [`${a} hat Wachs an den Fingern. In welchem Raum stehen mehrere rote Kerzen?`, "Im roten Zimmer", ["Im Garten", "In der Sauna", "Im Spielzimmer"]]],
-  [(a) => [`${a} hat Federn im Haar. Wobei können sie auf der Feier leicht herausgefallen sein?`, "Bei einer Kissenschlacht", ["Beim Klavierüben", "Beim Uhrenstellen", "Beim Kochen"]],
-   (a) => [`${a} wurde bei den grünen Löwenbecken gesehen. In welchem Raum stehen sie?`, "Im Schlafzimmer", ["In der Küche", "Im Spielzimmer", "Im Salon"]]],
-  [(a) => [`${a} hat verschiedene Parfüms ausprobiert. Wo im Château stehen entsprechende Flakons?`, "Auf dem Nachttisch", ["Auf dem Klavier", "Auf der Dachterrasse", "Am Kamin"]],
-   (a) => [`${a} hat Zimt unter den Nägeln. Wo befindet sich der Mörser für die Punschzutaten?`, "In der Küche", ["Im Schlafzimmer", "In der Sauna", "Am Pfau"]]],
-  [(a) => [`${a} hat ein Handtuch dabei und kam mit gerötetem Gesicht aus einem Raum. Wo war sie zuvor?`, "In der Sauna", ["Im Garten", "In der Küche", "Im Treppenhaus"]],
-   (a) => [`${a} suchte beim Tischtennisspielen einen verschwundenen Ball. Wo war er hingerollt?`, "Unter die Platte", ["In den Kamin", "Durch die Haustür", "Auf den Nachttisch"]]],
-  [(a) => [`${a} hatte Kies in den Schuhen. Woher stammt die Spur am ehesten?`, "Aus dem Garten", ["Aus der Sauna", "Aus dem Schlafzimmer", "Vom Klavierpodest"]],
-   (a) => [`${a} hat einen Rekord am Automaten erspielt. Wie viele Buchstaben kann sie dort für ihren Namen eingeben?`, "Drei", ["Einen", "Fünf", "Zehn"]]]
+  [(a) => [`${a} hat einen Fleck am Ärmel. Er riecht nach Orange, Zimt und Nelken. Welche Zutat aus dem Punschrezept fehlt?`, "Apfel", ["Birne", "Vanille", "Honig"]],
+   (a) => [`${a} sucht auf der Terrasse vergeblich nach dem Mond, es ist Neumond. Wann geht er dann ungefähr auf?`, "Mit der Sonne", ["Um Mitternacht", "Am Mittag", "Mit der Abenddämmerung"]]],
+  [(a) => [`${a} kommt mit feuchten Ärmeln aus dem Bambusbad. Wozu gehört Bambus?`, "Zu den Gräsern", ["Zu den Palmen", "Zu den Nadelhölzern", "Zu den Farnen"]],
+   (a) => [`${a} hat Wachs an den Fingern. Welches Wachs wird aus Erdöl gewonnen?`, "Paraffin", ["Bienenwachs", "Carnaubawachs", "Sojawachs"]]],
+  [(a) => [`${a} hat Federn im Haar. Von welchem Vogel stammen die kostbaren Eiderdaunen?`, "Von einer Ente", ["Von einer Gans", "Von einem Schwan", "Von einer Eule"]],
+   (a) => [`${a} wurde bei den grünen Löwenbecken gesehen. In welchem Raum stehen sie?`, "Im Schlafzimmer", ["Im Bad", "Im Bambusbad", "Im roten Zimmer"]]],
+  [(a) => [`${a} hat Parfüms ausprobiert. Welches enthält normalerweise am meisten Duftöl?`, "Extrait de Parfum", ["Eau de Parfum", "Eau de Toilette", "Eau de Cologne"]],
+   (a) => [`${a} hat Zimt unter den Nägeln. Wie heisst Ceylon, die Heimat des feinen Zimts, heute?`, "Sri Lanka", ["Madagaskar", "Malaysia", "Myanmar"]]],
+  [(a) => [`${a} kommt mit rotem Gesicht aus der Sauna. Aus welcher Sprache stammt das Wort «Sauna»?`, "Aus dem Finnischen", ["Aus dem Schwedischen", "Aus dem Russischen", "Aus dem Türkischen"]],
+   (a) => [`${a} sucht unter der Tischtennisplatte den Ball. Wie viele Punkte braucht man heute mindestens für einen Satz?`, "11", ["15", "21", "25"]]],
+  [(a) => [`${a} hatte Kies in den Schuhen. Was davon hat noch feinere Körner als Sand?`, "Ton", ["Schotter", "Splitt", "Geröll"]],
+   (a) => [`${a} hat einen Rekord am Automaten erspielt. Wie viele Buchstaben kann sie dort für ihren Namen eingeben?`, "Drei", ["Vier", "Fünf", "Acht"]]]
 ];
 // Wer mitspielt, schickt das Haus mit. Freie Plätze sind leer. Sind es
 // weniger als vier, nimmt das Quiz alle sechs.
