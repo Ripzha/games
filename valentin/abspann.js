@@ -15,47 +15,47 @@ const ABSPANN = [
   ["gross", "Château Le Baux"], ["klein", "Ein Spiel für simsforumrpg.de"], ["luft"],
 
   ["abteilung", "Leitung"],
-  ["titel", "Game Director"], ["zeile", "Ripzha"],
-  ["titel", "Creative Director"], ["zeile", "Ripzha"],
-  ["titel", "Producer"], ["zeile", "Ripzha"],
+  ["titel", "Game Director"], ["zeile", "Knox"],
+  ["titel", "Creative Director"], ["zeile", "Knox"],
+  ["titel", "Producer"], ["zeile", "Knox"],
   ["titel", "Technical Director"], ["zeile", "Claude"],
 
   ["abteilung", "Game Design"],
-  ["titel", "Lead Game Designer"], ["zeile", "Ripzha"],
-  ["titel", "Puzzle Design"], ["zeile", "Ripzha"], ["zeile", "Claude"],
-  ["titel", "Level Design"], ["zeile", "Ripzha"],
+  ["titel", "Lead Game Designer"], ["zeile", "Knox"],
+  ["titel", "Puzzle Design"], ["zeile", "Knox"], ["zeile", "Claude"],
+  ["titel", "Level Design"], ["zeile", "Knox"],
   ["titel", "Systems Design"], ["zeile", "Claude"],
-  ["titel", "Game Balancing"], ["zeile", "Ripzha"], ["klein", "«Das ist extrem schwer»"],
+  ["titel", "Game Balancing"], ["zeile", "Knox"], ["klein", "«Das ist extrem schwer»"],
 
   ["abteilung", "Geschichte"],
-  ["titel", "Narrative Director"], ["zeile", "Ripzha"],
-  ["titel", "Texte und Dialoge"], ["zeile", "Ripzha"], ["zeile", "ChatGPT"], ["zeile", "Claude"],
-  ["titel", "Character Design"], ["zeile", "Ripzha"],
+  ["titel", "Narrative Director"], ["zeile", "Knox"],
+  ["titel", "Texte und Dialoge"], ["zeile", "Knox"], ["zeile", "ChatGPT"], ["zeile", "Claude"],
+  ["titel", "Character Design"], ["zeile", "Knox"],
 
   ["abteilung", "Bild"],
-  ["titel", "Art Director"], ["zeile", "Ripzha"],
-  ["titel", "Räume und Requisiten"], ["zeile", "Ripzha"], ["zeile", "ChatGPT"],
-  ["titel", "Figuren und Animation"], ["zeile", "Claude"], ["klein", "nach Sims von Ripzha"],
-  ["titel", "Porträts"], ["zeile", "Ripzha"], ["zeile", "ChatGPT"],
+  ["titel", "Art Director"], ["zeile", "Knox"],
+  ["titel", "Räume und Requisiten"], ["zeile", "Knox"], ["zeile", "ChatGPT"],
+  ["titel", "Figuren und Animation"], ["zeile", "Claude"], ["klein", "nach Sims von Knox"],
+  ["titel", "Porträts"], ["zeile", "Knox"], ["zeile", "ChatGPT"],
   ["titel", "Notizbuch und Kritzeleien"], ["zeile", "Claude"],
 
   ["abteilung", "Film"],
-  ["titel", "Regie"], ["zeile", "Ripzha"],
+  ["titel", "Regie"], ["zeile", "Knox"],
   ["titel", "Kamera, Licht und Schnitt"], ["zeile", "Claude"],
 
   ["abteilung", "Technik"],
   ["titel", "Programmierung"], ["zeile", "Claude"],
   ["titel", "Mehrspieler und Datenbank"], ["zeile", "Claude"],
-  ["titel", "Spielleitung"], ["zeile", "Ripzha"],
+  ["titel", "Spielleitung"], ["zeile", "Knox"],
 
   ["abteilung", "Ton"],
-  ["titel", "Audio Director"], ["zeile", "Ripzha"],
+  ["titel", "Audio Director"], ["zeile", "Knox"],
   ["titel", "Stimmen und Geräusche"], ["zeile", "Claude"], ["klein", "gerechnet, nicht gesprochen"],
 
   ["abteilung", "Qualität"],
-  ["titel", "QA Lead"], ["zeile", "Ripzha"],
-  ["titel", "Playtesting"], ["zeile", "Ripzha"],
-  ["titel", "Final Pass"], ["zeile", "Ripzha"],
+  ["titel", "QA Lead"], ["zeile", "Knox"],
+  ["titel", "Playtesting"], ["zeile", "Knox"],
+  ["titel", "Final Pass"], ["zeile", "Knox"],
 
   ["abteilung", "Besetzung"],
   ["titel", "Delsyn"], ["titel", "Logan"], ["titel", "Gerda"], ["titel", "Valentin"], ["titel", "Maryama"], ["titel", "Veronika"],
@@ -111,14 +111,16 @@ function abspannAuf(danach) {
   #abspann h3 { margin: 24px 0 0; font-size: 15px; font-weight: 400; letter-spacing: .05em; color: #d8cdb4; } #abspann p { margin: 0; font-size: 20px; } #abspann p.klein { font-size: 14px; font-style: italic; color: #cbbf9f; } #abspann .luft { height: 220px; }
   #abspann h3.wer { margin: 20px 0 0; font-size: 20px; color: #f3ead6; }
   #abspann button { position: absolute; right: 14px; bottom: 14px; padding: 8px 14px; background: rgba(16,14,11,.82); color: #ded6c2; border: 1px solid #5a4a1c; border-radius: 8px; font: 14px sans-serif; cursor: pointer; }
+  #abspann .start { display: none; position: absolute; inset: 0; background: #050404; } #abspann.wartet .start { display: grid; place-items: center; } #abspann .start button { position: static; padding: 14px 26px; font-size: 18px; color: #f0c173; border-color: #c9a06a; }
   @media (min-width: 641px) { #abspann .rolle { left: 1.5%; margin: 0; width: 28%; } #abspann .bild { left: 31%; right: 1.6%; top: 4%; bottom: 4%; background-size: contain; } #abspann .schleier { background: linear-gradient(90deg, #050404 29%, rgba(5,4,4,0) 33%); }
     #abspann h2 { font-size: clamp(22px, 2.7vw, 40px); } #abspann h4 { font-size: clamp(14px, 1.5vw, 21px); letter-spacing: .12em; } #abspann p, #abspann h3.wer { font-size: clamp(14px, 1.45vw, 20px); } #abspann h3 { font-size: clamp(12px, 1.1vw, 15px); } #abspann p.klein { font-size: clamp(11px, 1.05vw, 14px); } }
   @media (max-width: 640px) { #abspann .rolle { font-size: 14px; } #abspann h2 { font-size: 26px; } #abspann h4 { margin-top: 44px; font-size: 15px; } #abspann h3 { margin-top: 14px; font-size: 12px; } #abspann p, #abspann h3.wer { font-size: 15px; } #abspann p.klein { font-size: 11px; } #abspann .luft { height: 110px; } #abspann button { right: 6px; bottom: 6px; padding: 3px 8px; font-size: 11px; } }`;
     document.head.appendChild(s);
     abspannBau = document.createElement("div"); abspannBau.id = "abspann";
-    abspannBau.innerHTML = '<div class="bild"></div><div class="bild"></div><div class="schleier"></div><div class="rolle"></div><div class="nacht"></div><button type="button">Überspringen</button>';
+    abspannBau.innerHTML = '<div class="bild"></div><div class="bild"></div><div class="schleier"></div><div class="rolle"></div><div class="nacht"></div><div class="start"><button type="button">Abspann mit Musik starten</button></div><button type="button" class="weiter">Überspringen</button>';
     document.getElementById("buehne").appendChild(abspannBau);
-    abspannBau.querySelector("button").onclick = abspannZu;
+    abspannBau.querySelector(".weiter").onclick = abspannZu;
+    abspannBau.querySelector(".start button").onclick = () => { const d = abspannDanach; abspannDanach = null; abspannZu(); abspannAuf(d); };
   }
   const rolle = abspannBau.querySelector(".rolle"), art = { gross: "h2", abteilung: "h4", titel: "h3" };
   rolle.replaceChildren(...ABSPANN.map(([was, text], i) => {
@@ -127,7 +129,7 @@ function abspannAuf(danach) {
     if (was === "titel" && (folgt === "titel" || folgt === "klein")) e.className = "wer"; else if (!art[was] && was !== "zeile") e.className = was;
     e.textContent = text || ""; return e;
   }));
-  abspannOffen = true; abspannDanach = danach || null; abspannBau.classList.add("auf"); abspannBau.querySelector(".nacht").classList.remove("da");
+  abspannOffen = true; abspannDanach = danach || null; abspannBau.classList.add("auf"); abspannBau.classList.remove("wartet"); abspannBau.querySelector(".nacht").classList.remove("da");
   Object.keys(tasten).forEach((t) => (tasten[t] = false)); if (document.activeElement) document.activeElement.blur();
   if (typeof musikTakt === "function") musikTakt();
   // Bilder: zwei Ebenen, die sich abwechseln
@@ -151,8 +153,8 @@ function abspannAuf(danach) {
   if (musikWahl.an && !RUHIG) {
     const t = abspannTon = new Audio("ton/kanon-gross.mp3"), ziel = Math.min(1, musikWahl.laut / 100 * .9);
     t.volume = ziel;
-    const nochmal = () => { if (abspannTon === t && t.paused) t.play().catch(() => {}); };
-    t.play().catch(() => addEventListener("pointerdown", nochmal, { once: true }));
+    // Über den direkten Link hat noch niemand geklickt, dann sperrt der Browser den Ton. Der Knopf startet alles von vorn, damit Musik und Text zusammenpassen.
+    t.play().catch((e) => { if (abspannTon === t && e.name === "NotAllowedError") abspannBau.classList.add("wartet"); });
   }
 }
 function abspannLeiser(sekunden) {
