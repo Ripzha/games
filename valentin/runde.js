@@ -281,7 +281,8 @@ const blaettern = (n) => () => { rundeSeite += n; rundeMalen(); rundeBau.wurzel.
   }
   if (r.ende) {
     h += "<p>Beschuldigt: <b>" + r.ende.beschuldigt.map(nameVon).join("</b> und <b>") + "</b></p><div class='ergebnis'>" + absaetze(r.ende.text) + "</div>" +
-      (r.ende.a ? "<p>Beim ersten Stück war es <b>" + nameVon(r.ende.a) + "</b>, bei der Zugabe <b>" + nameVon(r.ende.b) + "</b>.</p>" : "") +
+      (schlussWar() && r.ende.treffer < 2 ? "<p>Verantwortlich waren <b>" + nameVon(r.ende.a) + "</b> und <b>" + nameVon(r.ende.b) + "</b>.</p>" : "") +
+      (schlussWar() && r.ende.treffer === 2 ? "<p>Beim ersten Stück war es <b>" + nameVon(r.ende.a) + "</b>, bei der Zugabe <b>" + nameVon(r.ende.b) + "</b>.</p>" : "") +
       "<p class='leise'>Gemeinsam habt ihr " + ["keinen", "einen", "beide"][r.ende.treffer] + " der Verantwortlichen gefunden.</p>" +
       (rundeZiel && rundeZiel.runde === r.runde ? "<div class='eigen'><img class='bild' src='" + FIGUREN[r.figur].portrait + "' alt=''><small>Dein persönliches Ergebnis</small><p><b>" +
         (rundeZiel.erreicht ? "Ziel erreicht." : "Ziel nicht erreicht.") + "</b> " + rSicher(rundeZiel.text) + "</p>" +
@@ -300,6 +301,7 @@ const blaettern = (n) => () => { rundeSeite += n; rundeMalen(); rundeBau.wurzel.
     });
   }
   rundeKnoepfe([
+    schlussDa() && [schlussWar() ? "Szene nochmals ansehen" : SCHLUSS_KNOPF[r.ende.treffer], schlussZeigen, schlussWar()],
     r.wahl && [r.wahl.plaetze === 1 ? "Stimme abgeben" : "Stimmen abgeben", rundeStimme, false, rundeWahl.length !== r.wahl.plaetze],
     r.wahl && ["Notizbuch · N", rundeNachschlagen, true],
     r.phase !== "ende" && [partnerLust ? "Für ein Rätsel verfügbar ✓" : "Ich bin für ein Rätsel verfügbar", () => { partnerLust = !partnerLust; rundeMalen(); }, true],

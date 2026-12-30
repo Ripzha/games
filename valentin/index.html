@@ -1632,22 +1632,25 @@ function malen(untaetig) {
   const L = lage();
   const ganz = L.max - L.min;
   const passend = Math.min(B / ganz, 1 / ZEILEN);
-  const massstab = 1 + weite * (passend - 1);
+  const nah = film && film.nah || 1;                 // eine Szene darf heranfahren, siehe film.js
+  const massstab = (1 + weite * (passend - 1)) * nah;
   // Ist der Raum breiter als die Bühne, folgt die Kamera der Figur und
   // bleibt dabei innerhalb des Raums.
   const rbJetzt = L.breit[raumNr];
   const xJetzt = L.x[raumNr];
   let mitteNah = xJetzt + rbJetzt / 2;
-  if (rbJetzt > B) {
+  if (rbJetzt > B / nah) {
     const figurWelt = xJetzt + (figur.x / 100) * rbJetzt;
-    mitteNah = Math.max(xJetzt + B / 2, Math.min(xJetzt + rbJetzt - B / 2, figurWelt));
+    mitteNah = Math.max(xJetzt + B / nah / 2, Math.min(xJetzt + rbJetzt - B / nah / 2, figurWelt));
   }
   const kameraX = mitteNah + ((L.min + L.max) / 2 - mitteNah) * weite;
   kameraMerk = kameraX;
   massstabMerk = massstab;
-  const kameraY = (weltY(raumNr) + H / 2) + ((ZEILEN * H) / 2 - (weltY(raumNr) + H / 2)) * weite;
+  const kameraY = (weltY(raumNr) + H / 2) + ((ZEILEN * H) / 2 - (weltY(raumNr) + H / 2)) * weite
+    + (nah > 1 ? Math.max(H / nah / 2, Math.min(H - H / nah / 2, H * RAEUME[raumNr].boden / 100 - .34 * H / nah)) - H / 2 : 0);
 
   himmelMalen(massstab, kameraX, kameraY);
+  if (film && film.himmel) film.himmel();
 
   stift.setTransform(massstab, 0, 0, massstab,
                      B / 2 - kameraX * massstab, H / 2 - kameraY * massstab);
@@ -1676,6 +1679,7 @@ function malen(untaetig) {
     if (i === raumNr && !film && !ADMIN) figurMalen(raum);
     vordergrundMalen(raum);
     if (typeof andenkenMalen === "function") andenkenMalen(raum, true);
+    if (film && i === raumNr) filmObendrauf(raum);
     if (weite > .5 && !ADMIN && raetselOffen(raum)) offenSchreiben(raum, massstab);
     if (i === raumNr && !untaetig && !film) { zeichenMalen(raum); if (raum.wirt && !ADMIN) wirtZeichen(raum); }
 
@@ -3245,12 +3249,13 @@ function netzSagen(text) {
 // ----------------------------------------------------------------------
 function netzFigurMalen(a, raum, schrittDazu) {
   if (!raum) return;
+  if (a.malt) { a.malt(raum); return; }            // ein Gegenstand in einer Szene, siehe schluss.js
   if (a.wach) { wachMalen(a, raum); return; }     // liegt oder steht gerade auf, siehe film.js
   const satz = a.satzBild || FIGUREN[a.figur] || FIGUREN[MEINE_FIGUR];
   const f = bereich(raum);
   const h = f.h * (FIGURHOEHE / 100) * ((satz && satz.groesse) || 1);
   const x = f.x + f.b * (a.x / 100);
-  const boden = f.y + f.h * (raum.boden / 100);
+  const boden = f.y + f.h * ((raum.boden - (a.hinten || 0)) / 100);
   const hoch = a.hoch || 0;
   const y = boden - hoch * h * SPRUNG_HOEHE;
 
@@ -3282,6 +3287,8 @@ function netzFigurMalen(a, raum, schrittDazu) {
     stift.fill();
   }
 
+  if (a.haelt) schlussHand(a, raum);
+
   // Name über der Figur, damit man weiss, wer da steht
   const kopfHoehe = (satz && satz.oben) || 1;
   stift.font = Math.round(Math.max(h * 0.10, ADMIN ? 12 * (window.devicePixelRatio || 1) / massstabMerk : 0)) + "px -apple-system, sans-serif";
@@ -3299,7 +3306,7 @@ function netzFigurMalen(a, raum, schrittDazu) {
 // raumBreit: Der Raum ist zugeschnitten. Die Blase bleibt darum in ihm und im Bild.
 function netzBlaseMalen(text, x, y, h, raumBreit) {
   // In einer Szene soll man den Satz auch auf dem Handy lesen können
-  const groesse = film ? Math.max(h * 0.11, 12 * (window.devicePixelRatio || 1)) : ADMIN ? Math.max(h * .1, 12 * (window.devicePixelRatio || 1) / massstabMerk) : h * 0.1;
+  const groesse = film ? Math.max(h * 0.11 / Math.sqrt(film.nah || 1), 12 * (window.devicePixelRatio || 1)) : ADMIN ? Math.max(h * .1, 12 * (window.devicePixelRatio || 1) / massstabMerk) : h * 0.1;
   stift.font = groesse + "px -apple-system, sans-serif";
   // Lange Sätze auf mehrere Zeilen verteilen, statt sie zu quetschen
   const platz = Math.min(ADMIN ? Math.max(h * 2.4, groesse * 16) : h * 2.4, leinwand.width * (ADMIN ? .3 / massstabMerk : .8), raumBreit ? raumBreit - groesse * 2 : 1e9), zeilen = chatZeilen(stift, text, platz, film ? 99 : 8);
@@ -3310,7 +3317,7 @@ function netzBlaseMalen(text, x, y, h, raumBreit) {
   const m = stift.getTransform(), rand = raumBreit ? 3 : 8;
   const l = Math.max(-m.e / m.a, raumBreit ? 0 : -1e9), r = Math.min((leinwand.width - m.e) / m.a, raumBreit || 1e9);
   if (r - l > bw) bx = Math.max(l + rand, Math.min(r - bw - rand, bx));
-  const by = y - bh;
+  const by = film ? Math.max(y - bh, (leinwand.height * .07 - m.f) / m.a) : y - bh;
   stift.fillStyle = "rgba(16,14,11,0.92)";
   stift.strokeStyle = film ? "#c9a06a" : "rgba(90,74,28,0.9)";
   stift.lineWidth = film ? 2 : 1;
@@ -3329,10 +3336,13 @@ function netzBlaseMalen(text, x, y, h, raumBreit) {
 function netzAndereImRaum(raum) {
   const nr = RAEUME.indexOf(raum);
   andereJetzt.forEach((a) => { if (a.raum === nr && !a.weg) netzFigurMalen(a, raum); });
-  // In einer Szene kommt die Sprechblase zuletzt, damit niemand davorsteht
-  if (film && nr === raumNr) andereJetzt.filter((a) => a.satz).forEach((a) => {
+}
+// In einer Szene kommt zuletzt das Licht und darüber die Sprechblase, damit niemand davorsteht
+function filmObendrauf(raum) {
+  if (film.licht) { film.licht(raum); if (film.kling) klingMalen(raum); }
+  andereJetzt.filter((a) => a.satz).forEach((a) => {
     const f = bereich(raum), h = f.h * (FIGURHOEHE / 100) * 1.184;
-    netzBlaseMalen(a.satz, f.x + f.b * a.x / 100, f.y + f.h * raum.boden / 100 - h * ((a.satzBild || {}).oben || 1) - h * 0.14, h);
+    netzBlaseMalen(a.satz, f.x + f.b * a.x / 100, f.y + f.h * (raum.boden - (a.hinten || 0)) / 100 - h * ((a.satzBild || {}).oben || 1) - h * 0.14, h);
   });
 }
 
@@ -4606,6 +4616,7 @@ function schrittHoeren() {
 <script src="notizbuch.js"></script>
 <script src="hilfe.js"></script>
 <script src="film.js"></script>
+<script src="schluss.js"></script>
 <script src="musik.js"></script>
 <script src="leben.js"></script>
 <script src="andenken.js"></script>

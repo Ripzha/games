@@ -12,6 +12,7 @@
 //    Haus statt der Mitspieler die Leute aus film.leute, und die Kamera
 //    folgt figur.x. Danach steht man wieder da, wo man war.
 //
+//    Was nach dem Schlusstext kommt, steht in schluss.js.
 //    Zum Ansehen: ?film=logan,figur3 und ?film=aufwachen
 // ======================================================================
 "use strict";
@@ -50,12 +51,14 @@ function filmBauen() {
   #film .unten { position: absolute; left: 0; right: 0; bottom: 0; height: 3.5%; background: #050404; }
   #film .schwarz { position: absolute; inset: 0; background: #050404; opacity: 1; transition: opacity .7s; pointer-events: none; }
   #film .schwarz.weg { opacity: 0; }
+  #film .titel { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); padding: 7px 18px; background: rgba(10,7,5,.72); color: #ffe2a0; border-radius: 6px; font: 17px Georgia, serif; text-align: center; opacity: 0; transition: opacity .5s; pointer-events: none; }
+  #film .titel.da { opacity: 1; }
   #film button { position: absolute; right: 14px; top: 12px; padding: 8px 14px; background: rgba(16,14,11,.82); color: #ded6c2; border: 1px solid #5a4a1c; border-radius: 8px; font: 14px sans-serif; cursor: pointer; }
   @media (max-width: 640px) { #film button { right: 4px; top: 4px; padding: 3px 7px; font-size: 11px; } }`;
   document.head.appendChild(s);
   filmBau = document.createElement("div");
   filmBau.id = "film";
-  filmBau.innerHTML = '<div class="oben"></div><div class="unten"></div><div class="schwarz"></div><button type="button">Überspringen</button>';
+  filmBau.innerHTML = '<div class="oben"></div><div class="unten"></div><div class="schwarz"></div><div class="titel"></div><button type="button">Überspringen</button>';
   filmBau.querySelector("button").onclick = filmEnde;
   document.getElementById("buehne").appendChild(filmBau);
 }
@@ -77,7 +80,8 @@ function filmAn(f) {
   const s = filmBau.querySelector(".schwarz");
   s.style.transition = "none"; s.classList.remove("weg"); void s.offsetWidth; s.style.transition = "";
   document.getElementById("buehne").classList.add("film");
-  blendZiel = null; blenden = 0; weite = 0; raumNr = 0; figur.x = f.kamera;
+  blendZiel = null; blenden = 0; weite = 0; raumNr = f.raum || 0; figur.x = f.kamera;
+  filmBau.querySelector(".titel").classList.remove("da");
 }
 
 function filmVerhaftung(beschuldigt, danach) {
@@ -147,14 +151,16 @@ function* filmAblauf(f) {
 
 // Läuft bei jedem Bild, bevor gezeichnet wird
 function filmSchritt(zeit) {
-  const f = film, breite = bereich(RAEUME[0]).b / leinwand.height;
+  const f = film, breite = bereich(RAEUME[f.raum || 0]).b / leinwand.height;
   f.uhr += zeit;
   f.leute.forEach((p) => {
     const weg = p.ziel - p.x, n = FILM_TEMPO * zeit / breite * 100;
     if (Math.abs(weg) > .001) { p.blickt = weg > 0 ? 1 : -1; p.x += Math.abs(weg) <= n ? weg : n * p.blickt; p.schritt += 15 * zeit; }
-    if (p.wach) p.wach = wachHaltung(p.regt === undefined ? -1 : f.uhr - p.regt, f.uhr + p.x);
+    if (p.faellt) schlussFallen(p, f.uhr);
+    else if (p.wach) p.wach = wachHaltung(p.regt === undefined ? -1 : f.uhr - p.regt, f.uhr + p.x);
     if (p.detective) { const d = DETECTIVES[p.detective]; p.satzBild = p.fuehrt ? d.fuehrt : p.blickt > 0 ? d.rechts : d.links; }
   });
+  if (f.zoom) f.nah = (f.nah || 1) + (f.zoom - (f.nah || 1)) * (1 - Math.exp(-1.8 * zeit));
   figur.x += (f.kamera - figur.x) * (1 - Math.exp(-1.8 * zeit));
   while (film === f && f.warten()) {
     const n = f.lauf.next();
@@ -247,5 +253,5 @@ function* filmAblaufAufwachen(f) {
 
 (function filmProbe() {
   const p = new URLSearchParams(location.search).get("film");
-  if (p) setTimeout(() => (p === "aufwachen" ? filmAufwachen() : filmVerhaftung(p.split(","))), 800);
+  if (p) setTimeout(() => (p === "aufwachen" ? filmAufwachen() : p.startsWith("rueckblende,") ? filmRueckblende(p.split(",").slice(1)) : p.startsWith("anstossen,") ? filmAnstossen(p.split(",").slice(1)) : filmVerhaftung(p.split(","))), 800);
 })();
