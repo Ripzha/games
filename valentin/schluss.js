@@ -120,7 +120,7 @@ const KULISSE = {
 // grossen Figurenbilder, HAND ist die Mitte der Faust.
 // ----------------------------------------------------------------------
 const HAND = { haelt: [86, 456], hebt: [78, 406] };
-const schlussSatz = (f, wie) => { const s = FIGUREN[f], b = s.stehen.replace("-stehen", "-" + wie); return Object.assign({}, s, { stehen: b, gehen: s.gehen, zu: b }); };
+const schlussSatz = (f, wie) => { const s = FIGUREN[f], b = s.stehen.replace("-stehen", "-" + wie); return Object.assign({}, s, { stehen: b, gehen: wie === "ernst" || wie === "klagt" ? [1, 2].map((n) => s.stehen.replace("-stehen", "-ernst" + n)) : s.gehen, zu: b }); };      // wer in der Zelle auf und ab geht, lächelt auch dabei nicht
 function schlussHalten(p, wie, ding) { p.satzBild = wie ? schlussSatz(p.figur, wie) : undefined; p.haelt = wie ? { wie, ding } : null; }
 // Zeichnet ein Ding in die Hand. In ding(c) ist die Faust der Nullpunkt, vorn ist links.
 function schlussHand(p, raum) {
@@ -486,7 +486,7 @@ function filmAnstossen(paar, frei, danach) {
   if (zelle && schlussPaar("zelle", ...frei).steht !== frei[0]) frei = [frei[1], frei[0]];
   // Die erste geht auf und ab, die zweite sitzt auf der Pritsche. Die Plätze liegen so, dass kein Stab vor einem Gesicht steht.
   const Z = zelle ? [Object.assign(filmPerson(frei[0], 44.9, 1), { satzBild: schlussSatz(frei[0], "ernst") }), Object.assign(filmPerson(frei[1], 20.4, 1), { sitzt: true, hinten: 26, wach: { dreh: -3, steht: 0 } })] : [], dach = dachterrasse([...gaeste, A, B], 74, 1.05);
-  filmAn(Object.assign({ A, B, Z, gaeste, dach, bilder: schlussBilder(Object.keys(FIGUREN), ["haelt", "hebt"]).concat(schlussBilder(frei, ["beine", "sitzt", "schlaeft", "ernst", "klagt"]), SCHLUSS_NACHT, KULISSE.zelle.bild, KULISSE.zelle.vordergrundbild), ablauf: filmAblaufAnstossen, fertig: danach || (() => {}) },
+  filmAn(Object.assign({ A, B, Z, gaeste, dach, bilder: schlussBilder(Object.keys(FIGUREN), ["haelt", "hebt"]).concat(schlussBilder(frei, ["beine", "sitzt", "schlaeft", "ernst", "ernst1", "ernst2", "klagt"]), SCHLUSS_NACHT, KULISSE.zelle.bild, KULISSE.zelle.vordergrundbild), ablauf: filmAblaufAnstossen, fertig: danach || (() => {}) },
     zelle ? { raum: 0, leute: Z, kulisse: KULISSE.zelle, gross: 1.35, kamera: 42, nah: 1, zoom: 1.04 } : dach));
 }
 function* filmAblaufAnstossen(f) {

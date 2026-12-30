@@ -3295,7 +3295,7 @@ function netzFigurMalen(a, raum, schrittDazu) {
   stift.font = Math.round(Math.max(h * 0.10, ADMIN ? 12 * (window.devicePixelRatio || 1) / massstabMerk : 0)) + "px -apple-system, sans-serif";
   stift.textAlign = "center";
   stift.fillStyle = "rgba(237,230,214,0.78)";
-  if (!(film && (film.licht || film.gross > 1))) stift.fillText(a.name || "", x, y - h * kopfHoehe - h * 0.03);     // sonst in filmObendrauf
+  if (!film) stift.fillText(a.name || "", x, y - h * kopfHoehe - h * 0.03);     // in den Szenen stehen keine Namen
 
   // Sprechblase, nur wenn man in Hörweite ist
   if (!film && a.satz && Date.now() < a.satzBis &&
@@ -3347,13 +3347,7 @@ function filmObendrauf(raum) {
   if (film.davor) film.davor.forEach((malt) => malt(raum));                  // steht vor den Möbeln
   if (film.licht) { film.licht(raum); if (film.kling) klingMalen(raum); }
   const f = bereich(raum), h = f.h * (FIGURHOEHE / 100) * 1.184, kopf = (a) => f.y + f.h * (raum.boden - (a.hinten || 0)) / 100 - h * (film.gross || 1) * (((a.satzBild || FIGUREN[a.figur] || {}).oben || 1) - (a.sitzt ? .127 : 0));
-  // Mit eigenem Licht kommen die Namen erst danach, sonst wären sie kaum zu lesen
-  if (film.licht || film.gross > 1) andereJetzt.filter((a) => a.name && (!a.wach || a.sitzt)).forEach((a) => {
-    stift.font = Math.round(Math.max(h * .1 / Math.sqrt(film.nah || 1), 10 * (window.devicePixelRatio || 1))) + "px -apple-system, sans-serif"; stift.textAlign = "center"; stift.lineJoin = "round";
-    stift.lineWidth = h * .022; stift.strokeStyle = "rgba(12,8,6,.85)"; stift.fillStyle = "#f3ead6";
-    stift.strokeText(a.name, f.x + f.b * a.x / 100, kopf(a) - h * .03); stift.fillText(a.name, f.x + f.b * a.x / 100, kopf(a) - h * .03);
-  });
-  andereJetzt.filter((a) => a.satz).forEach((a) => netzBlaseMalen(a.satz, f.x + f.b * a.x / 100, kopf(a) - h * 0.17, h, undefined, a.tippt));
+  andereJetzt.filter((a) => a.satz).forEach((a) => netzBlaseMalen(a.satz, f.x + f.b * a.x / 100, kopf(a) - h * 0.08, h, undefined, a.tippt));
 }
 
 // ----------------------------------------------------------------------
