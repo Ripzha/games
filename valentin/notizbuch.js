@@ -83,7 +83,7 @@ const kritzel = (d, farbe, klasse) => '<svg class="kritzel ' + (klasse || "") + 
 function notizFund(id) {
   const f = FUNDE[id], z = notizZahl(id), schraeg = (z % 5 - 2) * .7;
   return '<div class="eintrag' + (z % 2 ? " rechts" : "") + '" style="transform:rotate(' + schraeg + 'deg)">' +
-    kritzel(SKIZZE[id] || FRAGE) + '<small class="art">gemeinsamer Fund</small><h3>' + f.titel + "</h3><p>" + f.text + "</p>" +
+    kritzel(SKIZZE[id] || FRAGE) + '<small class="art">' + WISSEN.fund[0] + '</small><h3>' + f.titel + "</h3><p>" + f.text + "</p>" +
     '<span class="rand r' + z % 3 + '">' + (RAND[id] || "") + "</span>" +
     (f.zahl === undefined ? "" : '<span class="ziffer"><i>' + f.zeichen + "</i><b>" + f.zahl + "</b></span>") + "</div>";
 }
@@ -91,10 +91,10 @@ const notizZeile = (t, i) => '<li class="z' + (i % 3) + '">' + t + "</li>";
 
 const notizText = (t) => String(t).replace(/[&<>]/g, (z) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[z]);
 // Verteilt eine Liste auf so viele Seiten, wie sie braucht
-function notizListe(s, titel, zeilen, rand) {
+function notizListe(s, titel, zeilen, rand, ebene) {
   let seite = [], platz = 0;
-  const ab = () => { if (seite.length) s.push('<div class="liste"><h3>' + titel + "</h3><ul>" + seite.join("") + '</ul><span class="rand r1">' + rand + "</span></div>"); seite = []; platz = 0; };
-  zeilen.forEach((t, i) => { const n = Math.ceil(t.replace(/<[^>]*>/g, "").length / 40) + .8 + (t.includes("kreuze") ? .6 : 0); if (platz + n > 14.5) ab(); seite.push(notizZeile(t, i)); platz += n; });
+  const ab = () => { if (seite.length) s.push('<div class="liste' + (ebene ? " w-" + ebene : "") + '"><h3>' + titel + "</h3>" + (ebene ? '<p class="ebene"><b>' + WISSEN[ebene][0] + "</b> " + WISSEN[ebene][1] + "</p>" : "") + "<ul>" + seite.join("") + '</ul><span class="rand r1">' + rand + "</span></div>"); seite = []; platz = 0; };
+  zeilen.forEach((t, i) => { const n = Math.ceil(t.replace(/<[^>]*>/g, "").length / 40) + .8 + (t.includes("kreuze") ? .6 : 0); if (platz + n > (ebene ? 12.6 : 14.5)) ab(); seite.push(notizZeile(t, i)); platz += n; });
   ab();
 }
 // Kam etwas Neues dazu, leuchtet der Knopf, bis man nachsieht
@@ -104,9 +104,9 @@ function notizNeu(vorher, d) {
   if (notizOffen() && (!vorher || n(vorher) !== n(d) || vorher.geteilt.length !== d.geteilt.length)) notizMalen();
 }
 
-// Unter jeder privaten Beobachtung zwei Kästchen. Ja schickt sie an alle und
+// Unter jedem persönlichen Hinweis zwei Kästchen. Ja schickt sie an alle und
 // bleibt, Nein ist nur für einen selbst und lässt sich wieder ändern.
-const notizFrage = (b) => '<span class="kreuze' + (b.geteilt ? " fest" : "") + '" data-id="' + b.id + '">Erzähl ichs der Gruppe? <button class="ja' + (b.geteilt ? ' an" disabled' : '"') + '>Ja</button> <button class="nein' + (!b.geteilt && b.behalten ? " an" : "") + '"' + (b.geteilt ? " disabled" : "") + ">Nein</button></span>";
+const notizFrage = (b) => '<span class="kreuze' + (b.geteilt ? " fest" : "") + '" data-id="' + b.id + '">' + (b.geteilt ? "Gemeinsame Erkenntnis" : "Erzähl ichs der Gruppe?") + ' <button class="ja' + (b.geteilt ? ' an" disabled' : '"') + '>Ja</button> <button class="nein' + (!b.geteilt && b.behalten ? " an" : "") + '"' + (b.geteilt ? " disabled" : "") + ">Nein</button></span>";
 function notizKreuze(zeile) {
   const b = ((RUNDE || {}).beob || []).find((q) => String(q.id) === zeile.dataset.id), ja = zeile.querySelector(".ja"), nein = zeile.querySelector(".nein");
   if (!b || b.geteilt) return;
@@ -129,13 +129,13 @@ function notizSeiten() {
     '<div class="anfang"><h3>Was ich noch weiss</h3><ul><li>Valentinsparty. Château Le Baux.</li><li>es gab Punsch</li><li><s>zwei</s> <s>drei</s> ??? Gläser</li><li><s>getanzt mit</s> &nbsp;keine Ahnung</li><li class="dick">und dann NICHTS mehr.</li></ul>' + kritzel(FRAGE, "#a5283a", "frage") +
       '<p class="stand">' + (da.length ? "bis jetzt gefunden: " + '<b>' + "<span>||||</span>".repeat(Math.floor(da.length / 5)) + "|".repeat(da.length % 5) + "</b>" : "bis jetzt gefunden: nichts. Umschauen!") + "</p></div>"];
   const r = RUNDE || {}, zeugen = r.zeugen || [];
-  if (r.akte) notizListe(s, "Wo ich stehe", ["Akt " + r.akt + " von 3", "eigene Erinnerungen: " + r.akte.length + " von 9", "Beobachtungen: " + r.beob.length + " von 9"]
+  if (r.akte) notizListe(s, "Wo ich stehe", ["Akt " + r.akt + " von 3", "eigene Erinnerungen: " + r.akte.length + " von 9", "persönliche Hinweise: " + r.beob.length + " von 9"]
     .concat(hatFund("tuer") || raetselStufe() < 2 ? [] : ["Zeichen an der Tür: " + TUERCODE.map((id) => FUNDE[id].zeichen + " " + (hatFund(id) ? FUNDE[id].zahl : "?")).join(", ")]), "drei pro Akt reichen!");
-  notizListe(s, "Meine Erinnerungen", (r.akte || []).map(notizText), "behalten? erzählen?");
-  notizListe(s, "Private Beobachtungen", (r.beob || []).map((b) => notizText(b.text) + notizFrage(b)), "sagen oder behalten?");
-  notizListe(s, "Was erzählt wird", (r.geteilt || []).filter((t) => !(r.beob || []).some((b) => b.text === t)).map(notizText), "stimmt das alles?");
+  notizListe(s, "Meine Erinnerungen", (r.akte || []).map(notizText), "behalten? erzählen?", "erinnerung");
+  notizListe(s, "Persönliche Hinweise", (r.beob || []).map((b) => notizText(b.text) + notizFrage(b)), "sagen oder behalten?", "hinweis");
+  notizListe(s, "Was erzählt wird", (r.geteilt || []).filter((t) => !(r.beob || []).some((b) => b.text === t)).map(notizText), "stimmt das alles?", "gemeinsam");
   [2, 3].forEach((akt) => notizListe(s, "Zeugennotizen, " + (akt === 2 ? "erstes Stück" : "Zugabe"),
-    zeugen.filter((z) => z.akt === akt).map((z) => z.texte.map(notizText).join(" ")), "hängt im Salon aus"));
+    zeugen.filter((z) => z.akt === akt).map((z) => z.texte.map(notizText).join(" ")), "hängt im Salon aus", "gemeinsam"));
   // Zwei Funde auf eine Seite, lange allein
   let offen = "", laenge = 0;
   da.forEach((id) => {
@@ -196,6 +196,9 @@ function notizStil() {
   #notizbuch .stand { position: absolute; left: 0; bottom: .2em; margin: 0; font-weight: 700; } #notizbuch .stand b { letter-spacing: .1em; font-size: 1.2em; } #notizbuch .stand span { text-decoration: line-through; margin-right: .35em; }
   #notizbuch .liste { position: relative; height: 100%; padding-top: .4em; } #notizbuch .liste .rand { right: 3.6em; } #notizbuch .liste li { font-size: 1.3em; line-height: 1; margin-bottom: .8em; } #notizbuch .liste .z1 { transform: rotate(-.8deg); margin-left: .5em; } #notizbuch .liste .z2 { transform: rotate(.7deg); }
   #notizbuch button { position: absolute; z-index: 2; border: 0; background: none; color: #6d3524; cursor: pointer; font: 1.5em Randnotiz, cursive; padding: .2em .5em; }
+  #notizbuch .ebene { display: inline-block; margin: .35em 0 0; padding: .15em .6em; font: .86em/1.15 Randnotiz, cursive; border-radius: .4em; } #notizbuch .ebene b { display: block; font-size: 1.15em; font-weight: 400; } #notizbuch .ebene + ul { margin-top: .55em; }
+  #notizbuch .w-erinnerung .ebene { color: #55418f; border: .11em dashed #7a66b5; background: rgba(122,102,181,.12); } #notizbuch .w-hinweis .ebene { color: #a02a40; border: .13em dotted #b8455a; background: rgba(184,69,90,.1); } #notizbuch .w-gemeinsam .ebene { color: #22593f; border: .1em solid #2c7a55; background: rgba(44,122,85,.1); }
+  #notizbuch .w-erinnerung li { color: #44366f; }
   #notizbuch .souvenirs { height: 100%; padding-top: .4em; } #notizbuch .souvenirs div { display: flex; align-items: center; gap: 1em; margin: .7em 0 0; } #notizbuch .souvenirs .rechts { flex-direction: row-reverse; }
   #notizbuch .souvenirs img { flex: none; width: 7.4em; height: 7.4em; object-fit: contain; transform: rotate(-4deg); filter: drop-shadow(0 .15em .3em rgba(60,30,10,.45)); } #notizbuch .souvenirs .rechts img { transform: rotate(3deg); }
   #notizbuch .souvenirs p { margin: 0; font-size: 1.17em; line-height: 1; } #notizbuch .souvenirs p b { display: block; font-weight: 700; }

@@ -46,16 +46,24 @@ function rundeNaechste() {
 function rundeFortschritt() {
   const r = RUNDE;
   if (!r) return "";
-  return "Eigene Erinnerungen " + r.akte.length + "/9 · Private Beobachtungen " + r.beob.length + "/9 · Akt " + r.akt + ": " + Math.max(0, Math.min(3, r.akte.length - 3 * (r.akt - 1))) + "/3";
+  return "Eigene Erinnerungen " + r.akte.length + "/9 · Persönliche Hinweise " + r.beob.length + "/9 · Akt " + r.akt + ": " + Math.max(0, Math.min(3, r.akte.length - 3 * (r.akt - 1))) + "/3";
 }
 
 let rundeErstmals = false;
 let rundeBau = null, rundeWahl = [], rundeSagt = "", rundeSeite = -1, rundeMerk = null;
 let rundeLohn = null, lohnWarte = [];      // was gerade neu dazukam, und was noch gezeigt werden will
 let rundeZiel = null, zielHolt = false;    // das persönliche Ergebnis am Ende
-const LOHN_HINWEIS = "<h3>Dein Notizbuch</h3><p>Hier findest du die Dinge, die du im Haus entdeckt hast, und Erinnerungen an den gestrigen Abend. Es gibt drei Arten von Hinweisen:</p><ul><li><b>Funde</b> habt ihr bei gemeinsam gelösten Rätseln entdeckt. Ihr beide bekommt denselben.</li><li><b>Deine Erinnerungen</b> sind, was dein eigener Charakter gestern erlebt hat.</li><li><b>Beobachtungen</b> verraten etwas über einen anderen Gast. Du entscheidest, ob du sie weitergibst.</li></ul>" +
-  "<p>Die Erinnerungen und Beobachtungen deines Partners sind nicht dieselben wie deine. Du kannst selbst entscheiden, was du jemandem erzählst. Ein Fleck oder eine merkwürdige Erinnerung kann vieles bedeuten.</p>" +
-  "<p>Pro Akt kannst du drei eigene Erinnerungen und drei Beobachtungen freispielen. Insgesamt sind es neun von jeder Art. Dafür genügen drei Rätsel aus jedem Akt; du musst nicht alle 28 lösen. Mit jedem neuen Akt kommen neue Rätsel dazu.</p>";
+// Wer weiss was? Diese Namen stehen überall gleich, auch im Notizbuch. Die
+// vierte Ebene ist die Rückblende am Schluss, siehe schluss.js.
+const WISSEN = {
+  erinnerung: ["Deine Erinnerung", "Nur deine Figur erinnert sich daran."],
+  hinweis: ["Persönlicher Hinweis", "Nur deine Figur hat das erfahren, die andere weiss nichts davon."],
+  gemeinsam: ["Gemeinsame Erkenntnis", "Alle können das nachlesen."],
+  fund: ["Fund zu zweit", "Den habt ihr beide."]
+};
+const LOHN_HINWEIS = "<h3>Dein Notizbuch</h3><p>Hier findest du die Dinge, die du im Haus entdeckt hast, und Erinnerungen an den gestrigen Abend. Es gibt drei Arten von Hinweisen:</p><ul><li><b>Funde</b> habt ihr bei gemeinsam gelösten Rätseln entdeckt. Ihr beide bekommt denselben.</li><li><b>Deine Erinnerungen</b> sind, was dein eigener Charakter gestern erlebt hat.</li><li><b>Persönliche Hinweise</b> verraten etwas über einen anderen Gast. Nur du hast sie erfahren, der andere weiss nichts davon. Du entscheidest, ob du sie weitergibst.</li></ul><p>Was du an alle weitergibst, wird zur <b>gemeinsamen Erkenntnis</b>. Die können alle im Notizbuch nachlesen.</p>" +
+  "<p>Die Erinnerungen und persönlichen Hinweise deines Partners sind nicht dieselben wie deine. Du kannst selbst entscheiden, was du jemandem erzählst. Ein Fleck oder eine merkwürdige Erinnerung kann vieles bedeuten.</p>" +
+  "<p>Pro Akt kannst du drei eigene Erinnerungen und drei persönliche Hinweise freispielen. Insgesamt sind es neun von jeder Art. Dafür genügen drei Rätsel aus jedem Akt; du musst nicht alle 28 lösen. Mit jedem neuen Akt kommen neue Rätsel dazu.</p>";
 
 function rundeStil() {
   const s = document.createElement("style");
@@ -82,7 +90,8 @@ function rundeStil() {
   #runde-karte table { width: 100%; margin: 4px 0 12px; border-collapse: collapse; font-size: 13px; line-height: 1.4; color: #a39b8a; } #runde-karte td { padding: 6px 8px; border-top: 1px solid #332f24; vertical-align: top; } #runde-karte tr.jetzt td { color: #ded6c2; } #runde-karte td:first-child { color: #f0c173; white-space: nowrap; }
   #runde-karte li { margin-bottom: 7px; } #runde-karte li b { color: #f0c173; font-weight: 500; }
   #runde-karte .lohn { margin: 0 0 12px; padding: 8px 14px; border-left: 3px solid #c9a06a; background: #131210; border-radius: 0 8px 8px 0; }
-  #runde-karte .lohn.privat { border-color: #b0566a; } #runde-karte .lohn p { margin: 0 0 4px; }
+  #runde-karte .lohn.w-erinnerung { border: 1px dashed #8f7fc0; border-left: 5px double #a996dd; background: #17141f; } #runde-karte .lohn.w-erinnerung small { color: #c3b4ee; }
+  #runde-karte .lohn.w-hinweis { border-left: 3px dotted #d0738a; } #runde-karte .lohn.w-hinweis small { color: #e79aad; } #runde-karte .lohn p { margin: 0 0 4px; }
   #runde-karte .lohn small { display: block; margin-bottom: 3px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #a39b8a; }
   #runde-karte .eigen { margin: 14px 0 12px; padding: 10px 14px; border: 1px solid #b0566a; border-radius: 8px; }
   #runde-karte .eigen { overflow: hidden; } #runde-karte .eigen .bild { float: left; width: 92px; height: 92px; margin: 2px 14px 4px 0; border-radius: 8px; }
@@ -114,7 +123,7 @@ function rundeSeither(d) {
   if (!v || v.f !== d.figur || v.r !== d.runde) return "Deine Funde und Erinnerungen sind noch da. ";
   const n = d.geteilt.length - v.g;
   return (v.p !== d.phase ? "Seit deinem letzten Besuch ist etwas passiert, jetzt läuft: " + PHASE_NAME[d.phase] + ". " + (v.p === "akt1" ? ZIEL_AKT2 + " " : "") : "") +
-    (n > 0 ? (n === 1 ? "Eine Beobachtung wurde" : n + " Beobachtungen wurden") + " neu mit allen geteilt, du findest sie im Notizbuch. " : v.p === d.phase ? "Seit deinem letzten Besuch hat sich nichts Neues ergeben. " : "");
+    (n > 0 ? (n === 1 ? "Eine gemeinsame Erkenntnis ist" : n + " gemeinsame Erkenntnisse sind") + " neu dazugekommen, du findest sie im Notizbuch. " : v.p === d.phase ? "Seit deinem letzten Besuch hat sich nichts Neues ergeben. " : "");
 }
 
 // Das Haus ruft das bei jedem neuen Stand auf
@@ -242,16 +251,16 @@ const blaettern = (n) => () => { rundeSeite += n; rundeMalen(); rundeBau.wurzel.
     return;
   }
   if (rundeLohn) {
-    const l = rundeLohn, kasten = (art, privat, texte, zusatz) => texte.length ? '<div class="lohn' + (privat ? " privat" : "") + '"><small>' + art + "</small>" +
+    const l = rundeLohn, kasten = (ebene, texte, zusatz, art) => texte.length ? '<div class="lohn w-' + ebene + '"><small>' + (art || WISSEN[ebene][0]) + "</small>" +
       texte.map((t) => "<p>" + t + "</p>").join("") + (zusatz ? '<p class="leise">' + zusatz + "</p>" : "") + "</div>" : "";
     k.innerHTML = "<h2>Neu in deinem Notizbuch</h2>" +
-      kasten("Gemeinsamer Fund", false, l.funde.map((id) => "<b>" + FUNDE[id].titel + "</b>"), "Dein Partner hat denselben Fund.") +
-      (l.funde.includes("tv") ? kasten("Euer Gewinn", false, ["<b>" + GEGENSTAENDE.headset.zeichen + " Zwei Headsets, für jeden von euch eines</b>", GEGENSTAENDE.headset.text]) : "") +
-      kasten("Deine Erinnerung", true, l.akte.map(rSicher), "Du entscheidest, ob du davon erzählst.") +
-      kasten("Private Beobachtung", true, l.beob.map(rSicher), "Im Notizbuch kannst du ankreuzen, ob du sie der Gruppe erzählst.") +
+      kasten("fund", l.funde.map((id) => "<b>" + FUNDE[id].titel + "</b>"), "Dein Partner hat denselben Fund.") +
+      (l.funde.includes("tv") ? kasten("fund", ["<b>" + GEGENSTAENDE.headset.zeichen + " Zwei Headsets, für jeden von euch eines</b>", GEGENSTAENDE.headset.text], "", "Euer Gewinn") : "") +
+      kasten("erinnerung", l.akte.map(rSicher), WISSEN.erinnerung[1] + " Du entscheidest, ob du davon erzählst.") +
+      kasten("hinweis", l.beob.map(rSicher), WISSEN.hinweis[1] + " Im Notizbuch kannst du ankreuzen, ob du ihn der Gruppe erzählst.") +
       (l.erste ? LOHN_HINWEIS : "") + "<p class='leise'>" + rundeFortschritt() + "</p>" +
       (l.voll ? '<p class="leise">' + (r.akte.length >= 3 * r.akt && r.akt < 3 ? "Du hast alle Erinnerungen für diesen Akt gesammelt. Du kannst weitere Funde suchen oder anderen Gästen bei ihren Rätseln helfen. Neue Erinnerungen gibt es im nächsten Akt." : "Aus diesem Akt hast du deine drei Erinnerungen schon. Neue gibt es mit den Rätseln aus dem nächsten.") + "</p>"
-        : r.akte.length >= 9 ? '<p class="leise">Du hast alle neun Erinnerungen und neun Beobachtungen erhalten. Weitere Rätsel bringen dir weiterhin Funde und können anderen helfen.</p>' : "");
+        : r.akte.length >= 9 ? '<p class="leise">Du hast alle neun Erinnerungen und neun persönlichen Hinweise erhalten. Weitere Rätsel bringen dir weiterhin Funde und können anderen helfen.</p>' : "");
     rundeKnoepfe([["Weiter", rundeZu], ["Notizbuch aufschlagen", () => { rundeZu(); if (typeof notizAuf === "function") notizAuf(); }, true]]);
     return;
   }

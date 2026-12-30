@@ -2,7 +2,8 @@
 // Die Szenen nach dem Schlusstext
 //
 //    Beide richtig   Rückblende im Salon, ohne Worte: zweimal ein Fläschchen,
-//                    dann die gemeinsame Runde und Mitternacht.
+//                    dann die gemeinsame Runde und Mitternacht. Danach rufen
+//                    beide vom Polizeirevier an.
 //    Eine richtig    Zwei Anrufe vom Polizeirevier, danach die Person, die
 //                    davongekommen ist, auf der Dachterrasse. Zu beiden
 //                    Verantwortlichen gibt es einen kurzen Rückblick.
@@ -39,7 +40,8 @@ function schlussFilm(a, b, beschuldigt, danach) {
 }
 
 // ----------------------------------------------------------------------
-// Was sie sagen. Die Sätze gehören fest zur Figur und zur Rolle.
+// Was sie sagen. Am Telefon gehören die Sätze zur Figur und zur Rolle, zu
+// zweit zum Paar.
 // ----------------------------------------------------------------------
 const SCHLUSS_TEXT = {
   // Am Telefon, zu Unrecht beschuldigt
@@ -60,23 +62,43 @@ const SCHLUSS_TEXT = {
     figur6: "Schätzchen, ich brauche jemanden, der sich mit dem Gesetz auskennt. Ich sitze auf dem Polizeirevier. Und glaub mir, länger als unbedingt nötig möchte ich hier nicht bleiben." },
   // Allein auf der Dachterrasse
   allein: { chase: "Was für ein Abend.", logan: "Fuck. Ich brauch erst mal frische Luft.", figur3: "Na, das war ja mal eine Valentinsfeier.", figur4: "Immerhin bin ich noch hier.", figur5: "Oh Mann. Was für ein Chaos.", figur6: "Ein denkwürdiger Abend, würde ich sagen." },
-  // In der Zelle: wer anfängt und wer antwortet
+  // In der Zelle, zu zweit. Die Paare stehen alphabetisch nach Kennung, steht
+  // sagt, wer auf und ab geht. Die andere Person sitzt auf der Pritsche.
   zelle: {
-    chase: ["Na, so hatte ich mir den Abend auch nicht vorgestellt.", "Wir kriegen das schon geklärt. Irgendwie."],
-    logan: ["Geil. Eingesperrt für etwas, das ich nicht mal gemacht hab.", "Ja, super. Das macht den Scheiss hier auch nicht besser."],
-    figur3: ["Also irgendwann hört der Spass auch auf. Die können uns doch nicht einfach hierbehalten!", "Wenn wir hier schon übernachten müssen, möchte ich wenigstens eine vernünftige Matratze."],
-    figur4: ["Die können einen Typen wie mich doch nicht einfach einsperren!", "Na toll. Und wer bezahlt mir jetzt den versauten Abend?"],
-    figur5: ["Das ist doch nicht euer Ernst! Irgendjemand muss hier mal vernünftig zuhören!", "Ach Mensch. Ich wollte einfach nur einen schönen Abend verbringen."],
-    figur6: ["Also wirklich! Das ist eine Unverschämtheit. Und die Einrichtung erst!", "Schätzchen, wenn ich hier übernachten soll, möchte ich wenigstens frische Bettwäsche."] },
-  // Zu zweit auf der Dachterrasse
+    "chase+logan": { steht: "logan", worte: [["logan", "Ich will einfach nur aus diesem Scheissladen raus."], ["chase", "Ich auch. Sobald wir noch mal mit denen sprechen können, versuchen wir das zu klären."]] },
+    "chase+figur3": { steht: "figur3", worte: [["figur3", "Ich hab denen jetzt dreimal erklärt, dass ich’s nicht war!"], ["chase", "Ich weiss. Beim nächsten Gespräch können wir es gemeinsam versuchen."]] },
+    "chase+figur4": { steht: "figur4", worte: [["figur4", "Sag mal, du warst doch beim Militär. Kannst du hier nicht irgendwas machen?"], ["chase", "Ich war beim Militär, Valentin. Einen Schlüssel für die Zelle hab ich deshalb auch nicht."]] },
+    "chase+figur5": { steht: "figur5", worte: [["figur5", "Del, ich bin so wütend! Wie können die uns einfach hier einsperren?"], ["chase", "Mir gefällt das auch nicht. Aber wir kommen hier wieder raus, Maryama."]] },
+    "chase+figur6": { steht: "chase", worte: [["figur6", "Schätzchen, hast du jemals auf einer so fürchterlichen Matratze geschlafen?"], ["chase", "Ja, sogar schon deutlich schlimmer."], ["figur6", "Das wollte ich eigentlich nicht hören."]] },
+    "figur3+logan": { steht: "logan", worte: [["logan", "Ich hab den Scheiss nicht gemacht, Gerda."], ["figur3", "Das glaub ich dir. Und sobald die da draussen bereit sind, uns zuzuhören, erklären wir ihnen das noch mal."]] },
+    "figur4+logan": { steht: "figur4", worte: [["figur4", "Ich hab denen sogar angeboten, die Sache unter vernünftigen Leuten zu klären."], ["logan", "Oh Gott. Was hast du denen denn schon wieder erzählt?"]] },
+    "figur5+logan": { steht: "figur5", worte: [["logan", "Ich will einfach nur heim."], ["figur5", "Ich auch. Komm, wir fragen, ob wir wenigstens jemanden anrufen dürfen."]] },
+    "figur6+logan": { steht: "logan", worte: [["figur6", "Schätzchen, ich glaube, das ist die ungemütlichste Unterkunft, die ich je hatte."], ["logan", "Ich hab schon auf Bushaltestellen gemütlicher gesessen."]] },
+    "figur3+figur4": { steht: "figur4", worte: [["figur3", "Valentin, hör auf, an der Tür zu rütteln!"], ["figur4", "Ich wollte nur schauen, ob sie vielleicht doch offen ist."], ["figur3", "Und? Überraschung?"]] },
+    "figur3+figur5": { steht: "figur3", worte: [["figur3", "Ich bin wirklich kurz davor, denen da draussen die Meinung zu sagen."], ["figur5", "Warte auf mich. Ich hätte denen auch noch einiges zu erzählen."]] },
+    "figur3+figur6": { steht: "figur3", worte: [["figur6", "Wegen dieser Matratze müsste man eigentlich die Polizei rufen."], ["figur3", "Gute Idee. Die ist ja schon da."]] },
+    "figur4+figur5": { steht: "figur4", worte: [["figur4", "Sag mal, du kennst doch ziemlich viele Leute. Kann uns da nicht jemand rausholen?"], ["figur5", "Du könntest zur Abwechslung auch mal selbst jemanden um Hilfe bitten, Valentin."]] },
+    "figur4+figur6": { steht: "figur4", worte: [["figur4", "Die hätten mich wenigstens in eine Einzelzelle stecken können."], ["figur6", "Schätzchen, ich hätte auch nichts dagegen, wenn du jetzt in einer Einzelzelle wärst."]] },
+    "figur5+figur6": { steht: "figur5", worte: [["figur5", "Ich hoffe, irgendjemand kümmert sich um Browneye und Bungee, wenn das hier länger dauert."], ["figur6", "Ach, Schätzchen. Sobald wir an ein Telefon kommen, organisieren wir das."]] } },
+  // Zu zweit auf der Dachterrasse. Danach stossen sie an.
   terrasse: {
-    chase: ["Was für ein Abend. Noch ein Glas?", "Gerne. Aber diesmal nur Wasser."],
-    logan: ["Was für ein beschissener Valentinstag.", "Komm, prost."],
-    figur3: ["Na, auf einen etwas ruhigeren nächsten Valentinstag.", "Das wäre mir sehr recht!"],
-    figur4: ["Immerhin ist die Bar noch offen.", "Na dann, lass uns das ausnutzen!"],
-    figur5: ["Hoffentlich klärt sich das alles noch.", "Das hoffe ich auch. Prost."],
-    figur6: ["Schätzchen, wir lassen uns doch nicht den ganzen Abend verderben!", "Na dann, ein Gläschen geht noch!"] }
+    "chase+logan": [["chase", "Möchtest du noch was trinken?"], ["logan", "Nur wenn du die Flasche vor meinen Augen aufmachst."], ["chase", "Verständlich."]],
+    "chase+figur3": [["figur3", "Ich glaub, ich hab mich noch nie so sehr auf mein eigenes Bett gefreut."], ["chase", "Dann würde ich sagen, ein letztes Glas und ab nach Hause."]],
+    "chase+figur4": [["figur4", "Na, Del? Einen Absacker?"], ["chase", "Gerne. Aber ich nehme Wasser."], ["figur4", "Umso besser. Bleibt mehr für mich."]],
+    "chase+figur5": [["figur5", "Weisst du, wo ich jetzt gerne wäre? Irgendwo im Wald vor einem Lagerfeuer."], ["chase", "Da wär ich auch lieber. Das nächste Mal machen wir wieder was draussen."]],
+    "chase+figur6": [["figur6", "Schätzchen, du willst doch nicht schon gehen?"], ["chase", "Ein Glas trinke ich noch mit dir. Dann reicht’s für heute."]],
+    "figur3+logan": [["logan", "Ich hab die Schnauze voll von Partys."], ["figur3", "Das merk ich mir fürs nächste Konzert."], ["logan", "Konzerte sind was anderes."]],
+    "figur4+logan": [["logan", "Ich glaub, die nächste Valentinsfeier lass ich aus."], ["figur4", "Wieso? Die Getränke sind doch immer noch gratis."], ["logan", "Du bist echt unglaublich, Mann."]],
+    "figur5+logan": [["figur5", "Geht’s dir gut?"], ["logan", "Ja. Ich bin nur froh, dass hier draussen endlich mal Ruhe ist."], ["figur5", "Dann trinken wir einfach noch einen Schluck und geniessen die Ruhe."]],
+    "figur6+logan": [["figur6", "Du siehst aus, als könntest du noch ein Glas gebrauchen, Schätzchen."], ["logan", "Ist das Zeug wenigstens frisch aus der Flasche?"], ["figur6", "Aber selbstverständlich."]],
+    "figur3+figur4": [["figur3", "Du scheinst ja noch bestens gelaunt zu sein."], ["figur4", "Was soll ich machen? Mich freiwillig auch verhaften lassen?"], ["figur3", "Ein bisschen Mitgefühl wäre schon mal ein Anfang."]],
+    "figur3+figur5": [["figur3", "So. Den nächsten gemeinsamen Abend planen wir selbst."], ["figur5", "Gute Idee. Bei mir im Garten. Und jeder bringt sein eigenes Getränk mit."]],
+    "figur3+figur6": [["figur3", "Das nächste Mal machen wir einen ganz normalen Mädelsabend."], ["figur6", "Mit guter Musik und unbekleckerten Erinnerungen, Schätzchen."]],
+    "figur4+figur5": [["figur4", "Na komm, Maryama. So schlimm war der Abend nun auch wieder nicht."], ["figur5", "Sag das mal den beiden, die gerade auf dem Polizeirevier sitzen."], ["figur4", "Na gut. Auf einen besseren nächsten Abend."]],
+    "figur4+figur6": [["figur6", "Na, Schätzchen, du bist ja immer noch da."], ["figur4", "Bei so reizender Gesellschaft gehe ich doch nicht nach Hause."], ["figur6", "Spar dir die Nummer, Valentin. Prost."]],
+    "figur5+figur6": [["figur5", "Mir tun die beiden auf dem Polizeirevier leid. Was für ein beschissener Abend."], ["figur6", "Mir auch, Schätzchen. Komm, wir trinken aus und machen Schluss für heute."]] }
 };
+const schlussPaar = (wo, a, b) => SCHLUSS_TEXT[wo][[a, b].sort().join("+")];
 // Die Bilder, die es im Haus nicht gibt
 const KULISSE = {
   telefon: { name: "Polizeirevier", bild: "bilder/telefone.jpg", boden: 93 },
@@ -220,25 +242,33 @@ function schlussTon(art) {
 // Bausteine für die Abläufe
 // ----------------------------------------------------------------------
 function schlussHilfe(f) {
-  const h = { schwarz: filmBau.querySelector(".schwarz"), titel: filmBau.querySelector(".titel") };
+  const h = { schwarz: filmBau.querySelector(".schwarz"), karte: filmBau.querySelector(".karte"), ort: filmBau.querySelector(".ort") };
   h.pause = (n) => { const bis = f.uhr + n; return () => f.uhr >= bis; };
   h.da = (...l) => () => l.every((p) => Math.abs(p.ziel - p.x) < .01);
   h.bereit = () => () => f.uhr > .4 && (f.uhr > 6 || f.bilder.every((b) => bildHolen(b).complete));
   // Etwas über eine Zeit verändern: wie(0..1) bei jedem Bild
   h.ueber = (dauer, wie) => { const ab = f.uhr; return () => { const u = Math.min(1, (f.uhr - ab) / dauer); wie(u); return u >= 1; }; };
-  // Die Zeitangabe oben. Beim Ausblenden bleibt der Text stehen, sonst schrumpft das Feld sichtbar.
-  h.schrift = (t) => { if (t) h.titel.textContent = t; h.titel.classList.toggle("da", !!t); };
-  // Einen Text sprechen, in Stücken und nacheinander. Vorher verschwindet die
-  // Zeitangabe, auf dem Handy lägen die beiden sonst übereinander.
+  // Die kleine Angabe unten links bleibt während der Szene stehen
+  h.wo = (t) => { if (t) h.ort.textContent = t; h.ort.classList.toggle("da", !!t); };
+  // Die grosse Einblendung. Auf Schwarz bei jedem Szenenwechsel, über dem Bild bei Mitternacht und in den kurzen Rückblicken.
+  h.gross = (titel, zeile) => { if (titel) { h.karte.innerHTML = "<b></b><span></span>"; h.karte.firstChild.textContent = titel; h.karte.lastChild.textContent = zeile || ""; } h.karte.classList.toggle("da", !!titel); };
+  h.einblenden = function* (titel, zeile, dauer) { h.wo(""); h.schwarz.classList.remove("weg"); h.gross(titel, zeile); yield h.pause(dauer || 2.9); h.gross(""); yield h.pause(.5); };
+  // Zeit und Ort zeigen, dann aufblenden. Die Angabe bleibt klein stehen.
+  h.szene = function* (titel, zeile, rueck) { filmBau.classList.toggle("rueck", !!rueck); yield* h.einblenden(titel, zeile); h.wo((rueck ? "Rückblende · " : titel + " · ") + zeile); h.schwarz.classList.add("weg"); yield h.pause(.5); };
+  h.aufloesung = () => h.einblenden(RUECK_TITEL, RUECK_TEXT, 6.5);
+  // Einen Text sprechen, in Stücken und nacheinander
   h.sagt = function* (p, text, luft) {
-    if (h.titel.classList.contains("da")) { h.schrift(""); yield h.pause(.55); }
     for (const t of schlussStuecke(text)) { filmSagt(p, t); yield h.pause(Math.max(1.7, .8 + t.length * .052, stimmDauer(p, t) + .9)); filmSagt(null, ""); yield h.pause(luft || .3); }
   };
-  h.dunkel = function* (o) { h.schwarz.classList.remove("weg"); h.schrift(""); yield h.pause(.8); if (o) { filmOrt(f, o); yield h.pause(.15); h.schwarz.classList.add("weg"); } };
+  h.dunkel = function* (o) { h.schwarz.classList.remove("weg"); h.wo(""); h.gross(""); yield h.pause(.8); filmBau.classList.remove("rueck"); if (o) filmOrt(f, o); };
   // Kurz in Altrosa aufgehen und woanders sein: so beginnt und endet jeder Rückblick
-  h.blitz = function* (o) { h.schwarz.classList.add("rosa"); h.schwarz.classList.remove("weg"); h.schrift(""); yield h.pause(.3); filmOrt(f, o); yield h.pause(.1); h.schwarz.classList.add("weg"); yield h.pause(.3); h.schwarz.classList.remove("rosa"); };
+  h.blitz = function* (o) { h.schwarz.classList.add("rosa"); h.schwarz.classList.remove("weg"); h.wo(""); h.gross(""); yield h.pause(.3); filmOrt(f, o); filmBau.classList.toggle("rueck", !!o.gestern); yield h.pause(.1); h.schwarz.classList.add("weg"); yield h.pause(.3); h.schwarz.classList.remove("rosa"); };
   return h;
 }
+// Das hier sieht nur, wer zuschaut. Die Figuren erinnern sich dadurch an nichts.
+const RUECK_TITEL = "Was wirklich geschah", RUECK_TEXT = "Die folgende Rückblende zeigt dir als Spieler die Ereignisse. Deine Figur erhält dadurch keine neuen Erinnerungen.";
+const VNACHT = "Valentinsnacht", SPAETER = "Später am Abend", TERRASSE = "Dachterrasse des Château Le Baux";
+const lichtRueck = (raum) => lichtWarm(raum, "#f2b6c0");
 // Ganze Sätze, kurze zusammengefasst
 function schlussStuecke(text) {
   return (text.match(/[^.!?]+[.!?]+/g) || [text]).map((t) => t.trim()).reduce((l, t) => { const v = l.length - 1; if (v >= 0 && l[v].length + t.length < 62) l[v] += " " + t; else l.push(t); return l; }, []);
@@ -249,14 +279,17 @@ const schlussUhr = () => film ? film.uhr : 0;
 const nachtFenster = () => schlussDing(0, (raum) => { const q = bildHolen(SCHLUSS_NACHT), f = bereich(raum); if (q.naturalWidth) stift.drawImage(q, f.x, f.y, f.b, f.h); });
 function schaleNeu(farbe) { const s = Object.assign(schlussDing(0), { x: 43.5, ziel: 43.5, farbe, glanz: 0 }); s.malt = schaleMalen(s, schlussUhr); return s; }
 
-// Der kurze Rückblick: eine Person am Punsch, sonst nichts. zweite: bei der Zugabe
+// Der kurze Rückblick: eine Person am Punsch, sonst nichts. zweite: bei der
+// Zugabe. Vor dem ersten eines Films steht einmal, was das ist.
 function* schlussRueckblick(f, h, figur0, zweite) {
   const s = schaleNeu(zweite ? 1 : 0), seite = zweite ? -1 : 1, p = filmPerson(figur0, s.x - seite * 4.6, seite), z = { kipp: 1, voll: 1, offen: true };
   schlussHalten(p, "haelt", dingFlasche(z)); s.strahl = [-seite * 52, -206];
-  yield* h.blitz({ raum: 0, leute: [nachtFenster(), p, s], kamera: s.x, nah: 1.75, zoom: 1.9, gestern: true, licht: (r) => lichtWarm(r, "#f2b6c0") });
-  h.schrift("Gestern Abend, " + (zweite ? "23:40" : "23:10")); schlussTon("giessen");
+  const ort = { raum: 0, leute: [nachtFenster(), p, s], kamera: s.x, nah: 1.5, zoom: 1.58, gestern: true, licht: lichtRueck }, zeit = (zweite ? "23:40" : "23:10") + " Uhr · Salon";
+  if (!f.erklaert) { f.erklaert = true; yield* h.dunkel(ort); yield* h.aufloesung(); filmBau.classList.add("rueck"); h.schwarz.classList.add("weg"); yield h.pause(.3); }
+  else yield* h.blitz(ort);
+  h.wo("Rückblende · " + zeit); h.gross(VNACHT, zeit); yield h.pause(.7); schlussTon("giessen");
   yield h.ueber(1.5, (u) => { z.voll = 1 - u; s.glanz = Math.min(1, u * 1.6); s.farbe = (zweite ? 1 : 0) + sanft(u); });
-  s.strahl = null; yield h.pause(.35);
+  s.strahl = null; yield h.pause(.6);
 }
 
 // ----------------------------------------------------------------------
@@ -267,8 +300,8 @@ function filmRueckblende(paar, danach) {
   // Alle kommen zum Klavier. Wer gleich an den Punsch geht, steht aussen.
   const alle = Object.fromEntries([rest[3], rest[2], b, rest[0], rest[1], a].map((f, i) => [f, Object.assign(filmPerson(f, 18 + i * 6.4, -1), { platz: 10.5 + i * 5 }, paar.includes(f) ? {} : { name: "" })]));
   const schale = schaleNeu(0), musik = { spielt: true };
-  filmAn({ leute: [nachtFenster(), ...Object.values(alle), schale, schlussDing(0, notenMalen(musik, schlussUhr))], alle, A: alle[a], B: alle[b], rest: rest.map((f) => alle[f]), schale, musik, licht: lichtWarm, gestern: true, musikAn: true,
-    bilder: schlussBilder(Object.keys(FIGUREN), ["haelt", "hebt", "beine", "schlaeft", "sitzt"]).concat(SCHLUSS_NACHT), kamera: 27, zoom: 1.15, nah: 1.15, ablauf: filmAblaufRueckblende, fertig: danach || (() => {}) });
+  filmAn({ leute: [nachtFenster(), ...Object.values(alle), schale, schlussDing(0, notenMalen(musik, schlussUhr))], alle, A: alle[a], B: alle[b], rest: rest.map((f) => alle[f]), schale, musik, licht: lichtRueck, gestern: true, musikAn: false,
+    bilder: schlussBilder(Object.keys(FIGUREN), ["haelt", "hebt", "beine", "schlaeft", "sitzt"]).concat(SCHLUSS_NACHT, telefonBilder(paar)), kamera: 27, zoom: 1.15, nah: 1.15, ablauf: filmAblaufRueckblende, fertig: danach || (() => {}) });
 }
 function* schuetten(f, h, p) {
   const s = f.schale, seite = Math.sign(s.x - p.x), z = { kipp: 0, voll: 1, offen: false }, von = s.farbe;
@@ -285,10 +318,18 @@ function* schuetten(f, h, p) {
   yield h.pause(.3); schlussHalten(p, null);
   yield h.ueber(.35, (u) => { s.glanz = 1 - u * .75; });
 }
+// Am Klavier läuft das Stück aus dem Klavierspiel. Die Datei ist aus denselben
+// Noten gerechnet, die Lautstärke hängt am Regler «Musik».
+function kanonAn() {
+  if (RUHIG || typeof musikWahl === "undefined" || !musikWahl.an) return null;
+  const t = new Audio("ton/kanon.mp3"); t.loop = true; t.volume = Math.min(1, musikWahl.laut / 100 * .8); t.play().catch(() => {}); return t;
+}
 function* filmAblaufRueckblende(f) {
   const h = schlussHilfe(f), { A, B, schale, musik, rest, alle } = f;
   yield h.bereit();
-  h.schrift("Gestern Abend, 23:10 · Kanon zu vier Händen"); h.schwarz.classList.add("weg");
+  yield* h.aufloesung();
+  f.lied = kanonAn();
+  yield* h.szene(VNACHT, "23:10 Uhr · Salon", true);
   Object.values(alle).forEach((p) => { p.ziel = p.platz; });
   yield h.da(...Object.values(alle)); rest[3].blickt = 1; yield h.pause(1.2);
   A.blickt = 1; f.kamera = 40; f.zoom = 1.75; yield h.pause(.4);
@@ -298,7 +339,7 @@ function* filmAblaufRueckblende(f) {
   yield* h.dunkel();
   // Eine halbe Stunde später. Die andere Person weiss nichts davon, darum tauschen die beiden den Platz.
   schale.glanz = 0; A.x = A.ziel = B.platz; B.x = B.ziel = A.platz; A.blickt = B.blickt = -1; f.kamera = figur.x = 34; f.zoom = f.nah = 1.3;
-  h.schrift("23:40 · Zugabe"); h.schwarz.classList.add("weg"); yield h.pause(1.5);
+  yield* h.szene(VNACHT, "23:40 Uhr · Salon", true); yield h.pause(.6);
   B.ziel = schale.x + 4.6; f.kamera = 45; f.zoom = 1.75; yield h.da(B); B.blickt = -1;
   yield* schuetten(f, h, B);
   B.ziel = 55; yield h.pause(.5);
@@ -308,17 +349,23 @@ function* filmAblaufRueckblende(f) {
   const reihe = [rest[3], rest[2], A, B, rest[0], rest[1]], platz = [22, 28.5, 35.5, 51.5, 58.5, 65], glaeser = reihe.map(() => ({ voll: .85, kipp: 0, farbe: punschFarbe(2) }));
   reihe.forEach((p, i) => { p.x = p.ziel = platz[i]; p.blickt = i < 3 ? 1 : -1; schlussHalten(p, "haelt", dingGlas(glaeser[i])); });
   f.kamera = figur.x = 43.5; f.zoom = f.nah = 1.25;
-  h.schrift("Kurz vor Mitternacht"); h.schwarz.classList.add("weg"); yield h.pause(1.3);
+  yield* h.szene(VNACHT, "Kurz vor Mitternacht · Salon", true); yield h.pause(.5);
   reihe.forEach((p, i) => schlussHalten(p, "hebt", dingGlas(glaeser[i]))); schlussTon("glas"); yield h.pause(1);
   yield h.ueber(1.5, (u) => glaeser.forEach((g, i) => { const v = Math.max(0, Math.min(1, u * 1.35 - i * .05)); g.kipp = Math.sin(Math.PI * Math.min(1, v * .75 + .02)); g.voll = .85 * (1 - v); }));
   reihe.forEach((p, i) => { glaeser[i].kipp = 0; schlussHalten(p, "haelt", dingGlas(glaeser[i])); });
   yield h.pause(.7);
   // Die Musik bricht ab, und einer nach dem anderen fällt um
-  musik.spielt = f.musikAn = false; musikTakt();
-  h.schrift("Mitternacht"); yield h.pause(.9); f.zoom = 1.1;
+  musik.spielt = false; if (f.lied) f.lied.pause();
+  h.wo("Rückblende · Mitternacht · Salon"); h.gross("Mitternacht", ""); yield h.pause(.9); f.zoom = 1.1;
   reihe.forEach((p, i) => { p.faellt = f.uhr + [.9, .2, 1.5, .5, 1.9, 1.2][i]; });
+  yield h.pause(1.6); h.gross("");
   yield () => reihe.every((p) => f.uhr - p.faellt > 2.6);
   yield h.pause(1.5);
+  // Danach sitzen beide auf dem Revier. Auch hier gesteht niemand.
+  const revier = telefonOrt([A.figur, B.figur]);
+  yield* h.dunkel(revier);
+  yield* telefonate(f, h, revier.wer, ["schuldig", "schuldig"]);
+  yield h.pause(.8);
   yield* h.dunkel();
 }
 // Umgekehrtes Aufwachen: in die Knie, kurz sitzen, umkippen
@@ -333,13 +380,19 @@ function schlussFallen(p, uhr) {
 // ----------------------------------------------------------------------
 // Die beiden Apparate im Bild, in Prozent: Mitte und wo die Schnur ansetzt
 const TELEFON = [{ x: 30.4, schnur: [28.9, 64], steht: 37, blickt: -1 }, { x: 70.7, schnur: [69.2, 64], steht: 64, blickt: 1 }];
-function filmTelefon(a, b, frei, fest, danach) {
-  const leute = [frei, fest].map((f, i) => Object.assign(filmPerson(f, TELEFON[i].steht, TELEFON[i].blickt), { nr: i, satzBild: schlussSatz(f, "stehen") }));
+// Zwei Figuren an den beiden Apparaten, als Ort für filmOrt oder filmAn
+function telefonOrt(paar) {
+  const wer = paar.map((f, i) => Object.assign(filmPerson(f, TELEFON[i].steht, TELEFON[i].blickt), { satzBild: schlussSatz(f, "stehen") }));
   // Wer abgehoben hat, dessen Hörer hängt nicht mehr am Apparat
-  const wand = schlussDing(0, (raum) => { const q = bildHolen("bilder/telefone-ab.jpg"), f = bereich(raum); if (q.naturalWidth) leute.forEach((p, i) => { if (p.ruft) stift.drawImage(q, q.naturalWidth / 2 * i, 0, q.naturalWidth / 2, q.naturalHeight, f.x + f.b / 2 * i, f.y, f.b / 2, f.h); }); });
-  const schnur = schlussDing(0, (raum) => leute.forEach((p, i) => { if (p.ruft) schnurMalen(raum, p, TELEFON[i].schnur); }));
-  filmAn({ raum: 0, leute: [wand, ...leute, schnur], frei: leute[0], fest: leute[1], weg: fest === a ? b : a, zweite: fest === a, kulisse: KULISSE.telefon, gross: 1.6, kamera: 50.5, nah: 1, zoom: 1.02,
-    bilder: ["bilder/telefone.jpg", "bilder/telefone-ab.jpg", SCHLUSS_NACHT].concat(schlussBilder([frei, fest], ["ruft"]), schlussBilder([a, b], ["haelt", "hebt"])), ablauf: filmAblaufTelefon, fertig: danach || (() => {}) });
+  const wand = schlussDing(0, (raum) => { const q = bildHolen("bilder/telefone-ab.jpg"), f = bereich(raum); if (q.naturalWidth) wer.forEach((p, i) => { if (p.ruft) stift.drawImage(q, q.naturalWidth / 2 * i, 0, q.naturalWidth / 2, q.naturalHeight, f.x + f.b / 2 * i, f.y, f.b / 2, f.h); }); });
+  const schnur = schlussDing(0, (raum) => wer.forEach((p, i) => { if (p.ruft) schnurMalen(raum, p, TELEFON[i].schnur); }));
+  return { raum: 0, wer, leute: [wand, ...wer, schnur], kulisse: KULISSE.telefon, gross: 1.6, kamera: 50.5, nah: 1, zoom: 1.02 };
+}
+const telefonBilder = (paar) => ["bilder/telefone.jpg", "bilder/telefone-ab.jpg"].concat(schlussBilder(paar, ["ruft"]));
+function filmTelefon(a, b, frei, fest, danach) {
+  const o = telefonOrt([frei, fest]);
+  filmAn(Object.assign(o, { frei: o.wer[0], fest: o.wer[1], weg: fest === a ? b : a, zweite: fest === a,
+    bilder: telefonBilder([frei, fest]).concat(SCHLUSS_NACHT, schlussBilder([a, b], ["haelt", "hebt"])), ablauf: filmAblaufTelefon, fertig: danach || (() => {}) }));
 }
 function schnurMalen(raum, p, von) {
   const s = FIGUREN[p.figur], f = bereich(raum), k = f.h * FIGURHOEHE / 100 * s.groesse * (film && film.gross || 1) / 640, c = stift;
@@ -352,30 +405,32 @@ function* anrufen(f, h, p, text) {
   schlussTon("waehlen"); yield h.pause(1.3);
   yield* h.sagt(p, text, .4);
 }
+// Erst die linke Person, dann die rechte. rollen sagt, welcher Text gilt.
+function* telefonate(f, h, wer, rollen) {
+  yield* h.szene(SPAETER, "Polizeirevier"); yield h.pause(.6);
+  f.kamera = 35; f.zoom = 1.16;
+  yield* anrufen(f, h, wer[0], SCHLUSS_TEXT[rollen[0]][wer[0].figur]);
+  f.kamera = 66; yield h.pause(.9);
+  yield* anrufen(f, h, wer[1], SCHLUSS_TEXT[rollen[1]][wer[1].figur]);
+}
 function* filmAblaufTelefon(f) {
   const h = schlussHilfe(f);
   yield h.bereit();
-  h.schrift(SPAETER); h.schwarz.classList.add("weg"); yield h.pause(1.8);
-  f.kamera = 35; f.zoom = 1.25;
-  yield* anrufen(f, h, f.frei, SCHLUSS_TEXT.unschuldig[f.frei.figur]);
-  f.kamera = 66; yield h.pause(.9);
-  yield* anrufen(f, h, f.fest, SCHLUSS_TEXT.schuldig[f.fest.figur]);
+  yield* telefonate(f, h, f.wer, ["unschuldig", "schuldig"]);
   yield* schlussRueckblick(f, h, f.fest.figur, !f.zweite);
   // Schnitt aufs Dach: Dort steht, wer davongekommen ist
-  const p = Object.assign(filmPerson(f.weg, 74, 1), { hinten: 6.5 }), g = { voll: .7, kipp: 0, farbe: WASSER };
+  const p = Object.assign(filmPerson(f.weg, 74, 1), { hinten: 6.5 }), g = { voll: .7, kipp: 0, farbe: SEKT };
   schlussHalten(p, "haelt", dingGlas(g));
   const dach = dachterrasse([p], 74, 1.25);
-  yield* h.dunkel(dach); schlussTon("nacht");
-  h.schrift(SPAETER); yield h.pause(2);
+  yield* h.dunkel(dach); yield* h.szene(SPAETER, TERRASSE); schlussTon("nacht"); yield h.pause(1);
   yield* schlussRueckblick(f, h, f.weg, f.zweite);
-  yield* h.blitz(Object.assign(dach, { nah: 1.4, zoom: 1.45 }));
+  yield* h.blitz(Object.assign(dach, { nah: 1.4, zoom: 1.45 })); h.wo(SPAETER + " · " + TERRASSE);
   yield h.pause(.3); yield* h.sagt(p, SCHLUSS_TEXT.allein[f.weg]);
   schlussHalten(p, "hebt", dingGlas(g)); yield h.ueber(1.4, (u) => trinken(g, u)); g.kipp = 0; schlussHalten(p, "haelt", dingGlas(g));
   f.zoom = 1.15; schlussTon("nacht"); yield h.pause(1.6);
   yield* h.dunkel();
 }
-const SPAETER = "Später am Abend";
-const WASSER = "rgba(190,226,248,.75)";
+const SEKT = "rgba(244,212,120,.85)", WASSER = "rgba(190,226,248,.75)";
 const trinken = (g, u) => { g.kipp = Math.sin(Math.PI * Math.min(1, u * .85)); g.voll = .7 * (1 - u * .8); };
 const dachterrasse = (leute, kamera, zoom) => ({ raum: RAEUME.findIndex((r) => r.name === "Dachterrasse"), leute, kamera, zoom, nah: zoom, licht: lichtNacht, himmel: schlussHimmel });
 
@@ -384,35 +439,37 @@ const dachterrasse = (leute, kamera, zoom) => ({ raum: RAEUME.findIndex((r) => r
 // ----------------------------------------------------------------------
 function filmAnstossen(paar, frei, danach) {
   const [A, B] = paar.map((f, i) => Object.assign(filmPerson(f, i ? 56 : 78, 1), { hinten: 6.5 })), zelle = frei.length > 1;
-  // Wer anfängt, geht auf und ab, wer antwortet, sitzt auf der Pritsche. Die Plätze liegen so, dass kein Stab vor einem Gesicht steht.
+  if (zelle && schlussPaar("zelle", ...frei).steht !== frei[0]) frei = [frei[1], frei[0]];
+  // Die erste geht auf und ab, die zweite sitzt auf der Pritsche. Die Plätze liegen so, dass kein Stab vor einem Gesicht steht.
   const Z = zelle ? [Object.assign(filmPerson(frei[0], 44.9, 1), { satzBild: schlussSatz(frei[0], "ernst") }), Object.assign(filmPerson(frei[1], 20.4, 1), { sitzt: true, hinten: 26, wach: { dreh: -3, steht: 0 } })] : [], dach = dachterrasse([A, B], 74, 1.12);
   filmAn(Object.assign({ A, B, Z, dach, bilder: schlussBilder(paar.concat(frei), ["haelt", "hebt"]).concat(schlussBilder(frei, ["beine", "sitzt", "schlaeft", "ernst", "klagt"]), SCHLUSS_NACHT, KULISSE.zelle.bild, KULISSE.zelle.vordergrundbild), ablauf: filmAblaufAnstossen, fertig: danach || (() => {}) },
     zelle ? { raum: 0, leute: Z, kulisse: KULISSE.zelle, gross: 1.35, kamera: 42, nah: 1, zoom: 1.04 } : dach));
 }
 function* filmAblaufAnstossen(f) {
-  const h = schlussHilfe(f), { A, B, Z } = f, ga = { voll: .7, farbe: WASSER }, gb = { voll: .7, farbe: WASSER };
+  const h = schlussHilfe(f), { A, B, Z } = f, [ga, gb] = [[A, B], [B, A]].map(([p, q]) => ({ voll: .7, farbe: p.figur === "chase" && q.figur === "figur4" ? WASSER : SEKT }));      // da nimmt Delsyn Wasser
   yield h.bereit();
   if (Z.length) {
-    h.schrift(SPAETER); h.schwarz.classList.add("weg"); yield h.pause(1.8);
-    const [geht, sitzt] = Z;
+    yield* h.szene(SPAETER, "Polizeirevier");
+    const [geht] = Z;
     geht.ziel = 58; yield h.da(geht); schlussTon("gitter"); yield h.pause(.5);
     geht.ziel = 44.9; f.kamera = 34; f.zoom = 1.08; yield h.da(geht); yield h.pause(.3);
-    geht.satzBild = schlussSatz(geht.figur, "klagt"); yield* h.sagt(geht, SCHLUSS_TEXT.zelle[geht.figur][0]); geht.satzBild = schlussSatz(geht.figur, "ernst");
-    schlussTon("pritsche"); yield h.pause(.4);
-    yield* h.sagt(sitzt, SCHLUSS_TEXT.zelle[sitzt.figur][1]);
+    for (const [wer, satz] of schlussPaar("zelle", Z[0].figur, Z[1].figur).worte) {
+      const p = Z.find((q) => q.figur === wer);
+      if (p === geht) p.satzBild = schlussSatz(wer, "klagt"); else { schlussTon("pritsche"); yield h.pause(.4); }
+      yield* h.sagt(p, satz);
+      if (p === geht) p.satzBild = schlussSatz(wer, "ernst");
+    }
     geht.ziel = 51.5; yield h.pause(1.1); yield* h.dunkel(f.dach);
   }
-  h.schrift(SPAETER); h.schwarz.classList.add("weg"); schlussTon("nacht");
   schlussHalten(A, "haelt", dingGlas(ga));
-  yield h.pause(1.2);
+  yield* h.szene(SPAETER, TERRASSE); schlussTon("nacht"); yield h.pause(.6);
   B.ziel = 70; yield h.da(B); A.blickt = -1; schlussHalten(B, "haelt", dingGlas(gb)); f.zoom = 1.4; yield h.pause(.5);
   // Ein unverfängliches Gespräch. Keiner weiss, dass der andere auch beteiligt war.
-  yield* h.sagt(B, SCHLUSS_TEXT.terrasse[B.figur][0]);
-  yield* h.sagt(A, SCHLUSS_TEXT.terrasse[A.figur][1]);
+  for (const [wer, satz] of schlussPaar("terrasse", A.figur, B.figur)) yield* h.sagt(A.figur === wer ? A : B, satz);
   schlussHalten(A, "hebt", dingGlas(ga)); schlussHalten(B, "hebt", dingGlas(gb)); yield h.pause(.5);
   yield* schlussRueckblick(f, h, A.figur, false);
   yield* schlussRueckblick(f, h, B.figur, true);
-  yield* h.blitz(Object.assign(f.dach, { nah: 1.45, zoom: 1.45 }));
+  yield* h.blitz(Object.assign(f.dach, { nah: 1.45, zoom: 1.45 })); h.wo(SPAETER + " · " + TERRASSE);
   A.ziel = 77.2; B.ziel = 70.8; yield h.da(A, B); A.blickt = -1; B.blickt = 1; f.kling = f.uhr; schlussTon("glas");
   yield h.pause(1.1);
   yield h.ueber(1.5, (u) => [ga, gb].forEach((g) => trinken(g, u)));

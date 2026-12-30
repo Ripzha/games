@@ -54,12 +54,21 @@ function filmBauen() {
   #film .schwarz.rosa { background: #a85d73; transition: opacity .28s; }
   #film .titel { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: 94%; padding: 7px 18px; background: rgba(10,7,5,.72); color: #ffe2a0; border-radius: 6px; font: 17px Georgia, serif; text-align: center; opacity: 0; transition: opacity .5s; pointer-events: none; }
   #film .titel.da { opacity: 1; }
+  #film .karte { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); padding: 0 8%; text-align: center; color: #f3ead6; text-shadow: 0 0 14px #000, 0 2px 6px #000, 0 0 3px #000; opacity: 0; transition: opacity .45s; pointer-events: none; }
+  #film .karte.da { opacity: 1; }
+  #film .karte b { display: block; font: 700 clamp(22px, 4.6vw, 52px)/1.15 Georgia, serif; letter-spacing: .09em; text-transform: uppercase; color: #ffe2a0; }
+  #film .karte span { display: block; max-width: 34em; margin: .7em auto 0; font: clamp(15px, 2vw, 24px)/1.4 Georgia, serif; }
+  #film .schwarz.weg ~ .karte { top: 17%; }
+  #film .ort { position: absolute; left: 14px; bottom: 6%; padding: 5px 12px; background: rgba(10,7,5,.78); color: #ffe2a0; border-radius: 6px; font: 14px Georgia, serif; opacity: 0; transition: opacity .4s; pointer-events: none; }
+  #film .ort.da { opacity: 1; }
+  #film .rahmen { position: absolute; left: 1.2%; right: 1.2%; top: 6.5%; bottom: 5%; border: 2px solid rgba(255,214,222,.75); outline: 1px solid rgba(255,214,222,.35); outline-offset: 5px; border-radius: 14px; box-shadow: inset 0 0 90px 24px rgba(60,12,28,.8); opacity: 0; pointer-events: none; }
+  #film.rueck .schwarz.weg ~ .rahmen { opacity: 1; }
   #film button { position: absolute; right: 14px; top: 12px; padding: 8px 14px; background: rgba(16,14,11,.82); color: #ded6c2; border: 1px solid #5a4a1c; border-radius: 8px; font: 14px sans-serif; cursor: pointer; }
-  @media (max-width: 640px) { #film button { right: 4px; top: auto; bottom: 9%; padding: 3px 7px; font-size: 11px; } #film .titel { top: 12%; padding: 4px 10px; font-size: 13px; } }`;
+  @media (max-width: 640px) { #film button { right: 4px; top: auto; bottom: 9%; padding: 3px 7px; font-size: 11px; } #film .titel { top: 12%; padding: 4px 10px; font-size: 13px; } #film .ort { left: 6px; padding: 3px 7px; font-size: 11px; max-width: 62%; } #film .karte span { margin-top: .4em; } }`;
   document.head.appendChild(s);
   filmBau = document.createElement("div");
   filmBau.id = "film";
-  filmBau.innerHTML = '<div class="oben"></div><div class="unten"></div><div class="schwarz"></div><div class="titel"></div><button type="button">Überspringen</button>';
+  filmBau.innerHTML = '<div class="oben"></div><div class="unten"></div><div class="schwarz"></div><div class="titel"></div><div class="rahmen"></div><div class="ort"></div><div class="karte" role="status"></div><button type="button">Überspringen</button>';
   filmBau.querySelector("button").onclick = filmEnde;
   document.getElementById("buehne").appendChild(filmBau);
 }
@@ -79,7 +88,7 @@ function filmAn(f) {
   offenerPunkt = { film: true };
   filmSagt(null, "");
   const s = filmBau.querySelector(".schwarz");
-  s.style.transition = "none"; s.classList.remove("weg", "rosa"); void s.offsetWidth; s.style.transition = "";
+  s.style.transition = "none"; s.classList.remove("weg", "rosa"); filmBau.classList.remove("rueck"); filmBau.querySelectorAll(".karte, .ort").forEach((e) => e.classList.remove("da")); void s.offsetWidth; s.style.transition = "";
   document.getElementById("buehne").classList.add("film");
   blendZiel = null; blenden = 0; weite = 0;
   filmOrt(f, { raum: f.raum || 0, kulisse: f.kulisse });
@@ -116,6 +125,7 @@ function filmEnde() {
   if (!film) return;
   const f = film;
   filmKulisseWeg(f);
+  if (f.lied) f.lied.pause();
   film = null;
   raumNr = f.vorher.raumNr; figur.x = f.vorher.x; figur.blickt = f.vorher.blickt;
   document.getElementById("buehne").classList.remove("film");
